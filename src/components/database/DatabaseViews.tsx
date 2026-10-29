@@ -3,7 +3,7 @@
 import { fieldOptionLabel, fieldOptionValue, type CollectionRow, type FieldSchema } from "./types";
 import { Select } from "@/components/ui/Select";
 
-export function TableView({ schema, rows, updateRow, deleteRow }: { schema: FieldSchema[]; rows: CollectionRow[]; updateRow: (row: CollectionRow, data: Record<string, unknown>) => void; deleteRow: (id: string) => void }) {
+export function TableView({ schema, rows, updateRow, deleteRow, readOnly = false }: { schema: FieldSchema[]; rows: CollectionRow[]; updateRow: (row: CollectionRow, data: Record<string, unknown>) => void; deleteRow: (id: string) => void; readOnly?: boolean }) {
   return (
     <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white">
       <div className="overflow-x-auto">
@@ -11,7 +11,7 @@ export function TableView({ schema, rows, updateRow, deleteRow }: { schema: Fiel
           <thead className="bg-slate-50 text-slate-500">
             <tr>
               {schema.map((field) => <th key={field.id} className="border-b border-slate-200 px-4 py-3 text-left font-medium">{field.name}</th>)}
-              <th className="border-b border-slate-200 px-4 py-3" />
+              {!readOnly && <th className="border-b border-slate-200 px-4 py-3" />}
             </tr>
           </thead>
           <tbody>
@@ -19,10 +19,10 @@ export function TableView({ schema, rows, updateRow, deleteRow }: { schema: Fiel
               <tr key={row.id} className="border-b border-slate-100 last:border-0">
                 {schema.map((field) => (
                   <td key={field.id} className="px-4 py-3">
-                    <Cell field={field} row={row} value={row.data?.[field.id]} onChange={(value) => updateRow(row, { ...row.data, [field.id]: value })} />
+                    <Cell field={field} row={row} value={row.data?.[field.id]} onChange={(value) => updateRow(row, { ...row.data, [field.id]: value })} readOnly={readOnly} />
                   </td>
                 ))}
-                <td className="px-4 py-3 text-right"><button onClick={() => deleteRow(row.id)} className="text-xs text-red-500">删除</button></td>
+                {!readOnly && <td className="px-4 py-3 text-right"><button onClick={() => deleteRow(row.id)} className="text-xs text-red-500">删除</button></td>}
               </tr>
             ))}
           </tbody>
@@ -47,7 +47,17 @@ function evaluateFormula(formula: string | undefined, row: CollectionRow) {
   }
 }
 
-function Cell({ field, row, value, onChange }: { field: FieldSchema; row: CollectionRow; value: unknown; onChange: (value: string) => void }) {
+function Cell({ field, row, value, onChange, readOnly = false }: { field: FieldSchema; row: CollectionRow; value: unknown; onChange: (value: string) => void; readOnly?: boolean }) {
+  if (readOnly) {
+    let display = value == null ? "—" : typeof value === "object" ? JSON.stringify(value) : String(value);
+    if (field.type === "formula") display = evaluateFormula(field.formula, row);
+    if (field.type === "checkbox") display = value === true || value === "true" ? "✓" : "—";
+    if (field.type === "select") {
+      const option = field.options?.find(item => fieldOptionValue(item) === String(value));
+      if (option) display = fieldOptionLabel(option);
+    }
+    return <span className="whitespace-pre-wrap break-words">{display}</span>;
+  }
   if (field.type === "select") {
     return (
       <Select

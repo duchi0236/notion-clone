@@ -2,6 +2,7 @@ import { mkdir, readdir, stat, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
 import { ensureWorkspace } from "@/lib/clawnote-store";
+import { uploadDirectory, uploadPath, uploadUrl } from "@/lib/uploads";
 
 export const runtime = "nodejs";
 
@@ -54,14 +55,12 @@ function safeFilename(name: string) {
 }
 
 function publicUrlFor(uploadDir: string, filename: string) {
-  return uploadDir.startsWith("public/")
-    ? `/${uploadDir.replace(/^public\//, "")}/${filename}`
-    : `/uploads/${filename}`;
+  return uploadUrl(filename);
 }
 
 function resolveUploadPath(filename?: string) {
   const uploadDir = getUploadDir();
-  const targetDir = path.join(process.cwd(), uploadDir);
+  const targetDir = uploadDirectory();
   if (!filename) return { uploadDir, targetDir };
 
   const basename = path.basename(filename);
@@ -70,7 +69,7 @@ function resolveUploadPath(filename?: string) {
   return {
     uploadDir,
     targetDir,
-    targetPath: path.join(targetDir, basename),
+    targetPath: uploadPath(basename),
     filename: basename,
   };
 }
@@ -117,7 +116,7 @@ export async function POST(req: NextRequest) {
 
   const uploadDir = getUploadDir();
   const filename = safeFilename(file.name || "upload.bin");
-  const targetDir = path.join(process.cwd(), uploadDir);
+  const targetDir = uploadDirectory();
   const targetPath = path.join(targetDir, filename);
 
   await mkdir(targetDir, { recursive: true });

@@ -1,7 +1,6 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { ensureWorkspace } from "@/lib/clawnote-store";
+import { permissionResponse, requireDocumentAccess } from "@/lib/permissions";
 
 export const runtime = "nodejs";
 
@@ -28,15 +27,13 @@ function colorFor(seed: string) {
 }
 
 export async function GET(req: NextRequest) {
+  try {
   const docId = req.nextUrl.searchParams.get("docId") ?? "";
   if (!docId) return NextResponse.json({ error: "docId is required" }, { status: 400 });
 
-  const { user, workspace } = await ensureWorkspace();
-  const document = await prisma.document.findFirst({
-    where: { id: docId, workspaceId: workspace.id },
-    select: { id: true },
-  });
-  if (!document) return NextResponse.json({ error: "Document not found" }, { status: 404 });
+  // A Yjs room permits edits, so a read-only member must not get a write ticket.
+  // Check the document's actual workspace rather than only the default space.
+  const { user } = await requireDocumentAccess(docId, "write");
 
   const key = collabSecret();
   if (!key) {
@@ -56,5 +53,6 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     token: `${payload}.${sign(payload, key)}`,
     user: { name, color: colorFor(user.id) },
-  });
+  }, { headers: { "Cache-Control": "private, no-store" } });
+  } catch (error) { return permissionResponse(error); }
 }

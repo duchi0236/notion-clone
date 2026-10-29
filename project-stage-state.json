@@ -1,0 +1,165 @@
+{
+  "project_root": "/Users/duchi/Documents/Codex/2026-10-26/task/clawnote-candidate",
+  "project_id": "project-6e16fcc0ee39375b9acc",
+  "documents": {
+    "prd": {
+      "local_path": "PRD.md",
+      "current_version": "0.1.0",
+      "document_id": "doc_req_9dcb6386bea04d874dfd28117039cf2a36efd231e9af86e94edbc6f14c201f7c",
+      "native_version": 1
+    },
+    "dev_status": {
+      "local_path": "DEV_STATUS.md",
+      "current_version": "0.2.0",
+      "document_id": "doc_req_5cdce6e738dc527aa3c86ee54500d56339b586d2df9a7e948a1709e5ecb5405f",
+      "native_version": 11
+    }
+  },
+  "requirements": [
+    "DOC-LOAD-01",
+    "DOC-LINK-01",
+    "SIDEBAR-TIDY-01",
+    "DOC-EVIDENCE-01",
+    "COLLAB-01",
+    "AI-MEDIA-01",
+    "SCREENSHOT-DELIVERY-01"
+  ],
+  "backend": {
+    "provider": "clawnote",
+    "workspace_id": "cmvnplvn1000213wncsihwgff",
+    "prd_id": "doc_req_9dcb6386bea04d874dfd28117039cf2a36efd231e9af86e94edbc6f14c201f7c",
+    "dev_status_id": "doc_req_5cdce6e738dc527aa3c86ee54500d56339b586d2df9a7e948a1709e5ecb5405f"
+  },
+  "stages": [
+    {
+      "stage_id": "VERIFY-CANDIDATE",
+      "title": "本候选加载与链接修复及左栏小改的指定回归",
+      "requirement_ids": [
+        "DOC-LOAD-01",
+        "DOC-LINK-01",
+        "SIDEBAR-TIDY-01",
+        "DOC-EVIDENCE-01"
+      ],
+      "module_paths": [
+        "src/components/editor",
+        "src/components/clawnote/pro",
+        "src/app/api/documents"
+      ],
+      "status": "passed",
+      "depends_on": [],
+      "evidence": [
+        {
+          "evidence_id": "BUILD",
+          "uri": "/Users/duchi/Documents/Codex/2026-10-26/task/evidence/loading-links-20261026/build-result.json"
+        },
+        {
+          "evidence_id": "MATRIX",
+          "uri": "/Users/duchi/Documents/Codex/2026-10-26/task/evidence/loading-links-20261026/acceptance-matrix-current.json"
+        },
+        {
+          "evidence_id": "UI-LINK",
+          "uri": "/Users/duchi/Documents/Codex/2026-10-26/task/evidence/loading-links-20261026/final-link-ui.json"
+        }
+      ]
+    },
+    {
+      "stage_id": "CLOSE-DOCUMENTATION",
+      "title": "原文档条件写入回读与已安装Skill维护",
+      "requirement_ids": [
+        "DOC-EVIDENCE-01"
+      ],
+      "module_paths": [
+        "src/lib/document-history.ts"
+      ],
+      "status": "passed",
+      "depends_on": [
+        "VERIFY-CANDIDATE"
+      ],
+      "evidence": [
+        {
+          "evidence_id": "DOC-READBACK",
+          "uri": "/Users/duchi/Documents/Codex/2026-10-26/task/organization/clawnote-loading-stage/verified-index.json"
+        },
+        {
+          "evidence_id": "SKILL",
+          "uri": "/Users/duchi/Documents/Codex/2026-10-26/task/organization/clawnote-loading-stage/installed-skill-receipt.json"
+        }
+      ]
+    },
+    {
+      "stage_id": "DEPLOY-32182",
+      "title": "常用32182切换需确认，尚未执行",
+      "requirement_ids": [
+        "DOC-LOAD-01",
+        "DOC-LINK-01",
+        "SIDEBAR-TIDY-01"
+      ],
+      "module_paths": [
+        "src"
+      ],
+      "status": "blocked",
+      "depends_on": [
+        "VERIFY-CANDIDATE",
+        "CLOSE-DOCUMENTATION"
+      ],
+      "evidence": [
+        {
+          "evidence_id": "PLAN",
+          "uri": "/Users/duchi/Documents/Codex/2026-10-26/task/evidence/loading-links-20261026/CUTOVER_AND_ROLLBACK.md"
+        }
+      ]
+    },
+    {
+      "stage_id": "COLLAB-REAL",
+      "title": "真实双客户端协作：503缺服务签名配置",
+      "requirement_ids": [
+        "COLLAB-01"
+      ],
+      "module_paths": [
+        "src/app/api/collab",
+        "src/components/editor"
+      ],
+      "status": "blocked",
+      "depends_on": [],
+      "evidence": [
+        {
+          "evidence_id": "COLLAB-503",
+          "uri": "/Users/duchi/Documents/Codex/2026-10-26/task/evidence/loading-links-20261026/dependency-check.json"
+        }
+      ]
+    },
+    {
+      "stage_id": "AI-REAL",
+      "title": "真实AI未获凭据/费用调用授权，未执行",
+      "requirement_ids": [
+        "AI-MEDIA-01"
+      ],
+      "module_paths": [
+        "src"
+      ],
+      "status": "blocked",
+      "depends_on": [],
+      "evidence": []
+    },
+    {
+      "stage_id": "SCREENSHOT-DELIVERY",
+      "title": "三张新图Library上传被拒，等待用户明确授权",
+      "requirement_ids": [
+        "SCREENSHOT-DELIVERY-01"
+      ],
+      "module_paths": [
+        "src/styles"
+      ],
+      "status": "blocked",
+      "depends_on": [],
+      "evidence": [
+        {
+          "evidence_id": "DENIED",
+          "uri": "/Users/duchi/Documents/Codex/2026-10-26/task/evidence/loading-links-20261026/FIRST_DELIVERY.json"
+        }
+      ]
+    }
+  ],
+  "sync_status": "content_verified_by_authorized_task_api; Skill itself has no HTTP executor",
+  "local_version_note": "semver labels are local mirrors, not native document or app release versions"
+}

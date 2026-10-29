@@ -56,6 +56,9 @@ export default function CalendarApp() {
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [draft, setDraft] = useState<EditorDraft | null>(null);
   const [offline, setOffline] = useState(false);
+  const [mutationError, setMutationError] = useState("");
+  const [timeZone, setTimeZone] = useState("");
+  useEffect(() => { setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone); }, []);
   const [quickText, setQuickText] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -223,13 +226,18 @@ export default function CalendarApp() {
   async function saveDraft(d: EditorDraft) {
     const payload = draftToPayload(d);
     if (d.id) {
+      const previous = events.find(event => event.id === d.id);
       // optimistic
       setEvents((list) => list.map((e) => (e.id === d.id ? { ...e, ...payload, color: d.color } : e)));
       const res = await api<{ event: CalendarEvent }>(`/api/calendar/events/${d.id}`, {
         method: "PATCH",
         body: JSON.stringify(payload),
       });
-      if (res?.event) setEvents((list) => list.map((e) => (e.id === res.event.id ? res.event : e)));
+      if (!res?.event) {
+        if (previous) setEvents(list => list.map(event => event.id === previous.id ? previous : event));
+        throw new Error("未能保存修改，请重试；原日程未改变。");
+      }
+      setEvents((list) => list.map((e) => (e.id === res.event.id ? res.event : e)));
     } else {
       const res = await api<{ event: CalendarEvent }>("/api/calendar/events", {
         method: "POST",
@@ -256,8 +264,13 @@ export default function CalendarApp() {
   // Quick reschedule from drag (month: move to day keeping time; grid: set times).
   async function quickUpdate(occ: Occurrence, start: Date, end: Date) {
     const payload = { startsAt: start.toISOString(), endsAt: end.toISOString() };
+    setMutationError("");
     setEvents((list) => list.map((e) => (e.id === occ.event.id ? { ...e, ...payload } : e)));
-    await api(`/api/calendar/events/${occ.event.id}`, { method: "PATCH", body: JSON.stringify(payload) });
+    const res = await api<{ event: CalendarEvent }>(`/api/calendar/events/${occ.event.id}`, { method: "PATCH", body: JSON.stringify(payload) });
+    if (!res?.event) {
+      setEvents(list => list.map(event => event.id === occ.event.id && event.startsAt === payload.startsAt && event.endsAt === payload.endsAt ? { ...event, startsAt: occ.event.startsAt, endsAt: occ.event.endsAt } : event));
+      setMutationError("时间调整未保存，已恢复原时间。请检查连接后重试。");
+    }
   }
 
   function moveToDay(occ: Occurrence, day: Date) {
@@ -400,9 +413,11 @@ export default function CalendarApp() {
 
   return (
     <div className="cn-calendar flex h-full flex-col">
+      {mutationError && <div role="alert" className="cn-calendar-mutation-error">{mutationError}</div>}
       {/* Toolbar */}
       <header className="cn-calendar-toolbar flex flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-3">
         <h1 className="mr-2 min-w-[200px] text-lg font-semibold text-slate-900">{title}</h1>
+        {timeZone && <span className="cn-calendar-timezone" title={`浏览器本地时区：${timeZone}`}>{timeZone}</span>}
         <button
           onClick={() => shift(-1)}
           aria-label="上一段时间"

@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { localTimeAtMinute, passedDragThreshold } from "./time-grid-utils";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { colorStyle } from "./colors";
 import type { Occurrence } from "./types";
-import { MS_DAY, WEEKDAYS, fmtHour, fmtTime, isSameDay, isToday, startOfDay } from "./dates";
+import { WEEKDAYS, fmtHour, fmtTime, isSameDay, isToday, startOfDay } from "./dates";
 
 // Format a minute-of-day offset as a HH:MM label for drag previews.
 function fmtMin(min: number) {
@@ -19,10 +20,11 @@ const HOUR_H = 48; // px per hour
 const SNAP_MIN = 15;
 const DAY_MIN = 24 * 60;
 
+type PointerDrag = { originX: number; originY: number; active: boolean };
 type DragState =
   | { mode: "create"; dayIndex: number; anchorMin: number; curMin: number }
-  | { mode: "move"; key: string; dayIndex: number; offsetMin: number; durationMin: number; curStartMin: number }
-  | { mode: "resize"; key: string; dayIndex: number; startMin: number; curEndMin: number };
+  | ({ mode: "move"; key: string; dayIndex: number; offsetMin: number; durationMin: number; curStartMin: number } & PointerDrag)
+  | ({ mode: "resize"; key: string; dayIndex: number; startMin: number; curEndMin: number } & PointerDrag);
 
 function minutesOfDay(d: Date) {
   return d.getHours() * 60 + d.getMinutes();
@@ -90,7 +92,11 @@ export function TimeGridView({
   const colRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [drag, setDrag] = useState<DragState | null>(null);
   const dragRef = useRef<DragState | null>(null);
-  dragRef.current = drag;
+  const suppressClickRef = useRef(false);
+  function updateDrag(next: DragState | null) {
+    dragRef.current = next;
+    setDrag(next);
+  }
   const reduced = useReducedMotion();
 
   // Scroll to ~8am on mount.
@@ -124,24 +130,33 @@ export function TimeGridView({
     function onMove(e: MouseEvent) {
       const d = dragRef.current;
       if (!d) return;
+      if (d.mode !== "create" && !d.active && !passedDragThreshold(d.originX, d.originY, e.clientX, e.clientY)) return;
       if (d.mode === "create") {
-        setDrag({ ...d, curMin: yToMinutes(d.dayIndex, e.clientY) });
+        updateDrag({ ...d, curMin: yToMinutes(d.dayIndex, e.clientY) });
       } else if (d.mode === "move") {
         const idx = dayIndexFromX(e.clientX) ?? d.dayIndex;
         const top = yToMinutes(idx, e.clientY) - d.offsetMin;
-        setDrag({ ...d, dayIndex: idx, curStartMin: Math.max(0, Math.min(DAY_MIN - d.durationMin, snap(top))) });
+        updateDrag({ ...d, active: true, dayIndex: idx, curStartMin: Math.max(0, Math.min(DAY_MIN - d.durationMin, snap(top))) });
       } else if (d.mode === "resize") {
-        setDrag({ ...d, curEndMin: Math.max(d.startMin + SNAP_MIN, yToMinutes(d.dayIndex, e.clientY)) });
+        updateDrag({ ...d, active: true, curEndMin: Math.max(d.startMin + SNAP_MIN, yToMinutes(d.dayIndex, e.clientY)) });
       }
     }
     function onUp() {
       const d = dragRef.current;
-      if (d) commit(d);
-      setDrag(null);
+      if (d && (d.mode === "create" || d.active)) {
+        suppressClickRef.current = d.mode !== "create";
+        commit(d);
+      }
+      updateDrag(null);
     }
+    function onCancel(e: KeyboardEvent) {
+      if (e.key === "Escape") { updateDrag(null); suppressClickRef.current = false; }
+    }
+    window.addEventListener("keydown", onCancel);
     window.addEventListener("mousemove", onMove);
     window.addEventListener("mouseup", onUp);
     return () => {
+      window.removeEventListener("keydown", onCancel);
       window.removeEventListener("mousemove", onMove);
       window.removeEventListener("mouseup", onUp);
     };
@@ -153,11 +168,9 @@ export function TimeGridView({
       const a = Math.min(d.anchorMin, d.curMin);
       const b = Math.max(d.anchorMin, d.curMin);
       const day = days[d.dayIndex];
-      const start = new Date(day);
-      start.setHours(0, a / 60, a % 60, 0);
-      const end = new Date(day);
+      const start = localTimeAtMinute(day, a);
       const span = b - a < SNAP_MIN ? a + 60 : b; // click (no drag) → 1h default
-      end.setHours(0, Math.floor(span / 60), span % 60, 0);
+      const end = localTimeAtMinute(day, span);
       onCreateRange(start, end);
       return;
     }
@@ -165,15 +178,13 @@ export function TimeGridView({
     if (!occ) return;
     if (d.mode === "move") {
       const day = days[d.dayIndex];
-      const start = new Date(day);
-      start.setHours(0, Math.floor(d.curStartMin / 60), d.curStartMin % 60, 0);
+      const start = localTimeAtMinute(day, d.curStartMin);
       const end = new Date(start.getTime() + d.durationMin * 60000);
-      onUpdate(occ, start, end);
+      if (start.getTime() !== occ.start.getTime() || end.getTime() !== occ.end.getTime()) onUpdate(occ, start, end);
     } else if (d.mode === "resize") {
       const start = new Date(occ.start);
-      const end = new Date(occ.start);
-      end.setHours(0, Math.floor(d.curEndMin / 60), d.curEndMin % 60, 0);
-      onUpdate(occ, start, end);
+      const end = localTimeAtMinute(occ.start, d.curEndMin);
+      if (start.getTime() !== occ.start.getTime() || end.getTime() !== occ.end.getTime()) onUpdate(occ, start, end);
     }
   }
 
@@ -181,7 +192,7 @@ export function TimeGridView({
     // Layout per day so overlaps only consider same-day events.
     const perDay = days.map((day) => {
       const dayStart = startOfDay(day).getTime();
-      const dayEnd = dayStart + MS_DAY;
+      const dayEnd = localTimeAtMinute(day, DAY_MIN).getTime();
       return timed.filter((o) => o.start.getTime() < dayEnd && o.end.getTime() > dayStart);
     });
     return perDay.map((occs) => layoutColumns(occs));
@@ -213,7 +224,7 @@ export function TimeGridView({
           <div className="flex w-14 shrink-0 items-center justify-end pr-2 text-[10px] text-slate-400">全天</div>
           {days.map((day) => {
             const dayStart = startOfDay(day).getTime();
-            const dayEnd = dayStart + MS_DAY;
+            const dayEnd = localTimeAtMinute(day, DAY_MIN).getTime();
             const items = allDay.filter((o) => o.start.getTime() < dayEnd && o.end.getTime() > dayStart);
             return (
               <div key={day.getTime()} className="flex-1 space-y-0.5 border-l border-slate-100 p-1">
@@ -252,7 +263,7 @@ export function TimeGridView({
             const layout = columnLayout[dayIndex];
             const dayOccs = timed.filter((o) => {
               const ds = startOfDay(day).getTime();
-              return o.start.getTime() < ds + MS_DAY && o.end.getTime() > ds;
+              return o.start.getTime() < localTimeAtMinute(day, DAY_MIN).getTime() && o.end.getTime() > ds;
             });
             return (
               <div
@@ -264,7 +275,7 @@ export function TimeGridView({
                 onMouseDown={(e) => {
                   if (e.button !== 0 || e.target !== e.currentTarget) return;
                   const m = yToMinutes(dayIndex, e.clientY);
-                  setDrag({ mode: "create", dayIndex, anchorMin: m, curMin: m });
+                  updateDrag({ mode: "create", dayIndex, anchorMin: m, curMin: m });
                 }}
               >
                 {/* Hour lines */}
@@ -314,10 +325,13 @@ export function TimeGridView({
                       tabIndex={0}
                       aria-label={`${occ.event.title}，${fmtTime(occ.start)}`}
                       onMouseDown={(e) => {
+                        if (e.button !== 0) return;
                         e.stopPropagation();
+                        suppressClickRef.current = false;
                         const grabMin = yToMinutes(dayIndex, e.clientY);
-                        setDrag({
+                        updateDrag({
                           mode: "move",
+                          originX: e.clientX, originY: e.clientY, active: false,
                           key: occ.key,
                           dayIndex,
                           offsetMin: grabMin - startMin,
@@ -327,6 +341,7 @@ export function TimeGridView({
                       }}
                       onClick={(e) => {
                         e.stopPropagation();
+                        if (suppressClickRef.current) { suppressClickRef.current = false; return; }
                         onOpen(occ);
                       }}
                       onKeyDown={(e) => {
@@ -356,7 +371,9 @@ export function TimeGridView({
                       <div
                         onMouseDown={(e) => {
                           e.stopPropagation();
-                          setDrag({ mode: "resize", key: occ.key, dayIndex, startMin, curEndMin: endMin });
+                          if (e.button !== 0) return;
+                          suppressClickRef.current = false;
+                          updateDrag({ mode: "resize", key: occ.key, dayIndex, startMin, curEndMin: endMin, originX: e.clientX, originY: e.clientY, active: false });
                         }}
                         className="absolute inset-x-0 bottom-0 flex h-2.5 cursor-ns-resize items-end justify-center pb-0.5"
                       >

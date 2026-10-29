@@ -19,6 +19,11 @@ const PROTECTED_PAGES = ["/workspace", "/clawnote", "/trash"];
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  // User-facing dev preview must not expose diagnostic pages or evidence writers.
+  if (process.env.CLAWNOTE_USER_PREVIEW === "1" && ["/document-audit", "/loading-audit", "/api/diagnostic-evidence"].some(route => pathname === route || pathname.startsWith(route + "/"))) {
+    return new NextResponse(null, { status: 404 });
+  }
+
   if (pathname === "/") {
     return NextResponse.redirect(new URL("/clawnote", request.url));
   }
@@ -71,5 +76,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/api/:path*", "/workspace/:path*", "/clawnote/:path*", "/trash/:path*"],
+  matcher: ["/document-audit/:path*", "/loading-audit/:path*", "/", "/api/:path*", "/workspace/:path*", "/clawnote/:path*", "/trash/:path*"],
 };

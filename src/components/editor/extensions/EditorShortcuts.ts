@@ -1,3 +1,4 @@
+import { closeHistory } from "@tiptap/pm/history";
 import { Extension, InputRule, markInputRule } from "@tiptap/core";
 import type { Editor } from "@tiptap/core";
 
@@ -31,7 +32,7 @@ function moveBlock(editor: Editor, dir: 1 | -1): boolean {
     const before = $pos.posAtIndex(index - 1, 0);
     tr = tr.delete(pos, pos + node.nodeSize).insert(before, node);
   }
-  view.dispatch(tr.scrollIntoView());
+  view.dispatch(closeHistory(tr).scrollIntoView());
   return true;
 }
 
@@ -39,7 +40,7 @@ function duplicateBlock(editor: Editor): boolean {
   const info = topBlock(editor);
   if (!info) return false;
   const { state, view } = editor;
-  view.dispatch(state.tr.insert(info.pos + info.node.nodeSize, info.node).scrollIntoView());
+  view.dispatch(closeHistory(state.tr.insert(info.pos + info.node.nodeSize, info.node)).scrollIntoView());
   return true;
 }
 
@@ -47,7 +48,7 @@ function deleteBlock(editor: Editor): boolean {
   const info = topBlock(editor);
   if (!info) return false;
   const { state, view } = editor;
-  view.dispatch(state.tr.delete(info.pos, info.pos + info.node.nodeSize));
+  view.dispatch(closeHistory(state.tr.delete(info.pos, info.pos + info.node.nodeSize)));
   return true;
 }
 

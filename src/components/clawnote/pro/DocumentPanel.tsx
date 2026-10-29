@@ -1,12 +1,13 @@
 "use client";
 
 import { forwardRef, useEffect, useRef, useState } from "react";
-import { Check, ChevronRight, Clock3, Code2, Copy, List, Loader2, MessageSquare, PanelRightClose, Plus, Share2, Star, Trash2, X } from "lucide-react";
+import { Check, ChevronRight, Clock3, Code2, Copy, List, Loader2, Menu, MoreHorizontal, MessageSquare, PanelRightClose, Plus, Share2, Star, Trash2, X } from "lucide-react";
 import { ClawTipTapEditor } from "@/components/editor/ClawTipTapEditor";
 import { HtmlDocView } from "./HtmlDocView";
 import { isFullHtmlDoc, starterFullHtml } from "@/lib/html-doc";
 import { confirm } from "@/components/ui/confirm";
 import { formatDate } from "@/lib/utils";
+import { formatDocumentTimestamp } from "@/lib/document-timestamp";
 import type { Doc } from "./types";
 import { docDisplayTitle, htmlToText, summarize } from "./api";
 import { DocumentMetaPanel } from "./DocumentMetaPanel";
@@ -35,9 +36,11 @@ export function DocumentPanel({
   toggleFavorite,
   onRestored,
   saveState = "idle",
+  saveError = "",
   onRetrySave,
   autoFocusTitle = false,
   onTitleFocused,
+  onToggleNavigation,
 }: {
   doc?: Doc;
   docs?: Doc[];
@@ -48,20 +51,30 @@ export function DocumentPanel({
   toggleFavorite: () => void;
   onRestored: () => void;
   saveState?: "idle" | "saving" | "saved" | "error";
+  saveError?: string;
   onRetrySave?: () => void;
   autoFocusTitle?: boolean;
   onTitleFocused?: () => void;
+  onToggleNavigation?: () => void;
 }) {
   const [inspector, setInspector] = useState<InspectorMode | null>(null);
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
   const [customIcon, setCustomIcon] = useState("");
   const [shareOpen, setShareOpen] = useState(false);
-  const titleRef = useRef<HTMLInputElement>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreTriggerRef = useRef<HTMLButtonElement>(null);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLTextAreaElement>(null);
   const iconPickerWrapRef = useRef<HTMLDivElement>(null);
   const shareTriggerRef = useRef<HTMLButtonElement>(null);
   const inspectorRef = useRef<HTMLElement>(null);
   // 打开右侧 inspector / 分享弹层前记录触发元素，关闭后归还焦点
   const inspectorRestoreRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const element = titleRef.current;
+    if (element) { element.style.height = "auto"; element.style.height = `${element.scrollHeight}px`; }
+  }, [doc?.title]);
 
   // 新建文档后自动聚焦标题，避免攒出一堆「无标题」
   useEffect(() => {
@@ -84,6 +97,10 @@ export function DocumentPanel({
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key !== "Escape") return;
+      if (moreOpen) {
+        e.preventDefault(); e.stopPropagation();
+        setMoreOpen(false); moreTriggerRef.current?.focus(); return;
+      }
       if (iconPickerOpen) {
         e.preventDefault();
         e.stopPropagation();
@@ -105,7 +122,7 @@ export function DocumentPanel({
     }
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [iconPickerOpen, shareOpen, inspector]);
+  }, [iconPickerOpen, shareOpen, inspector, moreOpen]);
 
   // 图标选择器：点外部关闭（Esc 交由上面的协调者统一处理，避免重复绑定 Esc 连关多层）。
   useEffect(() => {
@@ -136,6 +153,20 @@ export function DocumentPanel({
     };
   }, [inspector]);
 
+  useEffect(() => {
+    if (!moreOpen) return;
+    const raf = requestAnimationFrame(() => Array.from(moreMenuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? []).find(item => item.getClientRects().length > 0)?.focus());
+    function outside(e: MouseEvent) {
+      if (!moreMenuRef.current?.contains(e.target as Node) && !moreTriggerRef.current?.contains(e.target as Node)) setMoreOpen(false);
+    }
+    document.addEventListener("mousedown", outside, true);
+    return () => { cancelAnimationFrame(raf); document.removeEventListener("mousedown", outside, true); };
+  }, [moreOpen]);
+
+  function menuAction(action: () => void) {
+    setMoreOpen(false); moreTriggerRef.current?.focus(); action();
+  }
+
   if (!doc) {
     return (
       <div className="flex h-full items-center justify-center bg-transparent px-6 text-center">
@@ -157,7 +188,8 @@ export function DocumentPanel({
     <div className="cn-document-panel flex h-full min-w-0 bg-transparent">
       <article className="cn-document-article min-w-0 flex-1 overflow-y-auto scroll-smooth">
         <header className="cn-document-toolbar sticky top-0 z-30 flex h-12 items-center justify-between border-b border-slate-200/60 bg-white/82 px-5 backdrop-blur-xl">
-          <div className="flex min-w-0 items-center gap-1 text-sm text-slate-500">
+          <div className="cn-document-location flex min-w-0 items-center gap-1 text-sm text-slate-500">
+            {onToggleNavigation && <button className="cn-icon-button" title="显示页面导航" aria-label="显示页面导航" onClick={onToggleNavigation}><Menu size={19} /></button>}
             {breadcrumbs.map((item, index) => (
               <span key={item.id} className="flex min-w-0 items-center gap-1">
                 {index > 0 && <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-300" />}
@@ -165,33 +197,31 @@ export function DocumentPanel({
               </span>
             ))}
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="cn-document-actions flex items-center gap-1.5">
+            <div className="relative">
+              <button ref={shareTriggerRef} title="分享" aria-label="分享" className="cn-document-share" onClick={() => setShareOpen((v) => !v)}>分享</button>
+              {shareOpen && <SharePopover documentId={currentDoc.id} triggerRef={shareTriggerRef} onClose={() => { setShareOpen(false); shareTriggerRef.current?.focus(); }} onPublishedChange={(published) => updateDoc({ isPublished: published })} />}
+            </div>
+            <IconButton title="评论" active={inspector === "comments"} onClick={() => setInspector((value) => value === "comments" ? null : "comments")}><MessageSquare className="h-4 w-4" /></IconButton>
+            <IconButton title="版本历史" active={inspector === "versions"} onClick={() => setInspector((value) => value === "versions" ? null : "versions")}><Clock3 className="h-4 w-4" /></IconButton>
             <IconButton title={doc.isFavorite ? "取消收藏" : "收藏"} active={doc.isFavorite} onClick={toggleFavorite}><Star className={`h-4 w-4 ${doc.isFavorite ? "fill-current" : ""}`} /></IconButton>
             <div className="relative">
-              <IconButton ref={shareTriggerRef} title="分享" active={doc.isPublished || shareOpen} onClick={() => setShareOpen((v) => !v)}><Share2 className="h-4 w-4" /></IconButton>
-              {shareOpen && (
-                <SharePopover
-                  documentId={currentDoc.id}
-                  triggerRef={shareTriggerRef}
-                  onClose={() => {
-                    setShareOpen(false);
-                    // 关闭后把焦点还给触发按钮
-                    shareTriggerRef.current?.focus();
-                  }}
-                  onPublishedChange={(published) => updateDoc({ isPublished: published })}
-                />
-              )}
-            </div>
-            <IconButton title="新建子页面" onClick={createChild}><Plus className="h-4 w-4" /></IconButton>
-            <IconButton title="大纲" active={inspector === "outline"} onClick={() => setInspector((value) => value === "outline" ? null : "outline")}><List className="h-4 w-4" /></IconButton>
-            <IconButton title="版本历史" active={inspector === "versions"} onClick={() => setInspector((value) => value === "versions" ? null : "versions")}><Clock3 className="h-4 w-4" /></IconButton>
-            <IconButton title="评论" active={inspector === "comments"} onClick={() => setInspector((value) => value === "comments" ? null : "comments")}><MessageSquare className="h-4 w-4" /></IconButton>
-            <IconButton title="复制页面" onClick={duplicateDoc}><Copy className="h-4 w-4" /></IconButton>
-            <IconButton
-              title={isFullHtmlDoc(doc.html) ? "切回富文本编辑" : "切换为整页 HTML 渲染"}
-              active={isFullHtmlDoc(doc.html)}
-              onClick={async () => {
-                if (isFullHtmlDoc(doc.html)) {
+              <button ref={moreTriggerRef} className="cn-icon-button" title="更多页面操作" aria-label="更多页面操作" aria-haspopup="menu" aria-expanded={moreOpen} onClick={() => setMoreOpen(v => !v)}><MoreHorizontal size={20} /></button>
+              {moreOpen && <div ref={moreMenuRef} role="menu" aria-label="页面操作" className="cn-document-menu" onKeyDown={e => {
+                if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+                e.preventDefault(); const items = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')).filter(item => item.getClientRects().length > 0);
+                const index = items.indexOf(document.activeElement as HTMLButtonElement);
+                const next = e.key === "Home" ? 0 : e.key === "End" ? items.length - 1 : (index + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+                items[next]?.focus();
+              }}>
+                <button role="menuitem" className="cn-document-menu-mobile" onClick={() => menuAction(toggleFavorite)}><Star size={16} />{doc.isFavorite ? "取消收藏" : "收藏"}</button>
+                <button role="menuitem" className="cn-document-menu-mobile" onClick={() => menuAction(() => setInspector("versions"))}><Clock3 size={16} />版本历史</button>
+                <button role="menuitem" onClick={() => menuAction(createChild)}><Plus size={16} />新建子页面</button>
+                <button role="menuitem" onClick={() => menuAction(() => setInspector(value => value === "outline" ? null : "outline"))}><List size={16} />大纲</button>
+                <button role="menuitem" onClick={() => menuAction(duplicateDoc)}><Copy size={16} />复制页面</button>
+                <button role="menuitem" onClick={async () => {
+                  setMoreOpen(false); moreTriggerRef.current?.focus();
+if (isFullHtmlDoc(doc.html)) {
                   if (
                     await confirm({
                       title: "切回富文本编辑？",
@@ -205,10 +235,11 @@ export function DocumentPanel({
                   const seed = starterFullHtml(doc.title || "新 HTML 页面");
                   updateDoc({ html: seed, text: "（HTML 页面）", summary: "HTML 渲染文档" });
                 }
-              }}
-            ><Code2 className="h-4 w-4" /></IconButton>
-            <span className="mx-0.5 h-5 w-px bg-slate-200" />
-            <IconButton title="删除文档" tone="danger" onClick={deleteDoc}><Trash2 className="h-4 w-4" /></IconButton>
+                }}><Code2 size={16} />{isFullHtmlDoc(doc.html) ? "切回富文本编辑" : "切换为整页 HTML 渲染"}</button>
+                <div className="cn-document-menu-divider" />
+                <button role="menuitem" className="cn-document-menu-danger" onClick={() => menuAction(deleteDoc)}><Trash2 size={16} />移到回收站</button>
+              </div>}
+            </div>
           </div>
         </header>
 
@@ -277,7 +308,9 @@ export function DocumentPanel({
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <input
+                <textarea
+                  rows={1}
+                  aria-label="文档标题"
                   ref={titleRef}
                   value={doc.title}
                   onChange={(event) => updateDoc({ title: event.target.value })}
@@ -293,14 +326,13 @@ export function DocumentPanel({
                   className="cn-document-title block w-full bg-transparent text-[38px] font-semibold leading-[1.1] tracking-normal text-slate-950 outline-none placeholder:text-slate-300 sm:text-[44px]"
                 />
                 <div className="cn-document-meta mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-400">
-                  <span>创建 {formatDate(doc.createdAt)}</span>
-                  <span>·</span>
-                  <span>更新 {formatDate(doc.updatedAt)}</span>
+                  <span className="cn-document-property"><Clock3 size={15} /><span>创建时间</span><span>{formatDate(doc.createdAt)}</span></span>
+                  <span className="cn-document-property"><Clock3 size={15} /><span>最后编辑</span><time dateTime={doc.serverUpdatedAt} title="北京时间 · 最后一次保存成功的服务器时间">{formatDocumentTimestamp(doc.serverUpdatedAt)}</time></span>
                   {saveState === "saving" && <span className="flex items-center gap-1 text-slate-400"><Loader2 className="h-3 w-3 animate-spin" />保存中</span>}
                   {saveState === "saved" && <span className="flex items-center gap-1 text-emerald-600"><Check className="h-3 w-3" />已保存</span>}
                   {saveState === "error" && (
                     <span className="flex items-center gap-1.5 rounded-full bg-rose-50 px-2 py-0.5 text-rose-700">
-                      保存失败
+                      <span role="alert">{saveError || "保存失败"}</span>
                       {onRetrySave && (
                         <button type="button" onClick={onRetrySave} className="font-medium underline underline-offset-2 hover:text-rose-900">
                           重试
@@ -360,7 +392,7 @@ export function DocumentPanel({
           {inspector === "outline" ? (
             <OutlinePanel key={doc.clientKey ?? doc.id} docId={doc.id} />
           ) : (
-            <DocumentMetaPanel documentId={doc.id} mode={inspector} onRestored={onRestored} />
+            <DocumentMetaPanel key={doc.id} documentId={doc.id} mode={inspector} onRestored={onRestored} expectedUpdatedAt={doc.serverUpdatedAt ?? doc.updatedAt} canWriteHistory={!doc.isLocalDraft && saveState !== "saving" && saveState !== "error"} />
           )}
         </aside>
       )}

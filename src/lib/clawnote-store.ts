@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { prisma } from "@/lib/prisma";
 import { authOptions } from "@/lib/auth";
 import { LOCAL_MODE } from "@/lib/runtime-mode";
+import { withDocumentLock } from "@/lib/document-history";
 import type { InboxSource, MemoryStatus, Prisma } from "@prisma/client";
 
 const DEMO_EMAIL = "local@clawnote.dev";
@@ -68,12 +69,13 @@ export function toJsonSafe<T>(value: T) {
 }
 
 export async function createDocumentVersion(documentId: string, changedBy: string, snapshot: unknown, reason?: string) {
-  const last = await prisma.documentVersion.findFirst({
+  return withDocumentLock(documentId, async tx => {
+  const last = await tx.documentVersion.findFirst({
     where: { documentId },
     orderBy: { version: "desc" },
   });
 
-  return prisma.documentVersion.create({
+  return tx.documentVersion.create({
     data: {
       documentId,
       version: (last?.version ?? 0) + 1,
@@ -81,6 +83,7 @@ export async function createDocumentVersion(documentId: string, changedBy: strin
       snapshot: toJsonSafe(snapshot),
       reason,
     },
+  });
   });
 }
 

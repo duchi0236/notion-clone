@@ -22,6 +22,7 @@ import {
   PanelLeftOpen,
   KeyRound,
   Link2,
+  LocateFixed,
   Moon,
   Network,
   Plus,
@@ -41,7 +42,10 @@ import { cn, formatDateTime } from "@/lib/utils";
 import { useModalA11y } from "@/hooks/useModalA11y";
 import { confirm } from "@/components/ui/confirm";
 import { docDisplayTitle } from "./api";
+import { buildDocTree, ancestorIds, readNavigation, directoryRevealOffset } from "./document-navigation";
+import { PublicDocumentRenderer } from "@/components/document-mode/PublicDocumentRenderer";
 import type { AgentMutation, Doc, Memory, PageNode, View } from "./types";
+import { useDocumentSearch } from "./useDocumentSearch";
 import { useWorkspaceState } from "./useWorkspaceState";
 import { useTheme } from "./useTheme";
 import { DocumentPanel } from "./DocumentPanel";
@@ -49,6 +53,7 @@ import { WorkspaceHome, WorkspaceTrash } from "./WorkspaceHome";
 import { PageIcon } from "./PageIcon";
 import CalendarApp from "../calendar/CalendarApp";
 import BitableApp from "../bitable/BitableApp";
+import { ProductionApp } from "../production/ProductionApp";
 import { AgentChat } from "../agent/AgentChat";
 import { AiConfigPanel } from "../agent/AiConfigPanel";
 import { AgentSkillPanel } from "../agent/AgentSkillPanel";
@@ -73,47 +78,6 @@ type ActivityItem = {
   createdAt: string;
 };
 
-function sortDocs(a: Doc, b: Doc) {
-  if (a.sortIndex !== b.sortIndex) return a.sortIndex - b.sortIndex;
-  const updated = new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
-  if (updated !== 0) return updated;
-  return a.title.localeCompare(b.title);
-}
-
-function buildDocTree(docs: Doc[]) {
-  const nodes = new Map<string, PageNode>();
-  const roots: PageNode[] = [];
-
-  for (const doc of docs) nodes.set(doc.id, { ...doc, children: [] });
-
-  for (const doc of docs) {
-    const node = nodes.get(doc.id);
-    if (!node) continue;
-    const parent = doc.parentId ? nodes.get(doc.parentId) : null;
-    if (parent) parent.children.push(node);
-    else roots.push(node);
-  }
-
-  const sortBranch = (items: PageNode[]) => {
-    items.sort(sortDocs);
-    items.forEach((item) => sortBranch(item.children));
-  };
-  sortBranch(roots);
-
-  return roots;
-}
-
-function ancestorIds(docs: Doc[], selectedId: string) {
-  const byId = new Map(docs.map((doc) => [doc.id, doc]));
-  const ids = new Set<string>();
-  let current = byId.get(selectedId);
-  while (current?.parentId) {
-    ids.add(current.parentId);
-    current = byId.get(current.parentId);
-  }
-  return ids;
-}
-
 export default function ClawNotePro() {
   const [view, setView] = useState<View>("home");
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>("tree");
@@ -123,6 +87,7 @@ export default function ClawNotePro() {
   // Desktop defaults to the labelled navigation panel. Icon-only navigation is
   // an explicit compact mode, not the first-run experience.
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
   const [toast, setToast] = useState<{ message: string; undo?: () => void } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -141,19 +106,27 @@ export default function ClawNotePro() {
       setToast(null);
     });
   }
+  const [revealVersion, setRevealVersion] = useState(0);
+  const lastRevealedSelection = useRef("");
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [recentDocIds, setRecentDocIds] = useState<string[]>([]);
+  const [navigationReadyKey, setNavigationReadyKey] = useState("");
   const { dark, toggle: toggleTheme, glass, toggleGlass } = useTheme();
   const store = useWorkspaceState();
   const activeDocs = store.activeDocs ?? store.docs.filter((doc) => !doc.isArchived);
   const docTree = useMemo(() => buildDocTree(activeDocs), [activeDocs]);
   const showSidebar = !sidebarCollapsed;
 
-  useEffect(() => {
-    const next = ancestorIds(activeDocs, store.selectedDocId);
-    if (next.size === 0) return;
-    setExpandedIds((current) => new Set([...Array.from(current), ...Array.from(next)]));
-  }, [activeDocs, store.selectedDocId]);
+  const selectedAncestors = ancestorIds(activeDocs, store.selectedDocId);
+  const selectedPathKey = Array.from(selectedAncestors).join("|");
+  const selectedPathVisible = Array.from(selectedAncestors).every(id => expandedIds.has(id));
+  function revealSelectedDocument() {
+    store.setQuery(""); setSidebarTab("tree");
+    setExpandedIds(current => new Set([...current, ...ancestorIds(activeDocs, store.selectedDocId)]));
+    setRevealVersion(value => value + 1);
+  }
+
+  useEffect(() => { if (mobileTreeOpen) revealSelectedDocument(); }, [mobileTreeOpen]);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -183,19 +156,48 @@ export default function ClawNotePro() {
   }
 
   useEffect(() => {
-    try {
-      const saved: unknown = JSON.parse(localStorage.getItem("clawnote.recent-docs") ?? "[]");
-      if (Array.isArray(saved)) setRecentDocIds(saved.filter((id): id is string => typeof id === "string").slice(0, 8));
-    } catch { /* Storage can be unavailable in private browsing. */ }
+    if (new URLSearchParams(window.location.search).has("doc")) setView("docs");
   }, []);
+
+  useEffect(() => {
+    if (!store.navigationStorageKey) return;
+    let saved: ReturnType<typeof readNavigation>;
+    try { saved = readNavigation(window.localStorage, store.navigationStorageKey); } catch { saved = { expanded: [], recent: [], selected: "", collapsed: false }; }
+    // Restore other branches as saved, but always reveal the open document on entry.
+    setExpandedIds(new Set([...saved.expanded, ...ancestorIds(activeDocs, store.selectedDocId)]));
+    lastRevealedSelection.current = store.navigationStorageKey + ":" + store.selectedDocId + ":" + selectedPathKey;
+    setRevealVersion(value => value + 1);
+    setRecentDocIds(saved.recent); setSidebarCollapsed(saved.collapsed);
+    setNavigationReadyKey(store.navigationStorageKey);
+  }, [store.navigationStorageKey]);
+
+  useEffect(() => {
+    if (!store.navigationStorageKey || navigationReadyKey !== store.navigationStorageKey || store.loadState !== "ready") return;
+    const key = store.navigationStorageKey + ":" + store.selectedDocId + ":" + selectedPathKey;
+    if (lastRevealedSelection.current === key) return;
+    lastRevealedSelection.current = key;
+    setExpandedIds(current => new Set([...current, ...ancestorIds(activeDocs, store.selectedDocId)]));
+    setRevealVersion(value => value + 1);
+  }, [store.navigationStorageKey, navigationReadyKey, store.selectedDocId, selectedPathKey, store.loadState]);
+
+  useEffect(() => {
+    if (!store.navigationStorageKey || navigationReadyKey !== store.navigationStorageKey || store.loadState !== "ready") return;
+    try { window.localStorage.setItem(store.navigationStorageKey, JSON.stringify({ expanded: Array.from(expandedIds), recent: recentDocIds, selected: store.selectedDocId, collapsed: sidebarCollapsed })); } catch { /* Navigation remains usable without storage. */ }
+    const url = new URL(window.location.href);
+    if (store.workspace) url.searchParams.set("workspace", store.workspace.id);
+    if (view === "docs" && store.selectedDocId && !store.selectedDoc?.isLocalDraft) url.searchParams.set("doc", store.selectedDocId);
+    else url.searchParams.delete("doc");
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+  }, [store.navigationStorageKey, navigationReadyKey, expandedIds, recentDocIds, sidebarCollapsed, store.selectedDocId, store.loadState, view]);
 
   function selectDoc(id: string) {
     setView("docs");
-    if (sidebarTab === "trash") setSidebarTab("tree");
+    store.setQuery(""); setSidebarTab("tree");
+    setExpandedIds(current => new Set([...current, ...ancestorIds(activeDocs, id)]));
+    setRevealVersion(value => value + 1);
     store.setSelectedDocId(id);
     setRecentDocIds((ids) => {
       const next = [id, ...ids.filter((item) => item !== id)].slice(0, 8);
-      try { localStorage.setItem("clawnote.recent-docs", JSON.stringify(next)); } catch { /* Navigation still works without storage. */ }
       return next;
     });
   }
@@ -217,11 +219,18 @@ export default function ClawNotePro() {
         <div className="cn-sidebar-brand">
           <button className="cn-brand" onClick={() => setView("home")} aria-label="ClawNote 主页">
             <span className="cn-brand-mark"><BookOpen size={19} strokeWidth={1.8} /></span>
-            <span className="cn-brand-name">ClawNote<span>个人工作空间</span></span>
+            <span className="cn-brand-name">ClawNote<span title={store.workspace?.name}>{store.workspace?.name || "文档工作区"}</span></span>
           </button>
           <button className="cn-icon-button cn-collapse" onClick={() => setSidebarCollapsed(!sidebarCollapsed)} aria-label={sidebarCollapsed ? "展开侧栏" : "收起侧栏"} title={sidebarCollapsed ? "展开侧栏" : "收起侧栏"}>
             {sidebarCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
           </button>
+        </div>
+        <div className="cn-workspace-context" hidden={!showSidebar}>
+          <label htmlFor="document-workspace">文档工作区</label>
+          {store.workspaces.length > 1 ? <select id="document-workspace" aria-label="文档工作区" value={store.workspace?.id ?? ""} disabled={store.loadState === "loading"} onChange={event => void store.switchWorkspace(event.target.value)}>{store.workspaces.map(item => <option key={item.id} value={item.id}>{item.name}{item.role === "GUEST" ? " · 只读" : ""}</option>)}</select> : <strong title={store.workspace?.name}>{store.workspace?.name || "正在载入…"}</strong>}
+          {store.environment && <span className="cn-environment-label">{store.environment}</span>}
+          <span>{store.loadState === "ready" ? `${activeDocs.length} 篇文档${store.canWrite ? "" : " · 只读"}` : store.loadState === "loading" ? "正在加载目录…" : "目录未确认"}</span>
+          {store.workspaceNotice && <p role="alert">{store.workspaceNotice}</p>}
         </div>
         <button className="cn-sidebar-search" onClick={() => setPaletteOpen(true)} aria-label="搜索工作空间">
           <Search size={16} /><span>搜索工作空间</span><kbd>⌘ K</kbd>
@@ -229,40 +238,43 @@ export default function ClawNotePro() {
         <nav className="cn-primary-nav" aria-label="主要功能">
           {([
             { key: "home", label: "主页", icon: <Home />, count: undefined },
-            { key: "docs", label: "文档", icon: <FileText />, count: activeDocs.length },
+            { key: "docs", label: "文档", icon: <FileText />, count: store.loadState === "ready" ? activeDocs.length : "—" },
             { key: "bitable", label: "多维表格", icon: <Grid3x3 />, count: undefined },
+            { key: "production", label: "生产记录", icon: <FolderTree />, count: undefined },
             { key: "calendar", label: "日历", icon: <CalendarDays />, count: undefined },
             { key: "ai", label: "AI 助手", icon: <Bot />, count: undefined },
           ] as const).map((item) => (
-            <button key={item.key} className="cn-nav-item" data-active={view === item.key} aria-current={view === item.key ? "page" : undefined} aria-label={item.label} title={sidebarCollapsed ? item.label : undefined} onClick={() => { setView(item.key); if (item.key === "docs") setSidebarTab("tree"); }}>
+            <button key={item.key} className="cn-nav-item" data-active={view === item.key} aria-current={view === item.key ? "page" : undefined} aria-label={item.label} title={sidebarCollapsed ? item.label : undefined} onClick={() => { setView(item.key); if (item.key === "docs") revealSelectedDocument(); }}>
               {item.icon}<span>{item.label}</span>{item.count !== undefined && <small>{item.count}</small>}
             </button>
           ))}
         </nav>
         <div className="cn-sidebar-divider" />
         <div className="cn-sidebar-context" hidden={!showSidebar}>
-          {view !== "docs" && view !== "ai" && (
-            <div className="cn-pinned-pages">
-              <div className="cn-section-label">快捷访问</div>
-              <button className="cn-nav-item" onClick={() => { setView("docs"); setSidebarTab("favorites"); }}><Star /><span>收藏</span><small>{store.favoriteDocs.length || ""}</small></button>
-              {store.favoriteDocs.slice(0, 3).map((doc) => <button key={doc.id} className="cn-nav-item cn-pinned-doc" onClick={() => selectDoc(doc.id)}><PageIcon icon={doc.icon} muted /><span>{docDisplayTitle(doc)}</span></button>)}
-              <button className="cn-nav-item" onClick={() => { setView("docs"); setSidebarTab("trash"); }}><Trash2 /><span>回收站</span></button>
-            </div>
-          )}
-          {view === "docs" && <div className="cn-tree-search"><Search size={14} /><input aria-label="筛选文档" value={store.query} onChange={(event) => store.setQuery(event.target.value)} placeholder="筛选文档…" /></div>}
+          <div className="cn-tree-search"><Search size={14} /><input aria-label="筛选文档" value={store.query} onChange={(event) => store.setQuery(event.target.value)} placeholder="筛选目录…" /></div>
         <div className="cn-sidebar-detail">
-          {view === "docs" && (
+          {(
             <DocsSidebar
+              status={store.loadState}
+              error={store.loadError}
+              onRetry={store.retryLoad}
+              readOnly={!store.canWrite}
               tab={sidebarTab}
               setTab={setSidebarTab}
               docs={docTree}
               flatDocs={store.filteredDocs}
+              searchPending={store.searchPending}
+              searchError={store.searchError}
+              searchHasMore={store.searchHasMore}
               activeDocs={activeDocs}
               favoriteDocs={store.favoriteDocs ?? []}
               archivedDocs={store.archivedDocs ?? []}
               recentDocs={recentDocIds.map((id) => activeDocs.find((doc) => doc.id === id)).filter(Boolean) as Doc[]}
               searching={store.query.trim().length > 0}
               selectedDocId={store.selectedDocId}
+              revealVersion={revealVersion}
+              selectedPathVisible={selectedPathVisible}
+              onRevealSelected={revealSelectedDocument}
               expandedIds={expandedIds}
               selectDoc={selectDoc}
               createRootDoc={createRootDoc}
@@ -290,7 +302,8 @@ export default function ClawNotePro() {
       </aside>
 
       <main id="workspace-content" className="cn-main" tabIndex={-1}>
-        {view === "home" && (
+        {(view === "home" || view === "docs") && store.loadState !== "ready" && <DirectoryStatus status={store.loadState} error={store.loadError} onRetry={store.retryLoad} />}
+        {view === "home" && store.loadState === "ready" && (
           <WorkspaceHome
             docs={activeDocs}
             recentDocIds={recentDocIds}
@@ -304,16 +317,23 @@ export default function ClawNotePro() {
             onSearch={() => setPaletteOpen(true)}
           />
         )}
-        {view === "docs" && sidebarTab === "trash" && <WorkspaceTrash docs={store.archivedDocs} onRestore={(id) => { store.restoreDoc(id); showToast("文档已恢复"); }} />}
-        {view === "docs" && sidebarTab !== "trash" && (
-          <DocumentPanel
+        {view === "docs" && store.loadState === "ready" && sidebarTab === "trash" && <WorkspaceTrash docs={store.archivedDocs} onRestore={(id) => { store.restoreDoc(id); showToast("文档已恢复"); }} />}
+        {view === "docs" && store.selectedDoc?.contentLoaded !== false && store.documentLoadError && <p role="alert" className="border-b border-amber-200 bg-amber-50 px-6 py-2 text-sm text-amber-900">正文更新检查失败：{store.documentLoadError}。当前显示已读取版本，保存仍受版本冲突保护。<button className="ml-2 underline" onClick={store.retryDocumentLoad}>重试检查</button></p>}
+        {view === "docs" && store.loadState === "ready" && sidebarTab !== "trash" && (
+          store.selectedDoc?.contentLoaded === false ? <article className="cn-readonly-document" aria-busy={!store.documentLoadError}>
+            <h1>{docDisplayTitle(store.selectedDoc)}</h1>
+            <p role={store.documentLoadError ? "alert" : "status"}>{store.documentLoadError || "正在加载正文…"}</p>
+            {store.documentLoadError && <button className="cn-icon-button" onClick={store.retryDocumentLoad}>重试加载正文</button>}
+          </article> : !store.canWrite ? <article className="cn-readonly-document"><button className="cn-icon-button" aria-label="打开文档目录" onClick={() => window.innerWidth < 1024 ? setMobileTreeOpen(true) : setSidebarCollapsed(value => !value)}><FolderTree size={16} /></button><p>只读工作区</p><h1>{store.selectedDoc ? docDisplayTitle(store.selectedDoc) : "暂无文档"}</h1>{store.selectedDoc && <PublicDocumentRenderer html={store.selectedDoc.html} />}</article> : <DocumentPanel
             doc={store.selectedDoc}
             docs={activeDocs}
             updateDoc={store.updateDoc}
             saveState={store.saveState}
+            saveError={store.saveError}
             onRetrySave={store.retrySave}
             autoFocusTitle={!!store.selectedDoc && (store.selectedDoc.clientKey ?? store.selectedDoc.id) === store.lastCreatedKey}
             onTitleFocused={store.clearLastCreated}
+            onToggleNavigation={() => { if (window.innerWidth < 1024) setMobileTreeOpen(true); else setSidebarCollapsed(value => !value); }}
             deleteDoc={deleteDocWithUndo}
             createChild={() => store.selectedDoc && createChildDoc(store.selectedDoc.id)}
             duplicateDoc={() => store.selectedDoc && void store.duplicateDoc(store.selectedDoc.id)}
@@ -321,6 +341,7 @@ export default function ClawNotePro() {
             onRestored={() => void store.reloadSelectedDoc()}
           />
         )}
+        {view === "production" && <ProductionApp onDocumentsChanged={store.reloadDocs} onOpenDocument={(id) => { void store.reloadDocs().then(() => { store.setSelectedDocId(id); setView("docs"); }); }} />}
         {view === "calendar" && <CalendarApp />}
         {view === "bitable" && <BitableApp />}
         {view === "ai" && (
@@ -351,7 +372,7 @@ export default function ClawNotePro() {
 
       {paletteOpen && (
         <CommandPalette
-          docs={activeDocs}
+          docs={activeDocs} workspaceId={store.workspace?.id}
           onClose={() => setPaletteOpen(false)}
           onSelectDoc={(id) => {
             selectDoc(id);
@@ -385,10 +406,11 @@ export default function ClawNotePro() {
           <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
             <div>
               <h1 className="text-sm font-semibold leading-5">ClawNote</h1>
-              <p className="text-xs text-slate-500">页面树</p>
+              <p className="text-xs text-slate-500">{store.workspace?.name || "文档目录"} · {store.loadState === "ready" ? `${activeDocs.length} 篇` : "目录未确认"}</p>
+              {store.environment && <p className="text-xs text-slate-500">{store.environment}</p>}
             </div>
             <div className="flex items-center gap-1">
-              <button onClick={createRootDoc} className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200" title="新建文档">
+              <button disabled={!store.canWrite || store.loadState !== "ready"} onClick={createRootDoc} className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200" title="新建文档">
                 <Plus className="h-4 w-4" />
               </button>
               <button onClick={() => setMobileTreeOpen(false)} className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200" title="关闭">
@@ -409,16 +431,26 @@ export default function ClawNotePro() {
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-6 pt-3">
             <DocsSidebar
+              status={store.loadState}
+              error={store.loadError}
+              onRetry={store.retryLoad}
+              readOnly={!store.canWrite}
               tab={sidebarTab}
               setTab={setSidebarTab}
               docs={docTree}
               flatDocs={store.filteredDocs}
+              searchPending={store.searchPending}
+              searchError={store.searchError}
+              searchHasMore={store.searchHasMore}
               activeDocs={activeDocs}
               favoriteDocs={store.favoriteDocs ?? []}
               archivedDocs={store.archivedDocs ?? []}
               recentDocs={recentDocIds.map((id) => activeDocs.find((doc) => doc.id === id)).filter(Boolean) as Doc[]}
               searching={store.query.trim().length > 0}
               selectedDocId={store.selectedDocId}
+              revealVersion={revealVersion}
+              selectedPathVisible={selectedPathVisible}
+              onRevealSelected={revealSelectedDocument}
               expandedIds={expandedIds}
               selectDoc={(id) => {
                 selectDoc(id);
@@ -443,6 +475,7 @@ export default function ClawNotePro() {
         <MobileTab active={view === "docs"} onClick={() => setView("docs")} icon={<FileText />} label="文档" />
         <MobileTab active={view === "home"} onClick={() => setView("home")} icon={<Home />} label="主页" />
         <MobileTab active={view === "bitable"} onClick={() => setView("bitable")} icon={<Grid3x3 />} label="表格" />
+        <MobileTab active={view === "production"} onClick={() => setView("production")} icon={<FolderTree />} label="生产" />
         <MobileTab active={view === "calendar"} onClick={() => setView("calendar")} icon={<CalendarDays />} label="日历" />
       </nav>
 
@@ -516,7 +549,17 @@ function MobileTab({ active, onClick, icon, label }: { active: boolean; onClick:
   );
 }
 
+function DirectoryStatus({ status, error, onRetry }: { status: string; error: string; onRetry: () => unknown }) {
+  return <div className="cn-directory-status" role={status === "loading" ? "status" : "alert"}>
+    <strong>{status === "loading" ? "正在加载文档目录…" : status === "forbidden" ? "无法访问这个文档工作区" : "文档目录加载失败"}</strong>
+    {status !== "loading" && <><p>{error}</p><p>未将请求失败当作空文档库。请检查连接或使用有权限的账户。</p><button onClick={() => void onRetry()}>重试加载</button></>}
+  </div>;
+}
+
 function DocsSidebar({
+  status = "ready", error = "", onRetry = () => {}, readOnly = false,
+  revealVersion = 0, selectedPathVisible = true, onRevealSelected,
+  searchPending = false, searchError = "", searchHasMore = false,
   tab,
   setTab,
   docs,
@@ -539,6 +582,9 @@ function DocsSidebar({
   purgeDoc,
   emptyTrash,
 }: {
+  status?: string; error?: string; onRetry?: () => unknown; readOnly?: boolean;
+  revealVersion?: number; selectedPathVisible?: boolean; onRevealSelected?: () => void;
+  searchPending?: boolean; searchError?: string; searchHasMore?: boolean;
   tab: SidebarTab;
   setTab: (tab: SidebarTab) => void;
   docs: PageNode[];
@@ -561,20 +607,45 @@ function DocsSidebar({
   purgeDoc: (id: string) => void;
   emptyTrash: () => void;
 }) {
+  const navigationRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (status !== "ready" || searching || tab !== "tree" || !selectedPathVisible || typeof window === "undefined") return;
+    function reveal() {
+        const root = navigationRef.current;
+        const row = root?.querySelector<HTMLElement>('[role="treeitem"][aria-selected="true"] > .cn-tree-row');
+        if (!row || !root) return;
+        let scroller = row.parentElement;
+        while (scroller && !(scroller.scrollHeight > scroller.clientHeight && /auto|scroll/.test(window.getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
+        if (!scroller) return;
+        const viewport = scroller.getBoundingClientRect(), item = row.getBoundingClientRect();
+        const next = directoryRevealOffset(scroller.scrollTop, viewport.top, viewport.bottom, item.top, item.bottom);
+        if (Math.abs(next - scroller.scrollTop) > 1) scroller.scrollTop = next;
+    }
+    reveal();
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(reveal) : null;
+    if (navigationRef.current) observer?.observe(navigationRef.current);
+    window.addEventListener("resize", reveal);
+    return () => { observer?.disconnect(); window.removeEventListener("resize", reveal); };
+  }, [status, tab, searching, selectedDocId, selectedPathVisible, revealVersion]);
+  const treeActions = <div className="flex items-center gap-1"><button type="button" onClick={onRevealSelected} disabled={!selectedDocId} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-200" title="定位当前文档" aria-label="定位当前文档"><LocateFixed className="h-4 w-4" /></button><button onClick={createRootDoc} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-200" disabled={readOnly} title="新建根页面"><FilePlus2 className="h-4 w-4" /></button></div>;
+  if (status !== "ready") return <DirectoryStatus status={status} error={error} onRetry={onRetry} />;
   if (searching) {
     return (
       <SidebarSection
         title="搜索结果"
-        action={<button onClick={createRootDoc} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-200" title="新建文档"><FilePlus2 className="h-4 w-4" /></button>}
+        action={<button onClick={createRootDoc} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-200" disabled={readOnly} title="新建文档"><FilePlus2 className="h-4 w-4" /></button>}
       >
         <SearchGroup title="标题或内容匹配" docs={flatDocs} selectedDocId={selectedDocId} onSelect={selectDoc} />
-        {flatDocs.length === 0 && <EmptyState>没有找到相关文档</EmptyState>}
+        {searchPending && <p role="status" className="px-2 py-2 text-xs text-slate-500">正在搜索正文…</p>}
+        {searchError && <p role="alert" className="px-2 py-2 text-xs text-rose-600">{searchError}</p>}
+        {searchHasMore && <p className="px-2 py-2 text-xs text-slate-500">显示前200条匹配，请缩小关键词范围。</p>}
+        {!searchPending && !searchError && flatDocs.length === 0 && <EmptyState>没有找到相关文档</EmptyState>}
       </SidebarSection>
     );
   }
 
   return (
-    <div>
+    <div ref={navigationRef} className="cn-document-navigation" data-read-only={readOnly} data-current-path={selectedPathVisible ? "visible" : "collapsed"}>
       <div role="tablist" aria-label="页面分组" className="mb-3 grid grid-cols-4 gap-1 rounded-lg bg-slate-100 p-1">
         {(() => {
           const tabs: [SidebarTab, string][] = [
@@ -613,9 +684,10 @@ function DocsSidebar({
       {tab === "tree" && (
         <SidebarSection
           title="页面树"
-          action={<button onClick={createRootDoc} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-200" title="新建根页面"><FilePlus2 className="h-4 w-4" /></button>}
+          action={treeActions}
         >
           <div
+            role="tree" aria-label="文档目录"
             className="rounded-lg border border-dashed border-transparent"
             onDragOver={(event) => event.preventDefault()}
             onDrop={(event) => {
@@ -744,7 +816,7 @@ function DocTreeItem({
   const [dragOver, setDragOver] = useState(false);
 
   return (
-    <div>
+    <div role="treeitem" data-document-id={node.id} aria-level={level + 1} aria-label={docDisplayTitle(node)} aria-selected={node.id === selectedDocId} aria-expanded={node.children.length ? expanded : undefined}>
       <div
         draggable
         onDragStart={(event) => {
@@ -776,7 +848,8 @@ function DocTreeItem({
           tabIndex={node.children.length === 0 ? -1 : undefined}
           className="ml-1 flex h-7 w-6 shrink-0 items-center justify-center rounded text-slate-400 hover:bg-white hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 disabled:pointer-events-none"
           title={node.children.length === 0 ? undefined : expanded ? "收起" : "展开"}
-          aria-label={node.children.length === 0 ? undefined : expanded ? "收起子页面" : "展开子页面"}
+          aria-expanded={node.children.length ? expanded : undefined}
+          aria-label={node.children.length === 0 ? undefined : `${expanded ? "收起" : "展开"} ${docDisplayTitle(node)} 的子页面`}
         >
           {node.children.length > 0 ? (
             expanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />
@@ -784,7 +857,10 @@ function DocTreeItem({
             <span className="h-3.5 w-3.5" />
           )}
         </button>
-        <button onClick={() => selectDoc(node.id)} className="flex min-w-0 flex-1 items-center gap-2 px-1 py-1.5 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 focus-visible:ring-offset-1">
+        <button aria-current={node.id === selectedDocId ? "page" : undefined} title={docDisplayTitle(node)} onKeyDown={event => {
+          if (event.key === "ArrowRight" && node.children.length && !expanded) { event.preventDefault(); toggleExpanded(node.id); }
+          if (event.key === "ArrowLeft" && node.children.length && expanded) { event.preventDefault(); toggleExpanded(node.id); }
+        }} onClick={() => selectDoc(node.id)} className="flex min-w-0 flex-1 items-center gap-2 px-1 py-1.5 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 focus-visible:ring-offset-1">
           <PageIcon icon={node.icon} muted={node.id !== selectedDocId} />
           <span className="flex-1 truncate">{docDisplayTitle(node)}</span>
         </button>
@@ -816,7 +892,7 @@ function DocTreeItem({
           <Trash2 className="h-3.5 w-3.5" />
         </button>
       </div>
-      {expanded && node.children.map((child) => (
+      {expanded && <div role="group">{node.children.map((child) => (
         <DocTreeItem
           key={child.id}
           node={child}
@@ -830,19 +906,19 @@ function DocTreeItem({
           toggleFavorite={toggleFavorite}
           deleteDoc={deleteDoc}
         />
-      ))}
+      ))}</div>}
     </div>
   );
 }
 
 function SidebarSection({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <section>
-      <div className="mb-2 flex items-center justify-between px-2 text-xs font-medium text-slate-500">
+    <section className="cn-doc-section">
+      <div className="cn-doc-section-header mb-2 flex items-center justify-between px-2 text-xs font-medium text-slate-500">
         <span>{title}</span>
         {action}
       </div>
-      {children}
+      <div className="cn-doc-section-body">{children}</div>
     </section>
   );
 }
@@ -892,13 +968,13 @@ type PaletteCommand = {
 };
 
 function CommandPalette({
-  docs,
+  docs, workspaceId,
   onClose,
   onSelectDoc,
   onCreate,
   onNavigate,
 }: {
-  docs: Doc[];
+  docs: Doc[]; workspaceId?: string;
   onClose: () => void;
   onSelectDoc: (id: string) => void;
   onCreate: () => void;
@@ -910,19 +986,20 @@ function CommandPalette({
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useModalA11y<HTMLDivElement>({ open: true, onClose, initialFocus: inputRef });
   const listboxId = "claw-palette-listbox";
+  const documentSearch = useDocumentSearch(docs, query, workspaceId);
 
   const commands = useMemo<PaletteCommand[]>(() => {
     const actions: PaletteCommand[] = [
       { id: "new", group: "操作", label: "新建文档", sub: "立即开始写作", icon: <FilePlus2 className="h-4 w-4" />, keywords: "new doc 新建 创建", run: onCreate },
       { id: "go-docs", group: "前往", label: "文档", icon: <FileText className="h-4 w-4" />, keywords: "docs 文档 page", run: () => onNavigate("docs") },
       { id: "go-cal", group: "前往", label: "日历", icon: <CalendarDays className="h-4 w-4" />, keywords: "calendar 日历 日程", run: () => onNavigate("calendar") },
+      { id: "go-production", group: "前往", label: "生产记录", icon: <FolderTree className="h-4 w-4" />, keywords: "production stage 生产 阶段", run: () => onNavigate("production") },
       { id: "go-bit", group: "前往", label: "多维表格", icon: <Grid3x3 className="h-4 w-4" />, keywords: "bitable table 表格 多维", run: () => onNavigate("bitable") },
       { id: "go-ai", group: "前往", label: "AI 助手", icon: <Bot className="h-4 w-4" />, keywords: "ai chat 助手 对话", run: () => onNavigate("ai") },
       { id: "go-set", group: "前往", label: "设置", icon: <Settings className="h-4 w-4" />, keywords: "settings 设置", run: () => onNavigate("settings") },
     ];
     const q = query.trim().toLowerCase();
-    const docCmds: PaletteCommand[] = docs
-      .filter((doc) => `${doc.title} ${doc.text} ${doc.tags.join(" ")}`.toLowerCase().includes(q))
+    const docCmds: PaletteCommand[] = documentSearch.documents
       .slice(0, q ? 8 : 5)
       .map((doc) => ({
         id: `doc-${doc.id}`,
@@ -935,7 +1012,7 @@ function CommandPalette({
       }));
     const filteredActions = q ? actions.filter((a) => `${a.label} ${a.keywords}`.toLowerCase().includes(q)) : actions;
     return [...filteredActions, ...docCmds];
-  }, [query, docs, onCreate, onNavigate, onSelectDoc]);
+  }, [query, documentSearch.documents, onCreate, onNavigate, onSelectDoc]);
 
   useEffect(() => setActive(0), [query]);
   useEffect(() => {
@@ -987,6 +1064,8 @@ function CommandPalette({
           />
           <kbd className="rounded-md bg-slate-100 px-2 py-1 text-[11px] text-slate-400">ESC</kbd>
         </div>
+        {documentSearch.pending && <p role="status" className="px-4 py-2 text-xs text-slate-500">正在搜索正文…</p>}
+        {documentSearch.error && <p role="alert" className="px-4 py-2 text-xs text-rose-600">{documentSearch.error}</p>}
         <div ref={listRef} id={listboxId} role="listbox" aria-label="命令与页面" className="max-h-[420px] overflow-y-auto p-2">
           {groups.map((group) => {
             const items = commands.filter((c) => c.group === group);

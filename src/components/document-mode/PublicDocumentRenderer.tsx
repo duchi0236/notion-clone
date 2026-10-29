@@ -5,7 +5,7 @@ import { AdvancedBlockRenderer } from "@/components/editor/notion-grade/Advanced
 export function PublicDocumentRenderer({ html }: { html: string }) {
   return (
     <div className="prose prose-slate max-w-none">
-      <AdvancedBlockRenderer html={html} />
+      <AdvancedBlockRenderer html={html} readOnly />
     </div>
   );
 }

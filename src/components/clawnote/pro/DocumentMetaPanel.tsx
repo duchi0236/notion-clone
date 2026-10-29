@@ -24,12 +24,19 @@ export function DocumentMetaPanel({
   documentId,
   mode,
   onRestored,
+  expectedUpdatedAt,
+  canWriteHistory = true,
 }: {
   documentId: string;
   mode: "versions" | "comments";
   onRestored?: () => void;
+  expectedUpdatedAt?: string;
+  canWriteHistory?: boolean;
 }) {
   const [versions, setVersions] = useState<Version[]>([]);
+  const [hasMore, setHasMore] = useState(false);
+  const [totalVersions, setTotalVersions] = useState(0);
+  const [loadingOlder, setLoadingOlder] = useState(false);
   const [comments, setComments] = useState<Comment[]>([]);
   const [comment, setComment] = useState("");
   const [message, setMessage] = useState("");
@@ -39,12 +46,20 @@ export function DocumentMetaPanel({
   const [restoring, setRestoring] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const commentInputRef = useRef<HTMLInputElement>(null);
+  const loadedDocument = useRef<string | null>(null);
+  const versionsRequest = useRef(0);
 
-  async function loadVersions() {
-    const res = await fetch(`/api/documents/${documentId}/versions`);
+  async function loadVersions(append = false) {
+    const requestId = ++versionsRequest.current;
+    const before = append ? versions.at(-1)?.version : undefined;
+    const res = await fetch(`/api/documents/${documentId}/versions${before ? `?beforeVersion=${before}` : ""}`);
     if (!res.ok) throw new Error("failed to load versions");
-    const data = await res.json().catch(() => ({ versions: [] }));
-    setVersions(data.versions ?? []);
+    const data = await res.json();
+    if (!Array.isArray(data.versions)) throw new Error("invalid version response");
+    if (requestId !== versionsRequest.current) return;
+    setVersions(previous => append ? [...previous, ...(data.versions ?? [])] : data.versions ?? []);
+    setHasMore(Boolean(data.hasMore));
+    setTotalVersions(data.total ?? data.versions?.length ?? 0);
   }
 
   async function loadComments() {
@@ -68,12 +83,18 @@ export function DocumentMetaPanel({
 
   useEffect(() => {
     if (!documentId) return;
-    // 切换文档时重置残留状态，避免上一篇的提示/草稿带入
-    setMessage("");
-    setComment("");
-    void load();
+    if (loadedDocument.current !== documentId) {
+      loadedDocument.current = documentId;
+      setMessage("");
+      setComment("");
+      void load();
+    } else if (mode === "versions") {
+      // Autosave can finish after the history inspector was opened.
+      // Reload the list for the acknowledged server baseline without clearing comments.
+      void loadVersions().catch(() => setLoadError(true));
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [documentId]);
+  }, [documentId, expectedUpdatedAt, mode]);
 
   // 进入评论模式时把焦点送进评论输入框
   useEffect(() => {
@@ -81,16 +102,18 @@ export function DocumentMetaPanel({
   }, [mode, loading]);
 
   async function createSnapshot() {
+    if (!canWriteHistory) return;
     setMessage("");
     setSnapshotting(true);
     try {
       const res = await fetch(`/api/documents/${documentId}/versions`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reason: "manual-snapshot", changedBy: "user" }),
+        body: JSON.stringify({ reason: "manual-snapshot", expectedUpdatedAt }),
       });
       if (!res.ok) {
-        setMessage("创建快照失败");
+        const data = await res.json().catch(() => null);
+        setMessage(data?.error ?? "创建快照失败");
         return;
       }
       setMessage("已创建快照");
@@ -103,6 +126,7 @@ export function DocumentMetaPanel({
   }
 
   async function restore(version: number) {
+    if (!canWriteHistory) return;
     if (
       !(await confirm({
         title: `恢复到版本 ${version}？`,
@@ -116,9 +140,10 @@ export function DocumentMetaPanel({
     setMessage("");
     setRestoring(version);
     try {
-      const res = await fetch(`/api/documents/${documentId}/versions/${version}/restore`, { method: "POST" });
+      const res = await fetch(`/api/documents/${documentId}/versions/${version}/restore`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ expectedUpdatedAt }) });
       if (!res.ok) {
-        setMessage("恢复失败");
+        const data = await res.json().catch(() => null);
+        setMessage(data?.error ?? "恢复失败");
         return;
       }
       setMessage(`已恢复到版本 ${version}`);
@@ -182,12 +207,14 @@ export function DocumentMetaPanel({
         <section>
           <button
             onClick={createSnapshot}
-            disabled={snapshotting}
+            disabled={snapshotting || !canWriteHistory}
             className="mb-4 flex w-full items-center justify-center gap-2 rounded-lg bg-slate-950 px-3 py-2 text-sm text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {snapshotting && <Loader2 className="h-4 w-4 animate-spin" />}
             {snapshotting ? "创建中…" : "创建快照"}
           </button>
+          {!canWriteHistory && <p className="mb-3 text-xs text-amber-700">请先确认当前内容保存成功，再创建快照或恢复历史。</p>}
+          <p className="mb-3 text-xs text-slate-500">已加载 {versions.length} / 共 {totalVersions} 个版本；历史按页展示，不会自动删除。</p>
           <div className="space-y-2">
             {versions.length === 0 && <p className="text-sm text-slate-500">暂无版本记录</p>}
             {versions.map((item) => (
@@ -196,7 +223,7 @@ export function DocumentMetaPanel({
                   <b>v{item.version}</b>
                   <button
                     onClick={() => restore(item.version)}
-                    disabled={restoring !== null}
+                    disabled={restoring !== null || !canWriteHistory}
                     title="恢复到此版本"
                     aria-label={`恢复到版本 ${item.version}`}
                     className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-50"
@@ -212,6 +239,7 @@ export function DocumentMetaPanel({
               </div>
             ))}
           </div>
+          {hasMore && <button className="mt-3 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" disabled={loadingOlder} onClick={async () => { setLoadingOlder(true); try { await loadVersions(true); } catch { setMessage("加载更早版本失败，请重试。"); } finally { setLoadingOlder(false); } }}>{loadingOlder ? "加载中…" : "加载更早版本"}</button>}
         </section>
       ) : (
         <section>

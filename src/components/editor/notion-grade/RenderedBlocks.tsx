@@ -4,7 +4,7 @@ import "katex/dist/katex.min.css";
 import { useEffect, useMemo, useState } from "react";
 import { Database, ExternalLink } from "lucide-react";
 import katex from "katex";
-import mermaid from "mermaid";
+import { decodeHTML } from "entities";
 import { BoardView, CalendarView, GalleryView, TableView } from "@/components/database/DatabaseViews";
 import type { Collection } from "@/components/database/types";
 
@@ -41,7 +41,10 @@ export function MermaidPreview({ code }: { code: string }) {
       setSvg("");
       if (!decoded) return;
       try {
-        mermaid.initialize({ startOnLoad: false, theme: "default", securityLevel: "strict" });
+        // Ordinary text documents should not download/parse the diagram engine.
+        const { default: mermaid } = await import("mermaid");
+        if (cancelled) return;
+        mermaid.initialize({ startOnLoad: false, theme: "default", securityLevel: "strict", suppressErrorRendering: true });
         const id = `mermaid-${Math.random().toString(36).slice(2)}`;
         const result = await mermaid.render(id, decoded);
         if (!cancelled) setSvg(result.svg);
@@ -83,7 +86,7 @@ export function MathPreview({ expression }: { expression: string }) {
   );
 }
 
-export function EmbeddedDatabasePreview({ collectionId }: { collectionId: string }) {
+export function EmbeddedDatabasePreview({ collectionId, readOnly = false }: { collectionId: string; readOnly?: boolean }) {
   const [collection, setCollection] = useState<Collection | null>(null);
   const [view, setView] = useState<"table" | "board" | "calendar" | "gallery">("table");
 
@@ -97,17 +100,19 @@ export function EmbeddedDatabasePreview({ collectionId }: { collectionId: string
   }, [collectionId]);
 
   async function updateRow(row: any, data: Record<string, unknown>) {
+    if (readOnly) return;
     await api(`/api/collection-rows/${row.id}`, { method: "PUT", body: JSON.stringify({ data }) });
     await load();
   }
 
   async function deleteRow(rowId: string) {
+    if (readOnly) return;
     await api(`/api/collection-rows/${rowId}`, { method: "DELETE" });
     await load();
   }
 
   async function createRow() {
-    if (!collection) return;
+    if (!collection || readOnly) return;
     const rowData: Record<string, unknown> = {};
     collection.schema.forEach((field) => {
       rowData[field.id] = field.id === "name" ? "未命名记录" : "";
@@ -118,6 +123,13 @@ export function EmbeddedDatabasePreview({ collectionId }: { collectionId: string
 
   if (!collection) {
     return <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">数据库 {collectionId} 加载中...</div>;
+  }
+
+  if (readOnly) {
+    return <section className="rounded-2xl border border-slate-200 bg-white p-4" aria-label={`${collection.name} 只读数据库`}>
+      <div className="mb-4 flex items-center justify-between gap-3"><h3 className="font-semibold text-slate-900">{collection.name}</h3><span className="text-xs text-slate-500">只读 · {collection.rows.length} 条记录</span></div>
+      <TableView schema={collection.schema} rows={collection.rows} updateRow={() => {}} deleteRow={() => {}} readOnly />
+    </section>;
   }
 
   return (
@@ -148,7 +160,11 @@ export function EmbeddedDatabasePreview({ collectionId }: { collectionId: string
 
 export function renderAdvancedHtml(html: string) {
   return html
-    .replace(/<pre><code class="language-mermaid">([\s\S]*?)<\/code><\/pre>/g, (_match, code) => `<div data-render="mermaid">${escapeHtml(code)}</div>`)
-    .replace(/<div class="notion-math">([\s\S]*?)<\/div>/g, (_match, expr) => `<div data-render="math">${escapeHtml(expr.replace(/^\$\$|\$\$$/g, "").trim())}</div>`)
+    .replace(/<span\b([^>]*data-inline-math[^>]*)>([\s\S]*?)<\/span>/g, (_match, attrs, source) => {
+      const expression = decodeHTML(attrs.match(/data-expression="([^"]*)"/)?.[1] || source);
+      return katex.renderToString(expression, { throwOnError: false, trust: false });
+    })
+    .replace(/<pre><code class="language-mermaid">([\s\S]*?)<\/code><\/pre>/g, (_match, code) => `<div data-render="mermaid">${escapeHtml(decodeHTML(code))}</div>`)
+    .replace(/<div\b([^>]*(?:data-math-block|class="notion-math")[^>]*)>([\s\S]*?)<\/div>/g, (_match, attrs, expr) => `<div data-render="math">${escapeHtml(decodeHTML(attrs.match(/data-expression="([^"]*)"/)?.[1] || expr).replace(/^\$\$|\$\$$/g, "").trim())}</div>`)
     .replace(/<div class="notion-database-embed" data-collection-id="([^"']+)">[\s\S]*?<\/div>/g, (_match, id) => `<div data-render="database" data-collection-id="${id}"></div>`);
 }

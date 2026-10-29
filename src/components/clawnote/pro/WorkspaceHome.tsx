@@ -4,6 +4,7 @@ import { useMemo, useRef, useState, type ChangeEvent } from "react";
 import { ArrowDown, ArrowUpRight, Bot, ChevronRight, Clock3, FilePlus2, FileText, LayoutTemplate, Plus, RotateCcw, Search, Star, Trash2, Upload, X } from "lucide-react";
 import { useModalA11y } from "@/hooks/useModalA11y";
 import { documentTemplates } from "@/components/document-mode/document-templates";
+import { markdownToHtml } from "@/lib/markdown";
 import { docDisplayTitle } from "./api";
 import { PageIcon } from "./PageIcon";
 import type { Doc, View } from "./types";
@@ -56,7 +57,7 @@ export function WorkspaceHome({ docs, recentDocIds, onOpenDoc, onCreateDoc, onCr
     setImportError("");
     try {
       const raw = await file.text();
-      const html = /\.html?$/i.test(file.name) ? raw : `<p>${raw.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").split(/\n{2,}/).filter(Boolean).join("</p><p>").replace(/\n/g, "<br/>")}</p>`;
+      const html = /\.html?$/i.test(file.name) ? raw : /\.(md|markdown)$/i.test(file.name) ? markdownToHtml(raw) : `<p>${raw.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").split(/\n{2,}/).filter(Boolean).join("</p><p>").replace(/\n/g, "<br/>")}</p>`;
       onCreateWith({ title: file.name.replace(/\.[^.]+$/, ""), html });
     } catch {
       setImportError("文件读取失败，请重新选择文件。");

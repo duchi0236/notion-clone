@@ -98,7 +98,8 @@ function useDocOutline(docId: string) {
     };
     debounced();
     const mo = new MutationObserver(debounced);
-    mo.observe(document.body, { childList: true, subtree: true, characterData: true });
+    const editor = document.querySelector(".ProseMirror");
+    if (editor) mo.observe(editor, { childList: true, subtree: true, characterData: true });
     return () => {
       clearTimeout(timer);
       mo.disconnect();

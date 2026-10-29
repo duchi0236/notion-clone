@@ -1,11 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { createDocumentVersion, htmlToText, summarize, upsertSearchIndex } from "@/lib/clawnote-store";
+import { DocumentWriteError, updateDocument } from "@/lib/document-history";
 import { permissionResponse, requireDocumentAccess } from "@/lib/permissions";
+import { documentEtag } from "@/lib/document-loading";
 
-export async function GET(_: NextRequest, { params }: { params: { id: string } }) {
+export const dynamic = "force-dynamic";
+
+export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   try {
-    await requireDocumentAccess(params.id, "read");
+    const { document: allowed } = await requireDocumentAccess(params.id, "read");
+    if (new URL(req.url).searchParams.get("view") === "editor") {
+      // Authorization always runs, including conditional requests. Never cache
+      // one user's authorized response for another user/workspace.
+      const headers = { "Cache-Control": "private, no-store", ETag: documentEtag(allowed.id, allowed.updatedAt) };
+      if (req.headers.get("if-none-match") === headers.ETag) return new NextResponse(null, { status: 304, headers });
+      const { contentJson: _unused, ...document } = allowed;
+      return NextResponse.json({ document }, { headers });
+    }
     const document = await prisma.document.findUnique({
       where: { id: params.id },
       include: {
@@ -14,7 +25,7 @@ export async function GET(_: NextRequest, { params }: { params: { id: string } }
       },
     });
     if (!document) return NextResponse.json({ error: "Document not found" }, { status: 404 });
-    return NextResponse.json({ document });
+    return NextResponse.json({ document }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     return permissionResponse(error);
   }
@@ -24,44 +35,10 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   try {
     const { document: existing, user } = await requireDocumentAccess(params.id, "write");
     const body = await req.json().catch(() => ({}));
-    const contentHtml = body.contentHtml ?? body.html ?? existing.contentHtml;
-    const contentText = body.contentText ?? htmlToText(contentHtml);
-
-    const document = await prisma.document.update({
-      where: { id: params.id },
-      data: {
-        title: body.title ?? existing.title,
-        icon: body.icon ?? existing.icon,
-        coverImage: body.coverImage ?? existing.coverImage,
-        parentId: body.parentId === undefined ? existing.parentId : body.parentId,
-        sortIndex: body.sortIndex === undefined ? existing.sortIndex : Number(body.sortIndex),
-        type: body.type ?? existing.type,
-        status: body.status ?? existing.status,
-        tags: Array.isArray(body.tags) ? body.tags : existing.tags,
-        contentHtml,
-        contentText,
-        contentJson: body.contentJson ?? existing.contentJson,
-        summary: body.summary ?? summarize(contentText),
-        isFavorite: body.isFavorite ?? existing.isFavorite,
-        isPublished: body.isPublished ?? existing.isPublished,
-        isArchived: body.isArchived ?? existing.isArchived,
-        agentReadable: body.agentReadable ?? existing.agentReadable,
-        agentWritable: body.agentWritable ?? existing.agentWritable,
-      },
-    });
-
-    if (body.reason !== "autosave") {
-      await createDocumentVersion(document.id, body.changedBy ?? user.id, document, body.reason ?? "update");
-    }
-    await upsertSearchIndex(document.id, {
-      title: document.title,
-      text: document.contentText,
-      summary: document.summary,
-      tags: document.tags,
-    });
-
-    return NextResponse.json({ document });
+    const result = await updateDocument(params.id, existing.workspaceId, user.id, body);
+    return NextResponse.json(result);
   } catch (error) {
+    if (error instanceof DocumentWriteError) return NextResponse.json({ error: error.message, code: error.code, currentUpdatedAt: error.currentUpdatedAt }, { status: error.status });
     return permissionResponse(error);
   }
 }

@@ -48,3 +48,6 @@ next-env.d.ts
 
 # realtime collab persistence
 collab-data/
+
+# Alternate local Next.js preview caches
+.next-*/

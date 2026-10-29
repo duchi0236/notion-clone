@@ -134,7 +134,9 @@
     "xlsx": "^0.18.5",
     "y-websocket": "^2.1.0",
     "yjs": "^13.6.18",
-    "zustand": "^4.5.4"
+    "zustand": "^4.5.4",
+    "markdown-it": "14.2.0",
+    "entities": "4.5.0"
   },
   "optionalDependencies": {
     "y-leveldb": "^1.0.9"
@@ -155,6 +157,7 @@
     "tailwindcss": "^3.4.6",
     "tsx": "^4.16.2",
     "typescript": "^5.5.3",
-    "wait-on": "^8.0.1"
+    "wait-on": "^8.0.1",
+    "@types/markdown-it": "14.1.2"
   }
 }

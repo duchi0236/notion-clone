@@ -1,6 +1,6 @@
 "use client";
 
-import { BubbleMenu, EditorContent, useEditor } from "@tiptap/react";
+import { BubbleMenu, EditorContent, useEditor, ReactNodeViewRenderer } from "@tiptap/react";
 import { createPortal } from "react-dom";
 import type { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
@@ -8,6 +8,7 @@ import { NodeSelection } from "@tiptap/pm/state";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import Placeholder from "@tiptap/extension-placeholder";
 import Link from "@tiptap/extension-link";
+import { handleEditorLinkClick } from "./link-navigation";
 import { ResizableImage } from "./extensions/ResizableImage";
 import TaskList from "@tiptap/extension-task-list";
 import TaskItem from "@tiptap/extension-task-item";
@@ -32,9 +33,14 @@ import { EditorShortcuts } from "./extensions/EditorShortcuts";
 import { HtmlBlock } from "./extensions/HtmlBlock";
 import { SvgBlock } from "./extensions/SvgBlock";
 import { MediaBlock } from "./extensions/MediaBlock";
+import { MathBlock, InlineMath, Footnote, FootnoteReference, Columns, Column, Subpage, CodeBlockView } from "./extensions/DocumentElements";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 const lowlight = createLowlight(common);
+const PreviewCodeBlock = CodeBlockLowlight.extend({
+  addNodeView() { return ReactNodeViewRenderer(CodeBlockView); },
+  addCommands() { return { ...this.parent?.(), setMermaid: (source = "graph TD; A[开始] --> B[完成]") => ({ commands }) => commands.insertContent({ type: this.name, attrs: { language: "mermaid" }, content: [{ type: "text", text: source }] }) }; },
+});
 
 // Real-time collaboration is opt-in: set NEXT_PUBLIC_COLLAB=1 and run the
 // collab server (npm run collab) to enable multi-user editing. The provider is
@@ -97,6 +103,7 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { looksLikeMarkdown, markdownToHtml } from "@/lib/markdown";
 
 type UploadedFile = {
   name: string;
@@ -137,6 +144,7 @@ export function ClawTipTapEditor({
   docId?: string;
 }) {
   const collab = COLLAB_ENABLED && !!docId;
+  const [collabError, setCollabError] = useState("");
   // One Y.Doc + websocket provider per document (the editor remounts per doc).
   // Created disconnected; the auth effect below fetches a ticket and connects.
   const yState = useMemo(() => {
@@ -158,7 +166,8 @@ export function ClawTipTapEditor({
         if (!res.ok) throw new Error(`collab token: ${res.status}`);
         const data = await res.json();
         if (cancelled) return;
-        yState.provider.params.token = String(data.token ?? "");
+        if (typeof data.token !== "string" || !data.token.includes(".")) throw new Error("Missing collaboration ticket");
+        yState.provider.params.token = data.token;
         const name = String(data.user?.name ?? "访客");
         yState.provider.awareness.setLocalStateField("user", {
           name,
@@ -166,9 +175,9 @@ export function ClawTipTapEditor({
         });
         yState.provider.connect();
       } catch {
-        // Local/dev collab server without auth: connect anyway; a production
-        // server will reject the unauthenticated upgrade with 401.
-        if (!cancelled) yState.provider.connect();
+        // A rejected/missing ticket must never fall back to an unauthenticated
+        // room. Keep the saved document visible, with editing explicitly paused.
+        if (!cancelled) setCollabError("多人协作未连接，当前为已保存内容的只读副本；请核对协作服务后重新打开。");
       }
     })();
     return () => {
@@ -198,6 +207,9 @@ export function ClawTipTapEditor({
   const [imageDialogOpen, setImageDialogOpen] = useState(false);
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [subpageDialogOpen, setSubpageDialogOpen] = useState(false);
+  const [subpageTitle, setSubpageTitle] = useState("新子页面");
+  const [creatingSubpage, setCreatingSubpage] = useState(false);
 
   function findBlockElement(target: EventTarget | Node | null) {
     if (!target || !(target instanceof Node)) return null;
@@ -322,8 +334,8 @@ export function ClawTipTapEditor({
       Underline,
       Highlight.configure({ multicolor: false }),
       TextAlign.configure({ types: ["heading", "paragraph"] }),
-      CodeBlockLowlight.configure({ lowlight }),
-      Link.configure({ openOnClick: false }),
+      PreviewCodeBlock.configure({ lowlight }),
+      Link.configure({ openOnClick: false, HTMLAttributes: { target: "_blank", rel: "noopener noreferrer nofollow", title: "点击打开链接；按住 Option 点击编辑，拖选可选择文字" } }),
       ResizableImage,
       TaskList,
       TaskItem.configure({ nested: true }),
@@ -338,6 +350,7 @@ export function ClawTipTapEditor({
       HtmlBlock,
       SvgBlock,
       MediaBlock,
+      MathBlock, InlineMath, Footnote, FootnoteReference, Columns, Column, Subpage,
       EditorShortcuts,
       ...(collab && yState
         ? [
@@ -359,6 +372,7 @@ export function ClawTipTapEditor({
       window.setTimeout(syncRailToSelection, 0);
     },
     editorProps: {
+      handleClick: (view, _position, event) => handleEditorLinkClick(event, view.dom),
       attributes: {
         class: "clawnote-editor min-h-[360px] bg-transparent px-0 py-1 text-[16.5px] leading-8 outline-none",
       },
@@ -396,6 +410,13 @@ export function ClawTipTapEditor({
         if (event.key === "/") window.setTimeout(openSlashMenu, 0);
         return false;
       },
+      handlePaste: (_view, event) => {
+        const text = event.clipboardData?.getData("text/plain") || "";
+        const html = event.clipboardData?.getData("text/html");
+        if (html || editorRef.current?.isActive("codeBlock") || !looksLikeMarkdown(text)) return false;
+        event.preventDefault();
+        return editorRef.current?.commands.insertContent(markdownToHtml(text)) || false;
+      },
       handleDrop: (_view, event) => {
         const file = event.dataTransfer?.files?.[0];
         if (!file) return false;
@@ -409,6 +430,12 @@ export function ClawTipTapEditor({
   useEffect(() => {
     editorRef.current = editor;
   }, [editor]);
+
+  useEffect(() => {
+    if (!editor || !collabError) return;
+    editor.commands.setContent(content, false);
+    editor.setEditable(false);
+  }, [editor, collabError, content]);
 
   useEffect(() => {
     if (!editor) return;
@@ -466,7 +493,7 @@ export function ClawTipTapEditor({
 
   useEffect(() => {
     if (!editor || collab) return; // in collab mode the Y.Doc is the source of truth
-    if (content && content !== editor.getHTML()) editor.commands.setContent(content, false);
+    if (content !== editor.getHTML()) editor.commands.setContent(content, false);
   }, [content, editor, collab]);
 
   // Collaboration: seed the shared doc from stored HTML once (first client only),
@@ -568,8 +595,24 @@ export function ClawTipTapEditor({
   function removeSlash() {
     if (!editor) return;
     const { from } = editor.state.selection;
-    const previous = editor.state.doc.textBetween(Math.max(0, from - 1), from);
-    if (previous === "/") editor.chain().focus().deleteRange({ from: from - 1, to: from }).run();
+    const query = getSlashQuery(editor);
+    if (query !== null) editor.chain().focus().deleteRange({ from: from - query.length - 1, to: from }).run();
+  }
+
+  async function createSubpage() {
+    if (creatingSubpage) return;
+    if (!editor || !docId || docId.startsWith("draft")) { setUploadError("请先保存当前文档，再创建子页面。"); return; }
+    const title = subpageTitle.trim();
+    if (!title) return;
+    setCreatingSubpage(true);
+    try {
+      const response = await fetch("/api/documents", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, parentId: docId, contentHtml: "<p></p>" }) });
+      const data = await response.json();
+      if (!response.ok || !data.document?.id) throw new Error(data.error || "子页面创建失败");
+      editor.chain().focus().setSubpage({ id: data.document.id, title: data.document.title }).run();
+      setSubpageDialogOpen(false);
+    } catch (error) { setUploadError(error instanceof Error ? error.message : "子页面创建失败"); }
+    finally { setCreatingSubpage(false); }
   }
 
   function run(action: () => void) {
@@ -884,6 +927,14 @@ export function ClawTipTapEditor({
       action: () => insertCompactTable(),
     },
     {
+      label: "数学公式", hint: "可编辑 LaTeX 与公式预览", group: "结构", icon: <Type className="h-4 w-4" />, keywords: ["math", "latex", "公式"], action: () => { editor.chain().focus().setMath().run(); },
+    },
+    { label: "行内公式", hint: "插入行内 LaTeX", group: "结构", icon: <Type className="h-4 w-4" />, keywords: ["inline", "行内"], action: () => { editor.chain().focus().setInlineMath().run(); } },
+    { label: "Mermaid", hint: "本地流程图预览与可编辑源码", group: "结构", icon: <Workflow className="h-4 w-4" />, keywords: ["mermaid", "流程图"], action: () => { editor.chain().focus().setMermaid().run(); } },
+    { label: "脚注", hint: "引用标记与可编辑参考来源", group: "结构", icon: <Quote className="h-4 w-4" />, keywords: ["footnote", "reference", "脚注", "参考"], action: () => { editor.chain().focus().setFootnote().run(); } },
+    { label: "分栏", hint: "双栏编辑，窄屏自动纵排", group: "结构", icon: <Columns3 className="h-4 w-4" />, keywords: ["columns", "分栏"], action: () => { editor.chain().focus().setColumns().run(); } },
+    { label: "子页面", hint: "创建当前文档的子页面并插入链接", group: "结构", icon: <CornerDownRight className="h-4 w-4" />, keywords: ["subpage", "子页面"], action: () => { if (!docId) setUploadError("请先保存当前文档，再创建子页面。"); else setSubpageDialogOpen(true); } },
+    {
       label: "绘图",
       hint: "draw.io 画布：流程图、架构图、UML",
       group: "媒体",
@@ -956,7 +1007,7 @@ export function ClawTipTapEditor({
       action: () => setShortcutsOpen(true),
     },
     ];
-  }, [editor, uploading]);
+  }, [editor, uploading, docId]);
 
   const filteredActions = actions.filter((item) => {
     const query = slashQuery.trim().toLowerCase();
@@ -996,7 +1047,15 @@ export function ClawTipTapEditor({
       className="group/editor relative"
       onMouseMove={(event) => syncRailToBlock(findBlockAtPoint(event.clientX, event.clientY) ?? findBlockElement(event.target))}
     >
+      {collabError && <p role="alert" className="mb-3 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{collabError}</p>}
       <input ref={fileInputRef} type="file" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadFile(file); }} />
+      {subpageDialogOpen && <div role="dialog" aria-modal="true" aria-label="创建子页面" className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-6">
+        <form className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl" onSubmit={event => { event.preventDefault(); void createSubpage(); }}>
+          <h2 className="mb-4 text-lg font-semibold">创建子页面</h2>
+          <label className="block text-sm">子页面标题<input autoFocus aria-label="子页面标题" className="mt-2 w-full rounded border p-2" value={subpageTitle} onChange={event => setSubpageTitle(event.target.value)} /></label>
+          <div className="mt-4 flex justify-end gap-3"><button type="button" disabled={creatingSubpage} onClick={() => setSubpageDialogOpen(false)}>取消</button><button type="submit" disabled={creatingSubpage || !subpageTitle.trim()} className="rounded bg-blue-600 px-4 py-2 text-white">{creatingSubpage ? "创建中" : "创建子页面"}</button></div>
+        </form>
+      </div>}
 
       {dropIndicatorTop !== null && (
         <div
@@ -1069,7 +1128,7 @@ export function ClawTipTapEditor({
         document.body,
       )}
 
-      <BubbleMenu
+      <div data-bubble-menu-host="text"><BubbleMenu
         editor={editor}
         pluginKey="clawnoteTextBubbleMenu"
         tippyOptions={{ duration: 120 }}
@@ -1092,9 +1151,9 @@ export function ClawTipTapEditor({
         <Button onClick={() => editor.chain().focus().setTextAlign("center").run()} active={editor.isActive({ textAlign: "center" })} title="居中"><AlignCenter className="h-4 w-4" /></Button>
         <Button onClick={() => editor.chain().focus().setTextAlign("right").run()} active={editor.isActive({ textAlign: "right" })} title="右对齐"><AlignRight className="h-4 w-4" /></Button>
         <Button onClick={copySelection} active={copiedSelection} title={copiedSelection ? "已复制" : "复制选中内容"}>{copiedSelection ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}</Button>
-      </BubbleMenu>
+      </BubbleMenu></div>
 
-      <BubbleMenu
+      <div data-bubble-menu-host="table"><BubbleMenu
         editor={editor}
         pluginKey="clawnoteTableBubbleMenu"
         tippyOptions={{ duration: 120, placement: "top-start", offset: [0, 8], maxWidth: "none" }}
@@ -1110,7 +1169,7 @@ export function ClawTipTapEditor({
         <TableButton title="删除当前行" onClick={() => editor.chain().focus().deleteRow().run()}>删行</TableButton>
         <TableButton title="删除表格" tone="danger" onClick={() => editor.chain().focus().deleteTable().run()}><Trash2 className="h-3.5 w-3.5" /></TableButton>
         <span className="hidden shrink-0 px-2 text-[11px] text-slate-400 xl:inline">拖列边调整宽度</span>
-      </BubbleMenu>
+      </BubbleMenu></div>
 
       {showMenu && (
         <div

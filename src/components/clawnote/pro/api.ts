@@ -1,17 +1,24 @@
-export async function api<T>(url: string, init?: RequestInit): Promise<T | null> {
+export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number | null; error: string };
+export async function apiResult<T>(url: string, init?: RequestInit): Promise<ApiResult<T>> {
   try {
     const res = await fetch(url, {
       ...init,
+      cache: "no-store",
       headers: {
         "Content-Type": "application/json",
         ...(init?.headers || {}),
       },
     });
-    if (!res.ok) return null;
-    return (await res.json()) as T;
+    const data = await res.json().catch(() => null);
+    if (!res.ok) return { ok: false, status: res.status, error: typeof data?.error === "string" ? data.error : `请求失败（${res.status}）` };
+    return { ok: true, data: data as T };
   } catch {
-    return null;
+    return { ok: false, status: null, error: "无法连接服务器，输入已保留，请检查连接后重试。" };
   }
+}
+export async function api<T>(url: string, init?: RequestInit): Promise<T | null> {
+  const result = await apiResult<T>(url, init);
+  return result.ok ? result.data : null;
 }
 
 export function htmlToText(html: string) {

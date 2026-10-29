@@ -30,7 +30,7 @@ function parseRenderedHtml(html: string): Part[] {
   return parts;
 }
 
-export function AdvancedBlockRenderer({ html }: { html: string }) {
+export function AdvancedBlockRenderer({ html, readOnly = false }: { html: string; readOnly?: boolean }) {
   const parts = useMemo(() => parseRenderedHtml(html), [html]);
 
   return (
@@ -39,7 +39,7 @@ export function AdvancedBlockRenderer({ html }: { html: string }) {
         if (part.type === "html") return <div key={index} dangerouslySetInnerHTML={{ __html: part.content }} />;
         if (part.type === "mermaid") return <MermaidPreview key={index} code={part.content} />;
         if (part.type === "math") return <MathPreview key={index} expression={part.content} />;
-        return <EmbeddedDatabasePreview key={index} collectionId={part.collectionId} />;
+        return <EmbeddedDatabasePreview key={index} collectionId={part.collectionId} readOnly={readOnly} />;
       })}
     </div>
   );

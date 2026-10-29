@@ -1,11 +1,17 @@
-export type View = "home" | "docs" | "calendar" | "bitable" | "ai" | "settings";
+export type View = "home" | "docs" | "calendar" | "bitable" | "production" | "ai" | "settings";
 export type TaskView = "table" | "board" | "gallery" | "calendar";
 
 export type Doc = {
   id: string;
+  workspaceId?: string;
   /** Stable React key: survives the draft→server id swap on create, so the
    *  editor never remounts mid-edit (which would drop cursor/dialogs). */
   clientKey?: string;
+  /** Unsaved creation is separate from updating an existing server document. */
+  isLocalDraft?: boolean;
+  serverUpdatedAt?: string;
+  /** False only for an index entry: its placeholder HTML must never be saved. */
+  contentLoaded?: boolean;
   title: string;
   icon: string;
   parentId: string | null;
