@@ -44,6 +44,7 @@ type CreateDocInput = {
   title?: string;
   icon?: string;
   html?: string;
+  coverImage?: string | null;
   tags?: string[];
 };
 
@@ -273,7 +274,7 @@ export function useWorkspaceState() {
       const task = previous.catch(() => {}).then(async () => {
         if (!mounted.current || saveRevisions.current[next.id] !== revision) return;
         const payload = {
-          title: next.title, icon: next.icon, parentId: next.parentId, contentHtml: next.html,
+          title: next.title, icon: next.icon, coverImage: next.coverImage, parentId: next.parentId, contentHtml: next.html,
           contentText: next.text, summary: next.summary, tags: next.tags, reason: "autosave",
           expectedUpdatedAt: serverBaselines.current[next.id] ?? next.serverUpdatedAt,
         };
@@ -308,7 +309,7 @@ export function useWorkspaceState() {
     const task = (async () => {
       const result = await apiResult<{ document: ApiDoc; replayed?: boolean; modifiedSinceCreate?: boolean; creationUpdatedAt?: string | null }>("/api/documents", {
         method: "POST", headers: { "Idempotency-Key": draft.clientKey ?? draft.id },
-        body: JSON.stringify({ workspaceId: workspaceRef.current, title: draft.title, icon: draft.icon, parentId: draft.parentId, tags: draft.tags, contentHtml: draft.html, contentText: draft.text, summary: draft.summary }),
+        body: JSON.stringify({ workspaceId: workspaceRef.current, title: draft.title, icon: draft.icon, coverImage: draft.coverImage, parentId: draft.parentId, tags: draft.tags, contentHtml: draft.html, contentText: draft.text, summary: draft.summary }),
       });
       if (!mounted.current) return;
       if (!result.ok || !result.data?.document?.id || !result.data.document.updatedAt) {
@@ -316,14 +317,14 @@ export function useWorkspaceState() {
       }
       const mapped = fromApiDoc(result.data.document);
       const local = docsRef.current.find(item => item.id === draft.id) ?? draft;
-      const merged: Doc = { ...mapped, clientKey: local.clientKey ?? local.id, isLocalDraft: false, title: local.title, icon: local.icon, parentId: local.parentId, sortIndex: local.sortIndex, html: local.html, text: local.text, summary: local.summary, tags: local.tags, isFavorite: local.isFavorite };
+      const merged: Doc = { ...mapped, clientKey: local.clientKey ?? local.id, isLocalDraft: false, title: local.title, icon: local.icon, coverImage: local.coverImage, parentId: local.parentId, sortIndex: local.sortIndex, html: local.html, text: local.text, summary: local.summary, tags: local.tags, isFavorite: local.isFavorite };
       dirtyDocuments.current.delete(draft.id);
       serverBaselines.current[mapped.id] = mapped.serverUpdatedAt!;
       clearTimeout(saveTimers.current[draft.id]);
       docsRef.current = docsRef.current.map(item => item.id === draft.id ? merged : item);
       setDocs(items => items.map(item => item.id === draft.id ? merged : item));
       setSelectedDocId(current => current === draft.id ? mapped.id : current);
-      const dirty = merged.html !== result.data.document.contentHtml || merged.title !== mapped.title || merged.icon !== mapped.icon || JSON.stringify(merged.tags) !== JSON.stringify(mapped.tags);
+      const dirty = merged.html !== result.data.document.contentHtml || merged.title !== mapped.title || merged.icon !== mapped.icon || merged.coverImage !== mapped.coverImage || JSON.stringify(merged.tags) !== JSON.stringify(mapped.tags);
       if (result.data.replayed && result.data.modifiedSinceCreate && dirty) {
         // An uncertain create may have been edited in another session before retry.
         // Preserve both sides instead of silently rebasing and overwriting it.
@@ -349,7 +350,7 @@ export function useWorkspaceState() {
     const draft: Doc = {
       id: draftId, clientKey: draftId, isLocalDraft: true, title, icon: input.icon ?? "📄", parentId: input.parentId ?? null,
       sortIndex: docsRef.current.filter(item => (item.parentId ?? null) === (input.parentId ?? null)).length,
-      coverImage: null, html, text, summary: summarize(text), tags: input.tags ?? [], isFavorite: false, isPublished: false, isArchived: false,
+      coverImage: input.coverImage ?? null, html, text, summary: summarize(text), tags: input.tags ?? [], isFavorite: false, isPublished: false, isArchived: false,
       createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
     };
     docsRef.current = [draft, ...docsRef.current]; setDocs(items => [draft, ...items]);
@@ -435,6 +436,7 @@ export function useWorkspaceState() {
       parentId: source.parentId,
       title: `${source.title} 副本`,
       icon: source.icon,
+      coverImage: source.coverImage,
       html: source.html,
       tags: source.tags,
     });

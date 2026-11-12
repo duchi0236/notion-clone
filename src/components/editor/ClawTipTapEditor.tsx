@@ -2,6 +2,8 @@
 
 import { BubbleMenu, EditorContent, useEditor, ReactNodeViewRenderer } from "@tiptap/react";
 import { createPortal } from "react-dom";
+import { AssetPicker, ExistingAssetChooser } from "@/components/clawnote/assets/AssetLibrary";
+import { useModalA11y } from "@/hooks/useModalA11y";
 import type { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { NodeSelection } from "@tiptap/pm/state";
@@ -9,6 +11,9 @@ import type { Node as PMNode } from "@tiptap/pm/model";
 import Placeholder from "@tiptap/extension-placeholder";
 import Link from "@tiptap/extension-link";
 import { handleEditorLinkClick } from "./link-navigation";
+import { AssetGallery } from "./extensions/AssetGallery";
+import { DatabaseGallery } from "./extensions/DatabaseGallery";
+import { DatabaseGalleryPicker } from "@/components/database/DatabaseGalleryPicker";
 import { ResizableImage } from "./extensions/ResizableImage";
 import TaskList from "@tiptap/extension-task-list";
 import TaskItem from "@tiptap/extension-task-item";
@@ -76,6 +81,8 @@ import {
   Heading3,
   Highlighter,
   ImageIcon,
+  LayoutGrid,
+  Images,
   Info,
   Italic,
   Keyboard,
@@ -113,13 +120,16 @@ type UploadedFile = {
 
 type CommandGroup = "基础" | "结构" | "媒体";
 
+type SlashRange = { from: number; to: number };
+
 type CommandItem = {
   label: string;
   hint: string;
   group: CommandGroup;
   icon: React.ReactNode;
   keywords: string[];
-  action: () => void;
+  action: (slashRange?: SlashRange) => void;
+  replaceSlash?: boolean;
 };
 
 function getSlashQuery(editor: Editor | null) {
@@ -136,13 +146,19 @@ export function ClawTipTapEditor({
   onTextChange,
   onJsonChange,
   docId,
+  workspaceId,
+  onOpenGalleryPage,
 }: {
   content: string;
   onChange: (html: string) => void;
   onTextChange?: (text: string) => void;
   onJsonChange?: (json: unknown) => void;
   docId?: string;
+  workspaceId?: string;
+  onOpenGalleryPage?: (id: string) => void | Promise<void>;
 }) {
+  const galleryOpenHandler = useRef(onOpenGalleryPage);
+  galleryOpenHandler.current = onOpenGalleryPage;
   const collab = COLLAB_ENABLED && !!docId;
   const [collabError, setCollabError] = useState("");
   // One Y.Doc + websocket provider per document (the editor remounts per doc).
@@ -205,6 +221,8 @@ export function ClawTipTapEditor({
   const [menuPos, setMenuPos] = useState<{ top: number; left: number }>({ top: 36, left: 0 });
   const [blockMenu, setBlockMenu] = useState(false);
   const [imageDialogOpen, setImageDialogOpen] = useState(false);
+  const [fileDialogOpen, setFileDialogOpen] = useState(false);
+  const [galleryInsertion, setGalleryInsertion] = useState<{ range: SlashRange; document: PMNode } | null>(null);
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [subpageDialogOpen, setSubpageDialogOpen] = useState(false);
@@ -337,6 +355,8 @@ export function ClawTipTapEditor({
       PreviewCodeBlock.configure({ lowlight }),
       Link.configure({ openOnClick: false, HTMLAttributes: { target: "_blank", rel: "noopener noreferrer nofollow", title: "点击打开链接；按住 Option 点击编辑，拖选可选择文字" } }),
       ResizableImage,
+      AssetGallery.configure({ workspaceId }),
+      DatabaseGallery.configure({ workspaceId, openPage: onOpenGalleryPage ? id => galleryOpenHandler.current?.(id) : undefined }),
       TaskList,
       TaskItem.configure({ nested: true }),
       Table.configure({ resizable: true, handleWidth: 8, cellMinWidth: 64, allowTableNodeSelection: true }),
@@ -401,7 +421,7 @@ export function ClawTipTapEditor({
             const item = actionsRef.current[selectedIndexRef.current];
             if (item) {
               event.preventDefault();
-              run(item.action);
+              run(item);
               return true;
             }
           }
@@ -420,6 +440,7 @@ export function ClawTipTapEditor({
       handleDrop: (_view, event) => {
         const file = event.dataTransfer?.files?.[0];
         if (!file) return false;
+        if (event.target instanceof Element && event.target.closest(".cn-asset-library")) return true;
         event.preventDefault();
         void uploadFile(file);
         return true;
@@ -558,7 +579,7 @@ export function ClawTipTapEditor({
         setUploadError(`「${file.name}」上传失败，请重试`);
         return;
       }
-      insertUploaded(data.file as UploadedFile);
+      insertFiles([data.file as UploadedFile]);
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -574,29 +595,16 @@ export function ClawTipTapEditor({
     return data?.file?.url ?? null;
   }
 
-  function insertUploaded(file: UploadedFile) {
-    if (!editor) return;
-    if (file.type?.startsWith("image/")) {
-      editor.chain().focus().setImage({ src: file.url, alt: file.name }).run();
-      return;
-    }
-    editor.chain().focus().insertContent({
+  function insertFiles(files: UploadedFile[]) {
+    if (!editor || editor.isDestroyed || !editor.isEditable || !files.length) return;
+    const blocks = files.map(file => file.type?.startsWith("image/") ? {
+      type: "image",
+      attrs: { src: file.url, alt: file.name },
+    } : {
       type: "paragraph",
-      content: [
-        {
-          type: "text",
-          text: `附件：${file.name}`,
-          marks: [{ type: "link", attrs: { href: file.url } }],
-        },
-      ],
-    }).run();
-  }
-
-  function removeSlash() {
-    if (!editor) return;
-    const { from } = editor.state.selection;
-    const query = getSlashQuery(editor);
-    if (query !== null) editor.chain().focus().deleteRange({ from: from - query.length - 1, to: from }).run();
+      content: [{ type: "text", text: `附件：${file.name}`, marks: [{ type: "link", attrs: { href: file.url } }] }],
+    });
+    editor.chain().focus().insertContent(blocks).run();
   }
 
   async function createSubpage() {
@@ -615,10 +623,14 @@ export function ClawTipTapEditor({
     finally { setCreatingSubpage(false); }
   }
 
-  function run(action: () => void) {
-    removeSlash();
+  function run(item: CommandItem) {
+    if (!editor) return;
+    const { from } = editor.state.selection;
+    const query = getSlashQuery(editor);
+    const range = query === null ? undefined : { from: from - query.length - 1, to: from };
+    if (range && !item.replaceSlash) editor.chain().focus().deleteRange(range).run();
     closeSlashMenu();
-    action();
+    item.action(item.replaceSlash ? range : undefined);
   }
 
   // ---- Block handle operations (target the top-level block under the rail) ----
@@ -950,12 +962,23 @@ export function ClawTipTapEditor({
       keywords: ["mindmap", "脑图", "思维导图", "导图"],
       action: () => editor.chain().focus().setDrawio({ xml: MINDMAP_TEMPLATE }).run(),
     },
+    ...(workspaceId ? [
+      { label: "数据库画廊", hint: "嵌入已有数据库的画廊视图", group: "结构" as const, icon: <LayoutGrid className="h-4 w-4" />, keywords: ["database", "gallery", "数据库", "画廊", "画册"], replaceSlash: true, action: (range?: SlashRange) => {
+        const { selection, doc } = editor.state;
+        setGalleryInsertion({ range: range ?? { from: selection.from, to: selection.to }, document: doc });
+      } },
+      { label: "素材画廊", hint: "在正文中整理一组选定的图片和文件", group: "媒体" as const, icon: <Images className="h-4 w-4" />, keywords: ["gallery", "素材", "画廊"], replaceSlash: true, action: (range?: SlashRange) => {
+        const chain = editor.chain().focus();
+        if (range) chain.deleteRange(range);
+        chain.setAssetGallery().run();
+      } },
+    ] : []),
     {
       label: "图片",
-      hint: "上传本地图片，或粘贴图片链接",
+      hint: "上传图片、选择已有图片，或粘贴链接",
       group: "媒体",
       icon: <ImageIcon className="h-4 w-4" />,
-      keywords: ["image", "picture", "图片", "上传", "url"],
+      keywords: ["image", "picture", "图片", "上传", "已有图片", "url"],
       action: () => setImageDialogOpen(true),
     },
     {
@@ -991,12 +1014,12 @@ export function ClawTipTapEditor({
       action: () => editor.chain().focus().setMediaBlock({ kind: "video" }).run(),
     },
     {
-      label: "上传文件",
-      hint: "上传图片或附件",
+      label: "文件",
+      hint: "上传文件或选择已有附件",
       group: "媒体",
       icon: <Paperclip className={cn("h-4 w-4", uploading && "animate-pulse")} />,
       keywords: ["file", "attach", "upload", "附件", "上传"],
-      action: () => fileInputRef.current?.click(),
+      action: () => workspaceId ? setFileDialogOpen(true) : fileInputRef.current?.click(),
     },
     {
       label: "快捷键",
@@ -1007,7 +1030,7 @@ export function ClawTipTapEditor({
       action: () => setShortcutsOpen(true),
     },
     ];
-  }, [editor, uploading, docId]);
+  }, [editor, uploading, docId, workspaceId]);
 
   const filteredActions = actions.filter((item) => {
     const query = slashQuery.trim().toLowerCase();
@@ -1210,7 +1233,7 @@ export function ClawTipTapEditor({
                         }}
                         onMouseDown={(event) => {
                           event.preventDefault();
-                          run(item.action);
+                          run(item);
                         }}
                         className={cn(
                           "flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-sm",
@@ -1237,9 +1260,41 @@ export function ClawTipTapEditor({
       )}
       <EditorContent editor={editor} />
 
+      {galleryInsertion && workspaceId && createPortal(
+        <DatabaseGalleryPicker
+          key={workspaceId}
+          workspaceId={workspaceId}
+          onClose={() => setGalleryInsertion(null)}
+          onInsert={selection => {
+            if (!editor.isEditable || !editor.state.doc.eq(galleryInsertion.document)) return false;
+            const inserted = editor.chain().focus().insertContentAt(galleryInsertion.range, [
+              { type: "databaseGallery", attrs: selection },
+              { type: "paragraph" },
+            ]).run();
+            if (inserted) setGalleryInsertion(null);
+            return inserted;
+          }}
+        />,
+        document.body,
+      )}
+
+      {fileDialogOpen && workspaceId && createPortal(
+        <ExistingAssetChooser
+          workspaceId={workspaceId}
+          onClose={() => setFileDialogOpen(false)}
+          onChoose={files => {
+            insertFiles(files.map(file => ({ name: file.name, url: file.url, type: file.mime })));
+            setFileDialogOpen(false);
+          }}
+          onUpload={() => { fileInputRef.current?.click(); setFileDialogOpen(false); }}
+        />,
+        document.body,
+      )}
+
       {imageDialogOpen &&
         createPortal(
           <ImageDialog
+            workspaceId={workspaceId}
             uploading={uploading}
             setUploading={setUploading}
             uploadImage={uploadImageForDialog}
@@ -1437,31 +1492,27 @@ function LinkDialog({ initialUrl, onSubmit, onClose }: { initialUrl: string; onS
 }
 
 function ImageDialog({
+  workspaceId,
   uploading,
   setUploading,
   uploadImage,
   onInsert,
   onClose,
 }: {
+  workspaceId?: string;
   uploading: boolean;
   setUploading: (v: boolean) => void;
   uploadImage: (file: File) => Promise<string | null>;
   onInsert: (src: string, alt?: string) => void;
   onClose: () => void;
 }) {
-  const [tab, setTab] = useState<"upload" | "url">("upload");
+  const [tab, setTab] = useState<"upload" | "url" | "assets">("upload");
   const [url, setUrl] = useState("");
   const [dragOver, setDragOver] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  const dialog = useModalA11y({ open: true, onClose });
 
   async function handleFile(file: File | undefined | null) {
     if (!file) return;
@@ -1478,35 +1529,38 @@ function ImageDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/40 p-4" onMouseDown={onClose}>
+    <div className="cn-asset-theme cn-asset-overlay" onMouseDown={onClose}>
       <div
-        className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+        ref={dialog}
+        role="dialog" aria-modal="true" aria-label="插入图片" tabIndex={-1}
+        className="cn-asset-dialog cn-asset-image-dialog" data-library={tab === "assets"}
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-          <h2 className="text-sm font-semibold text-slate-800">插入图片</h2>
-          <button onClick={onClose} className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+        <header>
+          <h2>插入图片</h2>
+          <button type="button" onClick={onClose} aria-label="关闭插图窗口" className="cn-asset-button cn-asset-subtle">
             <X className="h-4 w-4" />
           </button>
-        </div>
+        </header>
 
-        <div className="flex gap-1 px-4 pt-3">
+        <div className="cn-asset-filters cn-asset-image-tabs">
           <button
             onClick={() => setTab("upload")}
-            className={cn("rounded-lg px-3 py-1.5 text-sm", tab === "upload" ? "bg-slate-100 font-medium text-slate-900" : "text-slate-500 hover:bg-slate-50")}
+            aria-pressed={tab === "upload"}
           >
             上传
           </button>
           <button
             onClick={() => setTab("url")}
-            className={cn("rounded-lg px-3 py-1.5 text-sm", tab === "url" ? "bg-slate-100 font-medium text-slate-900" : "text-slate-500 hover:bg-slate-50")}
+            aria-pressed={tab === "url"}
           >
             嵌入链接
           </button>
+          {workspaceId && <button type="button" aria-pressed={tab === "assets"} onClick={() => { setError(null); setTab("assets"); }}>已有图片</button>}
         </div>
 
-        <div className="p-4">
-          {tab === "upload" ? (
+        <div className="cn-asset-image-content">
+          {tab === "assets" && workspaceId ? <AssetPicker workspaceId={workspaceId} onInsert={onInsert} /> : tab === "upload" ? (
             <div
               onClick={() => !uploading && fileRef.current?.click()}
               onDragOver={(e) => {

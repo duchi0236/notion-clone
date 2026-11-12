@@ -1,7 +1,10 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { forwardRef, useEffect, useRef, useState } from "react";
-import { Check, ChevronRight, Clock3, Code2, Copy, List, Loader2, Menu, MoreHorizontal, MessageSquare, PanelRightClose, Plus, Share2, Star, Trash2, X } from "lucide-react";
+import { Check, ChevronRight, Clock3, Code2, Copy, Image, List, Loader2, Menu, MoreHorizontal, MessageSquare, PanelRightClose, Plus, Share2, Star, Trash2, X } from "lucide-react";
+import { AssetPicker } from "@/components/clawnote/assets/AssetLibrary";
+import { useModalA11y } from "@/hooks/useModalA11y";
 import { ClawTipTapEditor } from "@/components/editor/ClawTipTapEditor";
 import { HtmlDocView } from "./HtmlDocView";
 import { isFullHtmlDoc, starterFullHtml } from "@/lib/html-doc";
@@ -28,6 +31,8 @@ const PAGE_ICON_OPTIONS = [
 
 export function DocumentPanel({
   doc,
+  workspaceId,
+  onOpenGalleryPage,
   docs,
   updateDoc,
   deleteDoc,
@@ -43,6 +48,8 @@ export function DocumentPanel({
   onToggleNavigation,
 }: {
   doc?: Doc;
+  workspaceId?: string;
+  onOpenGalleryPage?: (id: string) => void | Promise<void>;
   docs?: Doc[];
   updateDoc: (patch: Partial<Doc>) => void;
   deleteDoc: () => void;
@@ -57,6 +64,7 @@ export function DocumentPanel({
   onTitleFocused?: () => void;
   onToggleNavigation?: () => void;
 }) {
+  const [coverDocumentKey, setCoverDocumentKey] = useState<string | null>(null);
   const [inspector, setInspector] = useState<InspectorMode | null>(null);
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
   const [customIcon, setCustomIcon] = useState("");
@@ -73,7 +81,20 @@ export function DocumentPanel({
 
   useEffect(() => {
     const element = titleRef.current;
-    if (element) { element.style.height = "auto"; element.style.height = `${element.scrollHeight}px`; }
+    if (!element) return;
+    const resize = () => {
+      element.style.height = "auto";
+      element.style.height = `${element.scrollHeight}px`;
+    };
+    resize();
+    // The title also reflows when the directory or inspector changes width.
+    let previousWidth = element.getBoundingClientRect().width;
+    const observer = new ResizeObserver(() => {
+      const width = element.getBoundingClientRect().width;
+      if (width !== previousWidth) { previousWidth = width; resize(); }
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
   }, [doc?.title]);
 
   // 新建文档后自动聚焦标题，避免攒出一堆「无标题」
@@ -216,6 +237,7 @@ export function DocumentPanel({
               }}>
                 <button role="menuitem" className="cn-document-menu-mobile" onClick={() => menuAction(toggleFavorite)}><Star size={16} />{doc.isFavorite ? "取消收藏" : "收藏"}</button>
                 <button role="menuitem" className="cn-document-menu-mobile" onClick={() => menuAction(() => setInspector("versions"))}><Clock3 size={16} />版本历史</button>
+                {workspaceId && <button role="menuitem" onClick={() => menuAction(() => setCoverDocumentKey(doc.clientKey ?? doc.id))}><Image size={16} />{doc.coverImage ? "更换封面" : "添加封面"}</button>}
                 <button role="menuitem" onClick={() => menuAction(createChild)}><Plus size={16} />新建子页面</button>
                 <button role="menuitem" onClick={() => menuAction(() => setInspector(value => value === "outline" ? null : "outline"))}><List size={16} />大纲</button>
                 <button role="menuitem" onClick={() => menuAction(duplicateDoc)}><Copy size={16} />复制页面</button>
@@ -243,8 +265,17 @@ if (isFullHtmlDoc(doc.html)) {
           </div>
         </header>
 
-        <div className="cn-document-page mx-auto max-w-[820px] px-6 pb-28 pt-8 sm:px-10 lg:pt-10">
-          {doc.coverImage && <div className="mb-7 h-36 rounded-[24px] bg-cover bg-center shadow-inner" style={{ backgroundImage: `url(${doc.coverImage})` }} />}
+        <div className="cn-document-page mx-auto max-w-[820px] px-6 pb-28 pt-8 sm:px-10 lg:pt-10" data-gallery-document={/data-(?:asset|collection)-gallery=/.test(doc.html) || undefined}>
+          {doc.coverImage && <div className="cn-document-cover">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={doc.coverImage} alt="" />
+          </div>}
+          {workspaceId && coverDocumentKey === (doc.clientKey ?? doc.id) && createPortal(<DocumentCoverPicker
+            workspaceId={workspaceId}
+            hasCover={Boolean(doc.coverImage)}
+            onClose={() => setCoverDocumentKey(null)}
+            onChange={coverImage => { updateDoc({ coverImage }); setCoverDocumentKey(null); }}
+          />, document.body)}
           <div className="mb-7">
             <div className="cn-document-heading flex items-start gap-3">
               <div ref={iconPickerWrapRef} className="cn-document-icon relative mt-1">
@@ -346,10 +377,13 @@ if (isFullHtmlDoc(doc.html)) {
             </div>
           </div>
           {doc.tags.length > 0 && (
-            <div className="cn-document-tags-row mb-6 flex flex-wrap gap-2 pl-12">
-              {doc.tags.map((tag) => (
-                <span key={tag} className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-500">#{tag}</span>
-              ))}
+            <div className="cn-document-tags-row" aria-label="文档标签">
+              <span className="cn-document-tags-label">标签</span>
+              <div className="cn-document-tag-values">
+                {doc.tags.map((tag) => (
+                  <span key={tag} className="cn-document-tag">{tag}</span>
+                ))}
+              </div>
             </div>
           )}
 
@@ -363,6 +397,8 @@ if (isFullHtmlDoc(doc.html)) {
             <ClawTipTapEditor
               key={doc.clientKey ?? doc.id}
               docId={doc.id}
+              workspaceId={workspaceId}
+              onOpenGalleryPage={onOpenGalleryPage}
               content={doc.html}
               onChange={(html) => {
                 const text = htmlToText(html);
@@ -398,6 +434,17 @@ if (isFullHtmlDoc(doc.html)) {
       )}
     </div>
   );
+}
+
+function DocumentCoverPicker({ workspaceId, hasCover, onClose, onChange }: { workspaceId: string; hasCover: boolean; onClose: () => void; onChange: (url: string | null) => void }) {
+  const dialog = useModalA11y({ open: true, onClose });
+  return <div className="cn-asset-theme cn-asset-overlay" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+    <section ref={dialog} className="cn-asset-dialog" role="dialog" aria-modal="true" aria-label="文档封面" tabIndex={-1}>
+      <header><h2>文档封面</h2><button type="button" className="cn-asset-button cn-asset-subtle" aria-label="关闭封面选择" onClick={onClose}><X size={18} /></button></header>
+      <div className="cn-asset-image-content"><AssetPicker workspaceId={workspaceId} purpose="cover" onInsert={src => onChange(src)} /></div>
+      {hasCover && <footer><button type="button" className="cn-asset-button" onClick={() => onChange(null)}>移除封面</button></footer>}
+    </section>
+  </div>;
 }
 
 function buildBreadcrumbs(docs: Doc[], doc: Doc) {

@@ -4,13 +4,13 @@
   "documents": {
     "prd": {
       "local_path": "PRD.md",
-      "current_version": "0.1.0",
+      "current_version": "0.1.6",
       "document_id": "doc_req_9dcb6386bea04d874dfd28117039cf2a36efd231e9af86e94edbc6f14c201f7c",
       "native_version": 1
     },
     "dev_status": {
       "local_path": "DEV_STATUS.md",
-      "current_version": "0.2.0",
+      "current_version": "0.2.8",
       "document_id": "doc_req_5cdce6e738dc527aa3c86ee54500d56339b586d2df9a7e948a1709e5ecb5405f",
       "native_version": 11
     }
@@ -22,7 +22,12 @@
     "DOC-EVIDENCE-01",
     "COLLAB-01",
     "AI-MEDIA-01",
-    "SCREENSHOT-DELIVERY-01"
+    "SCREENSHOT-DELIVERY-01",
+    "HUB-01",
+    "HUB-12",
+    "HUB-13",
+    "HUB-08",
+    "CN-ASSET-01"
   ],
   "backend": {
     "provider": "clawnote",
@@ -158,8 +163,227 @@
           "uri": "/Users/duchi/Documents/Codex/2026-10-26/task/evidence/loading-links-20261026/FIRST_DELIVERY.json"
         }
       ]
+    },
+    {
+      "stage_id": "PRODUCTION-GIT-REVIEW",
+      "title": "生产记录本机 Git 基线、修订对照与隔离验收",
+      "requirement_ids": [
+        "HUB-01",
+        "HUB-12",
+        "HUB-13"
+      ],
+      "module_paths": [
+        "src/app/api/production/projects",
+        "src/components/clawnote/production",
+        "src/lib/production-records.ts",
+        "src/lib/production-git.ts"
+      ],
+      "status": "passed",
+      "depends_on": [],
+      "evidence": [
+        {
+          "evidence_id": "PRODUCTION-READBACK",
+          "uri": "/Users/duchi/.codex/visualizations/2026/11/09/01a1c105-7360-7e31-9277-bf0c5ac69ce5/clawnote-production-readback.json"
+        },
+        {
+          "evidence_id": "PRODUCTION-DIFF-UI",
+          "uri": "/Users/duchi/.codex/visualizations/2026/11/09/01a1c105-7360-7e31-9277-bf0c5ac69ce5/clawnote-production-diff.png"
+        },
+        {
+          "evidence_id": "PRODUCTION-MOBILE-UI",
+          "uri": "/Users/duchi/.codex/visualizations/2026/11/09/01a1c105-7360-7e31-9277-bf0c5ac69ce5/clawnote-production-mobile.png"
+        }
+      ]
+    },
+    {
+      "stage_id": "PRODUCTION-VISUAL",
+      "title": "生产记录界面和计划甘特浏览验收",
+      "requirement_ids": [
+        "HUB-08",
+        "HUB-12"
+      ],
+      "module_paths": [
+        "src/components/clawnote/production",
+        "src/styles/clawnote-product.css"
+      ],
+      "status": "passed",
+      "depends_on": [
+        "PRODUCTION-GIT-REVIEW"
+      ],
+      "evidence": [
+        {
+          "evidence_id": "PRODUCTION-VISUAL-DESKTOP",
+          "uri": "/Users/duchi/.codex/visualizations/2026/11/09/01a1c105-7360-7e31-9277-bf0c5ac69ce5/production-visual-after.png"
+        },
+        {
+          "evidence_id": "PRODUCTION-VISUAL-MOBILE",
+          "uri": "/Users/duchi/.codex/visualizations/2026/11/09/01a1c105-7360-7e31-9277-bf0c5ac69ce5/production-mobile-after.png"
+        },
+        {
+          "evidence_id": "PRODUCTION-VISUAL-GANTT",
+          "uri": "/Users/duchi/.codex/visualizations/2026/11/09/01a1c105-7360-7e31-9277-bf0c5ac69ce5/gantt-approved-implementation.png"
+        },
+        {
+          "evidence_id": "PRODUCTION-VISUAL-HISTORY",
+          "uri": "/Users/duchi/.codex/visualizations/2026/11/09/01a1c105-7360-7e31-9277-bf0c5ac69ce5/production-history-after.png"
+        },
+        {
+          "evidence_id": "PRODUCTION-GANTT-LIVE",
+          "uri": "/Users/duchi/.codex/visualizations/2026/11/09/01a1c105-7360-7e31-9277-bf0c5ac69ce5/gantt-approved-live.png"
+        },
+        {
+          "evidence_id": "PRODUCTION-GANTT-MOBILE",
+          "uri": "/Users/duchi/.codex/visualizations/2026/11/09/01a1c105-7360-7e31-9277-bf0c5ac69ce5/gantt-approved-mobile.png"
+        }
+      ]
+    },
+    {
+      "stage_id": "ASSET-LIBRARY-LOCAL",
+      "title": "工作区素材库及文档复用本机开发验收",
+      "requirement_ids": [
+        "CN-ASSET-01"
+      ],
+      "module_paths": [
+        "src/components/clawnote/assets",
+        "src/components/editor",
+        "src/app/api/assets",
+        "src/lib/asset-library.ts"
+      ],
+      "status": "passed",
+      "depends_on": [],
+      "evidence": [
+        {
+          "evidence_id": "ASSET-API",
+          "uri": "/Users/duchi/Documents/Codex/2026-10-26/task/evidence/asset-library-20261111/api-verification.json"
+        },
+        {
+          "evidence_id": "ASSET-UI",
+          "uri": "/Users/duchi/Documents/Codex/2026-10-26/task/evidence/asset-library-20261111/browser-verification.json"
+        },
+        {
+          "evidence_id": "ASSET-AUTH",
+          "uri": "/Users/duchi/Documents/Codex/2026-10-26/task/evidence/asset-library-20261111/production-authorization.json"
+        },
+        {
+          "evidence_id": "ASSET-BUILD",
+          "uri": "/Users/duchi/Documents/Codex/2026-10-26/task/evidence/asset-library-20261111/build.log"
+        },
+        {
+          "evidence_id": "ASSET-LIVE",
+          "uri": "/Users/duchi/Documents/Codex/2026-10-26/task/evidence/asset-library-20261111/live-verification.json"
+        }
+      ]
+    },
+    {
+      "stage_id": "DOC-INLINE-ASSETS",
+      "title": "普通文档中的图片、附件和画廊验收",
+      "requirement_ids": [
+        "CN-ASSET-01"
+      ],
+      "module_paths": [
+        "src/components/clawnote/assets",
+        "src/components/editor",
+        "src/components/clawnote/pro"
+      ],
+      "status": "passed",
+      "depends_on": [
+        "ASSET-LIBRARY-LOCAL"
+      ],
+      "evidence": [
+        {
+          "evidence_id": "DOC-GALLERY",
+          "uri": "/Users/duchi/Documents/Codex/2026-10-26/task/evidence/document-inline-assets-20261111/gallery-verification.json"
+        },
+        {
+          "evidence_id": "DOC-INLINE-ATTACHMENTS",
+          "uri": "/Users/duchi/Documents/Codex/2026-10-26/task/evidence/document-inline-assets-20261111/inline-verification.json"
+        },
+        {
+          "evidence_id": "DOC-NAVIGATION",
+          "uri": "/Users/duchi/Documents/Codex/2026-10-26/task/evidence/document-inline-assets-20261111/navigation-verification.json"
+        }
+      ]
+    },
+    {
+      "stage_id": "DOC-DATABASE-GALLERY",
+      "title": "文档内嵌数据库画廊与记录页面示例",
+      "requirement_ids": [
+        "CN-ASSET-01"
+      ],
+      "module_paths": [
+        "src/components/database",
+        "src/components/editor",
+        "src/app/api/collections"
+      ],
+      "status": "passed",
+      "depends_on": [
+        "DOC-INLINE-ASSETS"
+      ],
+      "evidence": [
+        {
+          "evidence_id": "DOC-DATABASE-GALLERY-API",
+          "uri": "/Users/duchi/.codex/visualizations/2026/11/11/01a1c909-843b-7c80-9d5a-6f0663f84c15/clawnote-wiki-example/database-gallery-api.json"
+        },
+        {
+          "evidence_id": "DOC-DATABASE-GALLERY-BROWSER",
+          "uri": "/Users/duchi/.codex/visualizations/2026/11/11/01a1c909-843b-7c80-9d5a-6f0663f84c15/clawnote-wiki-example/database-gallery-browser.json"
+        }
+      ]
+    },
+    {
+      "stage_id": "DOC-INSERT-DATABASE-GALLERY",
+      "title": "普通文档插入已有数据库画廊",
+      "requirement_ids": [
+        "CN-ASSET-01"
+      ],
+      "module_paths": [
+        "src/components/database",
+        "src/components/editor",
+        "src/app/api/collections"
+      ],
+      "status": "passed",
+      "depends_on": [
+        "DOC-DATABASE-GALLERY"
+      ],
+      "evidence": [
+        {
+          "evidence_id": "DOC-INSERT-GALLERY-API",
+          "uri": "/Users/duchi/Documents/Codex/2026-10-26/task/evidence/database-gallery-insert-20261112/api-verification.json"
+        },
+        {
+          "evidence_id": "DOC-INSERT-GALLERY-BROWSER",
+          "uri": "/Users/duchi/Documents/Codex/2026-10-26/task/evidence/database-gallery-insert-20261112/browser-verification.json"
+        }
+      ]
+    },
+    {
+      "stage_id": "DOC-GALLERY-CARD-PROPERTIES",
+      "title": "内嵌画廊卡片属性与完整书籍封面",
+      "requirement_ids": [
+        "CN-ASSET-01"
+      ],
+      "module_paths": [
+        "src/components/database",
+        "src/app/api/collections",
+        "src/lib/database-gallery.ts",
+        "src/styles/clawnote-assets.css"
+      ],
+      "status": "passed",
+      "depends_on": [
+        "DOC-INSERT-DATABASE-GALLERY"
+      ],
+      "evidence": [
+        {
+          "evidence_id": "ART-GALLERY-READBACK",
+          "uri": "/Users/duchi/Desktop/application/research/art-aesthetics-20261112/gallery-verification.json"
+        },
+        {
+          "evidence_id": "ART-GALLERY-BROWSER",
+          "uri": "/Users/duchi/Desktop/application/research/art-aesthetics-20261112/browser-verification.json"
+        }
+      ]
     }
   ],
-  "sync_status": "content_verified_by_authorized_task_api; Skill itself has no HTTP executor",
+  "sync_status": "transport_not_configured",
   "local_version_note": "semver labels are local mirrors, not native document or app release versions"
 }

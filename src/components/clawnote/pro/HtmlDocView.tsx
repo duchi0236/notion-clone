@@ -49,23 +49,27 @@ export function HtmlDocView({ html, onChange }: { html: string; onChange: (html:
   };
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="mb-3 flex items-center gap-2">
-        <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+    <div className="cn-html-document flex h-full flex-col">
+      <div className="cn-html-toolbar">
+        <div className="cn-html-tabs" role="tablist" aria-label="HTML文档视图">
           <button
+            role="tab"
+            aria-selected={tab === "preview"}
             onClick={() => setTab("preview")}
-            className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium ${tab === "preview" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}
+            className="cn-html-tab"
           >
             <Eye className="h-4 w-4" /> 预览
           </button>
           <button
+            role="tab"
+            aria-selected={tab === "source"}
             onClick={() => setTab("source")}
-            className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium ${tab === "source" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}
+            className="cn-html-tab"
           >
             <Code2 className="h-4 w-4" /> 源码
           </button>
         </div>
-        <div className="ml-auto flex items-center gap-1">
+        <div className="cn-html-actions">
           <button onClick={() => fileRef.current?.click()} className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm text-slate-500 hover:bg-slate-100" title="导入 .html 文件">
             <Upload className="h-4 w-4" /> 导入
           </button>
@@ -85,7 +89,7 @@ export function HtmlDocView({ html, onChange }: { html: string; onChange: (html:
       {tab === "preview" ? (
         <iframe
           title="html-document"
-          className="min-h-[70vh] w-full flex-1 rounded-xl border border-slate-200 bg-white"
+          className="cn-html-preview min-h-[70vh] w-full flex-1"
           sandbox="allow-scripts allow-popups allow-forms allow-modals"
           srcDoc={srcDoc}
         />

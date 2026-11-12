@@ -113,6 +113,8 @@ export default function ClawNotePro() {
   const [navigationReadyKey, setNavigationReadyKey] = useState("");
   const { dark, toggle: toggleTheme, glass, toggleGlass } = useTheme();
   const store = useWorkspaceState();
+  const galleryWorkspace = useRef(store.workspace?.id);
+  galleryWorkspace.current = store.workspace?.id;
   const activeDocs = store.activeDocs ?? store.docs.filter((doc) => !doc.isArchived);
   const docTree = useMemo(() => buildDocTree(activeDocs), [activeDocs]);
   const showSidebar = !sidebarCollapsed;
@@ -156,7 +158,8 @@ export default function ClawNotePro() {
   }
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).has("doc")) setView("docs");
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("doc") || params.get("view") === "assets") setView("docs");
   }, []);
 
   useEffect(() => {
@@ -187,6 +190,7 @@ export default function ClawNotePro() {
     if (store.workspace) url.searchParams.set("workspace", store.workspace.id);
     if (view === "docs" && store.selectedDocId && !store.selectedDoc?.isLocalDraft) url.searchParams.set("doc", store.selectedDocId);
     else url.searchParams.delete("doc");
+    if (url.searchParams.get("view") === "assets") url.searchParams.delete("view");
     window.history.replaceState(null, "", url.pathname + url.search + url.hash);
   }, [store.navigationStorageKey, navigationReadyKey, expandedIds, recentDocIds, sidebarCollapsed, store.selectedDocId, store.loadState, view]);
 
@@ -324,8 +328,14 @@ export default function ClawNotePro() {
             <h1>{docDisplayTitle(store.selectedDoc)}</h1>
             <p role={store.documentLoadError ? "alert" : "status"}>{store.documentLoadError || "正在加载正文…"}</p>
             {store.documentLoadError && <button className="cn-icon-button" onClick={store.retryDocumentLoad}>重试加载正文</button>}
-          </article> : !store.canWrite ? <article className="cn-readonly-document"><button className="cn-icon-button" aria-label="打开文档目录" onClick={() => window.innerWidth < 1024 ? setMobileTreeOpen(true) : setSidebarCollapsed(value => !value)}><FolderTree size={16} /></button><p>只读工作区</p><h1>{store.selectedDoc ? docDisplayTitle(store.selectedDoc) : "暂无文档"}</h1>{store.selectedDoc && <PublicDocumentRenderer html={store.selectedDoc.html} />}</article> : <DocumentPanel
+          </article> : !store.canWrite ? <article className="cn-readonly-document"><button className="cn-icon-button" aria-label="打开文档目录" onClick={() => window.innerWidth < 1024 ? setMobileTreeOpen(true) : setSidebarCollapsed(value => !value)}><FolderTree size={16} /></button><p>只读工作区</p><h1>{store.selectedDoc ? docDisplayTitle(store.selectedDoc) : "暂无文档"}</h1>{store.selectedDoc && <PublicDocumentRenderer html={store.selectedDoc.html} workspaceId={store.workspace?.id} />}</article> : <DocumentPanel
             doc={store.selectedDoc}
+            workspaceId={store.workspace?.id}
+            onOpenGalleryPage={async id => {
+              const workspaceId = store.workspace?.id;
+              if (!activeDocs.some(doc => doc.id === id)) await store.reloadDocs();
+              if (galleryWorkspace.current === workspaceId) selectDoc(id);
+            }}
             docs={activeDocs}
             updateDoc={store.updateDoc}
             saveState={store.saveState}
@@ -1424,7 +1434,7 @@ function SettingsPanel() {
         {/* 管理入口 */}
         <h2 className="mb-3 mt-8 text-sm font-semibold text-slate-700">空间能力</h2>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          <SettingsLink href="/files" icon={<Upload />} title="文件管理" desc="上传、查看和删除附件" />
+          <SettingsLink href="/files" icon={<Upload />} title="旧版附件管理" desc="查看此前上传的附件和公开链接" />
           <SettingsCard icon={<Share2 />} title="发布与分享" desc="公开链接、只读发布、链接过期和密码访问。" />
           <SettingsCard icon={<ShieldCheck />} title="权限模型" desc="workspace / page / database / view 五层权限。" />
           <SettingsCard icon={<Database />} title="数据库" desc="表格 / 看板 / 画册 / 日历 / 甘特 视图。" />

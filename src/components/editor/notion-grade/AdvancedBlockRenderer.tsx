@@ -1,6 +1,10 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { DocumentDatabaseGallery } from "@/components/database/DocumentDatabaseGallery";
+import { AssetLibrary } from "@/components/clawnote/assets/AssetLibrary";
+import { parseGalleryIds } from "@/lib/asset-gallery";
 import { EmbeddedDatabasePreview, MathPreview, MermaidPreview, renderAdvancedHtml } from "./RenderedBlocks";
 
 type Part =
@@ -30,13 +34,34 @@ function parseRenderedHtml(html: string): Part[] {
   return parts;
 }
 
-export function AdvancedBlockRenderer({ html, readOnly = false }: { html: string; readOnly?: boolean }) {
+function DocumentHtml({ html, workspaceId }: { html: string; workspaceId?: string }) {
+  const root = useRef<HTMLDivElement>(null);
+  const [galleries, setGalleries] = useState<HTMLElement[]>([]);
+  useEffect(() => {
+    setGalleries(workspaceId ? Array.from(root.current?.querySelectorAll<HTMLElement>("div[data-asset-gallery], div[data-collection-gallery]") ?? []) : []);
+  }, [html, workspaceId]);
+  const markup = useMemo(() => ({ __html: html }), [html]);
+  return <>
+    <div ref={root} dangerouslySetInnerHTML={markup} />
+    {workspaceId && galleries.filter(element => root.current?.contains(element)).map((element, index) =>
+      createPortal(
+        element.hasAttribute("data-collection-gallery")
+          ? <DocumentDatabaseGallery workspaceId={workspaceId} collectionId={element.dataset.collectionGallery ?? ""} viewId={element.dataset.galleryView ?? ""} />
+          : <AssetLibrary workspaceId={workspaceId} canWrite={false} ids={element.dataset.assetGallery === "workspace" ? undefined : parseGalleryIds(element.dataset.assetIds ?? null)} />,
+        element,
+        String(index),
+      )
+    )}
+  </>;
+}
+
+export function AdvancedBlockRenderer({ html, readOnly = false, workspaceId }: { html: string; readOnly?: boolean; workspaceId?: string }) {
   const parts = useMemo(() => parseRenderedHtml(html), [html]);
 
   return (
     <div className="space-y-4">
       {parts.map((part, index) => {
-        if (part.type === "html") return <div key={index} dangerouslySetInnerHTML={{ __html: part.content }} />;
+        if (part.type === "html") return <DocumentHtml key={index} html={part.content} workspaceId={workspaceId} />;
         if (part.type === "mermaid") return <MermaidPreview key={index} code={part.content} />;
         if (part.type === "math") return <MathPreview key={index} expression={part.content} />;
         return <EmbeddedDatabasePreview key={index} collectionId={part.collectionId} readOnly={readOnly} />;

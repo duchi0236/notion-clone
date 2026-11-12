@@ -80,6 +80,7 @@ export function restoreDocument(id: string, workspaceId: string, actor: string, 
     const snapshot = versionRow.snapshot as Record<string, unknown>; const html = String(snapshot.contentHtml ?? "<p></p>");
     const document = await tx.document.update({ where: { id }, data: {
       title: String(snapshot.title ?? "无标题"), icon: typeof snapshot.icon === "string" ? snapshot.icon : "📄",
+      coverImage: snapshot.coverImage === null || typeof snapshot.coverImage === "string" ? snapshot.coverImage : before.coverImage,
       contentHtml: html, contentText: String(snapshot.contentText ?? plain(html)), contentJson: json(snapshot.contentJson ?? { type: "doc", content: [{ type: "html", html }] }),
       summary: typeof snapshot.summary === "string" ? snapshot.summary : plain(html).slice(0, 160), tags: Array.isArray(snapshot.tags) ? snapshot.tags.map(String) : [],
       updatedAt: new Date(Math.max(Date.now(), before.updatedAt.getTime() + 1)),
@@ -99,13 +100,21 @@ export function createDocument(workspaceId: string, actor: string, body: Documen
         return { document: existing, replayed: true, modifiedSinceCreate: creationUpdatedAt !== existing.updatedAt.toISOString(), creationUpdatedAt: typeof creationUpdatedAt === "string" ? creationUpdatedAt : null };
       }
     }
-    const html = String(body.contentHtml ?? body.html ?? "<p></p>"); const text = body.contentText === undefined ? plain(html) : String(body.contentText);
-    const document = await tx.document.create({ data: { id, workspaceId, createdById: actor, title: String(body.title ?? "无标题"), icon: String(body.icon ?? "📄"),
-      parentId: body.parentId == null ? null : String(body.parentId), sortIndex: typeof body.sortIndex === "number" ? body.sortIndex : await tx.document.count({ where: { workspaceId, parentId: body.parentId == null ? null : String(body.parentId), isArchived: false } }),
-      type: (body.type ?? "DOC") as Document["type"], tags: Array.isArray(body.tags) ? body.tags.map(String) : [], contentHtml: html, contentText: text,
-      contentJson: json(body.contentJson ?? { type: "doc", content: [{ type: "html", html }] }), summary: body.summary == null ? text.slice(0, 160) : String(body.summary),
-      agentReadable: typeof body.agentReadable === "boolean" ? body.agentReadable : true, agentWritable: typeof body.agentWritable === "boolean" ? body.agentWritable : false,
-    } });
-    await appendDocumentVersion(tx, document, actor, "create"); await syncDocumentIndex(tx, document); return { document, replayed: false, modifiedSinceCreate: false, creationUpdatedAt: document.updatedAt.toISOString() };
+    const document = await createDocumentInTransaction(tx, workspaceId, actor, body, id);
+    return { document, replayed: false, modifiedSinceCreate: false, creationUpdatedAt: document.updatedAt.toISOString() };
   });
+}
+
+export async function createDocumentInTransaction(tx: Tx, workspaceId: string, actor: string, body: DocumentBody, id?: string) {
+  const html = String(body.contentHtml ?? body.html ?? "<p></p>"); const text = body.contentText === undefined ? plain(html) : String(body.contentText);
+  const document = await tx.document.create({ data: { id, workspaceId, createdById: actor, title: String(body.title ?? "无标题"), icon: String(body.icon ?? "📄"),
+    coverImage: typeof body.coverImage === "string" ? body.coverImage : null,
+    parentId: body.parentId == null ? null : String(body.parentId), sortIndex: typeof body.sortIndex === "number" ? body.sortIndex : await tx.document.count({ where: { workspaceId, parentId: body.parentId == null ? null : String(body.parentId), isArchived: false } }),
+    type: (body.type ?? "DOC") as Document["type"], tags: Array.isArray(body.tags) ? body.tags.map(String) : [], contentHtml: html, contentText: text,
+    contentJson: json(body.contentJson ?? { type: "doc", content: [{ type: "html", html }] }), summary: body.summary == null ? text.slice(0, 160) : String(body.summary),
+    agentReadable: typeof body.agentReadable === "boolean" ? body.agentReadable : true, agentWritable: typeof body.agentWritable === "boolean" ? body.agentWritable : false,
+  } });
+  await appendDocumentVersion(tx, document, actor, "create");
+  await syncDocumentIndex(tx, document);
+  return document;
 }

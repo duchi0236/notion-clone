@@ -20,6 +20,27 @@ export type ProductionEvidence = {
   id: string; projectId: string; stageId: string; caseId: string; result: EvidenceResult; summary: string; reference: string;
   environment: string; codeRevision: string; baselineEpoch: number; actor: string; createdAt: string;
 };
+const reviewedStageFields = [
+  "status", "baselineEpoch", "inputVersion", "inputUpdatedAt", "plannedStart", "plannedEnd",
+  "actualStart", "actualEnd", "requiredCases", "dependsOn", "blockedReason", "jobIds",
+] as const;
+type ReviewedStageField = typeof reviewedStageFields[number];
+type StageChange = {
+  stageId: string;
+  fields: { field: ReviewedStageField; before: ProductionStage[ReviewedStageField]; after: ProductionStage[ReviewedStageField] }[];
+};
+export type ProductionEvent = {
+  id: string;
+  action: string;
+  status: string;
+  stageId?: string | null;
+  revision?: number;
+  createdAt: string;
+  message?: string;
+  changes?: StageChange[];
+  reason?: string;
+  evidenceId?: string;
+};
 const PROJECT = "PRODUCTION_PROJECT", STAGE = "PRODUCTION_STAGE", EVIDENCE = "PRODUCTION_EVIDENCE", EVENT = "PRODUCTION_EVENT", ATTEMPT = "PRODUCTION_ATTEMPT";
 const START = "<!-- CLAWNOTE_PRODUCTION_START -->", END = "<!-- CLAWNOTE_PRODUCTION_END -->";
 export class ProductionError extends Error { constructor(message: string, public status = 400, public code = "INVALID_PRODUCTION_INPUT") { super(message); } }
@@ -72,6 +93,9 @@ export async function createProductionProject(workspaceId: string, actor: string
   });
 }
 export async function listProductionProjects(workspaceId:string) {return (await prisma.knowledgeObject.findMany({where:{workspaceId,type:PROJECT},orderBy:{createdAt:"desc"}})).map(props<ProductionProject>);}
+export function getProductionProjectMetadata(workspaceId: string, id: string) {
+  return object<ProductionProject>(prisma, workspaceId, id, PROJECT);
+}
 async function detail(tx:Tx,workspaceId:string,id:string) {const project=await object<ProductionProject>(tx,workspaceId,id,PROJECT);const stages=await Promise.all(project.stageIds.map(s=>object<ProductionStage>(tx,workspaceId,s,STAGE)));const objects=await tx.knowledgeObject.findMany({where:{workspaceId,type:{in:[EVIDENCE,EVENT,ATTEMPT]}},orderBy:[{createdAt:"asc"},{id:"asc"}]});const evidence=objects.filter(o=>o.type===EVIDENCE).map(props<ProductionEvidence>).filter(e=>e.projectId===id);const events=objects.filter(o=>o.type!==EVIDENCE).map(o=>({id:o.id,createdAt:o.createdAt,...o.properties as object})).filter(e=>(e as {projectId?:string}).projectId===id);const documents=await tx.document.findMany({where:{workspaceId,id:{in:[project.prdId,project.statusId]}},select:{id:true,title:true,updatedAt:true}});const rows=await tx.collectionRow.findMany({where:{collectionId:project.tableId},orderBy:{sortIndex:"asc"}});return {project,stages,evidence,events,documents,rows,schema,execution:{enabled:false,message:"此入口仅记录阶段和证据；未配置Gateway/Worker/模型，不会执行AI任务。"}};}
 export function getProductionProject(workspaceId:string,id:string) {return prisma.$transaction(tx=>detail(tx,workspaceId,id),{isolationLevel:"RepeatableRead"});}
 export async function mutateProductionProject(workspaceId:string,actor:string,id:string,body:Record<string,unknown>,requestKey:string) {
@@ -86,8 +110,11 @@ export async function mutateProductionProject(workspaceId:string,actor:string,id
     const action=text(body.action,"操作");
     if(prd.updatedAt.toISOString()!==project.prdUpdatedAt&&action!=="adoptPrd")throw new ProductionError("PRD已人工修改；请核对并采纳新基线",409,"PRD_CONFLICT");
     if(statusDoc.updatedAt.toISOString()!==project.statusUpdatedAt&&action!=="adoptStatus")throw new ProductionError("DEV_STATUS已人工修改；请核对后更新受控区",409,"STATUS_CONFLICT");
-    const stage=stages.find(s=>s.id===body.stageId);
-    if(action!=="adoptStatus"&&action!=="adoptPrd"&&!stage)throw new ProductionError("阶段不存在",404,"STAGE_NOT_FOUND");
+    const projectAction = action === "adoptPrd" || action === "adoptStatus";
+    const stage = projectAction ? undefined : stages.find(s => s.id === body.stageId);
+    if (!projectAction && !stage) throw new ProductionError("阶段不存在",404,"STAGE_NOT_FOUND");
+    const beforeStages = new Map(stages.map(item => [item.id, structuredClone(item)]));
+    let evidenceId: string | undefined;
     if(stage){
       if(action==="configure"){
         if(stage.status!=="NOT_STARTED"&&stage.status!=="BLOCKED")throw new ProductionError("只能调整未开始或阻塞阶段；先明确重新打开",409,"STAGE_STATE_CONFLICT");
@@ -102,6 +129,7 @@ export async function mutateProductionProject(workspaceId:string,actor:string,id
         if(!["IN_PROGRESS","AWAITING_REVIEW","BLOCKED","FAILED"].includes(stage.status))throw new ProductionError("先开始阶段再登记证据",409,"STAGE_STATE_CONFLICT");
         const result=text(body.result,"验收结果") as EvidenceResult;if(!["PASS","FAIL","BLOCKED","NOT_RUN"].includes(result))throw new ProductionError("验收结果无效");
         const e:ProductionEvidence={id:stable("evidence",eventId),projectId:id,stageId:stage.id,caseId:text(body.caseId,"用例ID"),result,summary:text(body.summary,"验收说明",4000),reference:text(body.reference,"证据引用",2000),environment:text(body.environment,"环境",500),codeRevision:text(body.codeRevision,"代码版本",200),baselineEpoch:stage.baselineEpoch,actor,createdAt:new Date().toISOString()};
+        evidenceId = e.id;
         evidence.push(e);await put(tx,workspaceId,EVIDENCE,e.id,`${e.caseId} ${result}`,e);
         stage.status=result==="FAIL"?"FAILED":result==="BLOCKED"?"BLOCKED":"AWAITING_REVIEW";stage.blockedReason=result==="FAIL"||result==="BLOCKED"?e.summary:null;
       }else if(action==="linkJob"){
@@ -135,7 +163,18 @@ export async function mutateProductionProject(workspaceId:string,actor:string,id
     }
     const updated=await writeDocumentInTransaction(tx,project.statusId,workspaceId,actor,{contentHtml:replaceManaged(statusDoc.contentHtml,managed(stages,evidence)),expectedUpdatedAt:project.statusUpdatedAt,reason:`production-${action}`});project.statusUpdatedAt=updated.document.updatedAt.toISOString();project.revision++;
     await put(tx,workspaceId,PROJECT,id,project.name,project);
-    const receipt={projectId:id,action,stageId:stage?.id??null,payloadHash,actor,status:"APPLIED",revision:project.revision,prdId:project.prdId,statusId:project.statusId,rowId:stage?.rowId??null,createdAt:new Date().toISOString()};
+    const changes: StageChange[] = [];
+    for (const item of stages) {
+      const before = beforeStages.get(item.id)!;
+      const fields = reviewedStageFields
+        .filter(field => canonical(before[field]) !== canonical(item[field]))
+        .map(field => ({ field, before: before[field], after: item[field] }));
+      if (fields.length) changes.push({ stageId: item.id, fields });
+    }
+    const reason = action === "adoptPrd" || action === "adoptStatus" || action === "reopen"
+      ? (body.reason as string).trim()
+      : undefined;
+    const receipt={projectId:id,action,stageId:stage?.id??null,payloadHash,actor,status:"APPLIED",revision:project.revision,prdId:project.prdId,statusId:project.statusId,rowId:stage?.rowId??null,createdAt:new Date().toISOString(),changes,evidenceId,reason};
     await put(tx,workspaceId,EVENT,eventId,action,receipt);return {replayed:false,receipt};
   });}catch(error){
     // A lost commit acknowledgement must be resolved from its durable receipt before reporting failure.

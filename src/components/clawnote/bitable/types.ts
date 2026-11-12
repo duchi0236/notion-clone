@@ -117,6 +117,7 @@ export type View = {
   groupFieldId?: string | null; // kanban grouping (a select field)
   rowGroupFieldId?: string | null; // grid 行分组字段
   coverFieldId?: string | null; // gallery cover
+  coverFit?: "cover" | "contain"; // contain preserves complete book/document covers
   aggregations?: Record<string, AggType>; // grid 列汇总：fieldId -> 聚合方式
   dateFieldId?: string | null; // calendar / gantt 起始日期字段
   endDateFieldId?: string | null; // gantt 结束日期字段

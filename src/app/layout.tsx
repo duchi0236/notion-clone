@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Manrope } from "next/font/google";
 import "./globals.css";
 import "@/styles/clawnote-product.css";
+import "@/styles/clawnote-assets.css";
+import "@/styles/notion-document.css";
 import { cn } from "@/lib/utils";
 import { PWARegister } from "@/components/PWARegister";
 import { SessionProvider } from "@/components/auth/SessionProvider";
