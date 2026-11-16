@@ -37,6 +37,19 @@ node --test tests/client.test.mjs tests/plugin.test.mjs
 
 `scripts/verify-live.mjs` 会访问外部/在线环境，本轮不跑。
 
+## 开发轮次存储（本分支新代码，未部署）
+
+结构化数据契约、接口和说明见 `docs/DEV-CYCLE-STORAGE.md`。不要对真实业务库执行 `prisma/sql/dev-cycle-storage.sql` 或 `prisma db push`。
+
+本地只应在隔离库验证：
+
+```bash
+npm run test:dev-cycle
+./scripts/run-dev-cycle-isolated-db.sh --example
+```
+
+接口为 `/api/dev-cycles`，需要登录，且只能访问当前工作空间。没有全套 UI，也没有实时 Git 采集。
+
 ## 建议的验证命令
 
 在本目录、使用临时环境变量、不写真实业务库、不调付费模型：

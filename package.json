@@ -31,7 +31,9 @@
     "test:agent": "node --test tests/agent-runtime.test.ts",
     "test:agent:smoke": "node --env-file-if-exists=.env --import tsx scripts/smoke-deepseek-runtime.mts",
     "test:unit": "node --test tests/*.test.ts",
-    "test:wechat": "node --import tsx --test src/lib/wechat-web.test.ts"
+    "test:wechat": "node --import tsx --test src/lib/wechat-web.test.ts",
+    "test:dev-cycle": "node --test tests/dev-cycle-contract.test.ts",
+    "test:dev-cycle:isolated": "./scripts/run-dev-cycle-isolated-db.sh"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

@@ -130,6 +130,12 @@ model Workspace {
   calendarEvents     CalendarEvent[]
   bitableBases       BitableBase[]
   aiConfig           AiConfig?
+  devCycles          DevCycle[]
+  devCycleEvents     DevCycleEvent[]
+  devCodeRefs        DevCodeRef[]
+  devVerifications   DevVerification[]
+  devArtifactRefs    DevArtifactRef[]
+  devAcceptances     DevAcceptance[]
 }
 
 model WorkspaceMember {
@@ -838,4 +844,140 @@ enum CalendarEventSource {
   DOCUMENT
   IMPORTED
   AI
+}
+
+// Development-cycle records (contract v1). Additive; does not replace PRODUCTION_* KnowledgeObject records.
+
+model DevCycle {
+  id                     String    @id @default(cuid())
+  contractVersion        String
+  workspaceId            String
+  workspace              Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  productionProjectId    String?
+  title                  String
+  requirementGoal        String
+  requirementSourceKind  String
+  requirementSourceRef   String?
+  parentCycleId          String?
+  parentCycle            DevCycle?  @relation("DevCycleLineage", fields: [parentCycleId], references: [id], onDelete: Restrict)
+  childCycles            DevCycle[] @relation("DevCycleLineage")
+  relationKind           String?
+  implementationStatus   String
+  verificationStatus     String
+  acceptanceStatus       String
+  deliveryStatus         String
+  sourceKind             String
+  createdByUserId        String
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+  events                 DevCycleEvent[]
+  codeRefs               DevCodeRef[]
+  verifications          DevVerification[]
+  artifacts              DevArtifactRef[]
+  acceptances            DevAcceptance[]
+
+  @@index([workspaceId, updatedAt])
+  @@index([workspaceId, productionProjectId])
+  @@index([parentCycleId])
+}
+
+model DevCycleEvent {
+  id             String   @id @default(cuid())
+  workspaceId    String
+  workspace      Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  cycleId        String
+  cycle          DevCycle @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+  idempotencyKey String
+  payloadHash    String
+  sequence       Int
+  occurredAt     DateTime
+  receivedAt     DateTime @default(now())
+  kind           String
+  status         String?
+  summary        String
+  actorType      String
+  actorId        String
+  sourceKind     String
+  createdAt      DateTime @default(now())
+
+  @@unique([workspaceId, idempotencyKey])
+  @@unique([cycleId, sequence])
+  @@index([workspaceId, cycleId])
+}
+
+model DevCodeRef {
+  id            String    @id @default(cuid())
+  workspaceId   String
+  workspace     Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  cycleId       String
+  cycle         DevCycle  @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+  kind          String
+  sourceKind    String
+  branch        String?
+  commitSha     String?
+  dirty         Boolean   @default(false)
+  detached      Boolean   @default(false)
+  worktreeRoot  String?
+  snapshotHash  String?
+  observedAt    DateTime?
+  notes         String?
+  recordedAt    DateTime  @default(now())
+  verifications DevVerification[]
+
+  @@index([workspaceId, cycleId])
+}
+
+model DevVerification {
+  id               String           @id @default(cuid())
+  workspaceId      String
+  workspace        Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  cycleId          String
+  cycle            DevCycle         @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+  codeRefId        String?
+  codeRef          DevCodeRef?      @relation(fields: [codeRefId], references: [id], onDelete: SetNull)
+  sourceKind       String
+  result           String
+  scope            Json
+  summary          String
+  reportRef        String?
+  recordedByUserId String
+  recordedAt       DateTime         @default(now())
+  artifacts        DevArtifactRef[]
+
+  @@index([workspaceId, cycleId])
+}
+
+model DevArtifactRef {
+  id             String           @id @default(cuid())
+  workspaceId    String
+  workspace      Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  cycleId        String
+  cycle          DevCycle         @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+  verificationId String?
+  verification   DevVerification? @relation(fields: [verificationId], references: [id], onDelete: SetNull)
+  kind           String
+  uri            String
+  checksumSha256 String?
+  contentType    String?
+  capturedAt     DateTime?
+  environment    String?
+  sourceKind     String
+  recordedAt     DateTime         @default(now())
+
+  @@index([workspaceId, cycleId])
+}
+
+model DevAcceptance {
+  id              String    @id @default(cuid())
+  workspaceId     String
+  workspace       Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  cycleId         String
+  cycle           DevCycle  @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+  decision        String
+  reason          String
+  decidedByUserId String
+  decidedAt       DateTime  @default(now())
+  sourceKind      String
+
+  @@index([workspaceId, cycleId])
 }

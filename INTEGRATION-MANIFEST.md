@@ -31,7 +31,11 @@
 - Astryx 预览前端：独立子工程 `apps/astryx`（含拆包配置与 consistency 证据）。
 - DSH 插件：独立子工程 `plugins/dsh-clawnote`。
 
-## 保留独立（不混成一个前端或一个进程）
+## 2026-11-16 后续提交：开发轮次结构化存储
+
+在本统一分支上追加了开发轮次数据契约、Prisma 表、经鉴权的读写接口，以及隔离库测试。详见 `docs/DEV-CYCLE-STORAGE.md`。这是新代码与隔离验证，不是实时采集，也尚未对真实业务库迁移或切换运行中的服务。
+
+
 
 - Astryx 继续单独 `npm install` / `npm run dev` / `npm run build`，默认仍代理到原 API，不并进 Next 应用。
 - DSH 继续作为外部插件走 Agent API，不把插件源码折进主界面。
@@ -54,7 +58,8 @@
 - 移动端真机签名包与登录/写入验收。
 - 浏览器对统一分支新端口的预览验收（本轮未启动预览服务）。
 - 对真实业务库的集成测试（未跑 `test:auth:integration` / `test:agent:smoke`）。
-- 推送、部署、HTTPS、对象存储、正式 `prisma migrate deploy`。
+- 推送、部署、HTTPS、对象存储、正式 `prisma migrate deploy`。`prisma/sql/dev-cycle-storage.sql` 只作为可审查的增量脚本，本轮未对真实库执行。
+- 开发轮次的全套 UI、后台常驻自动采集、自动 Git 写入/恢复、业务数据回滚，以及把 Codex 私人会话导入为业务记录。
 - 字段筛选排序等功能缺口，没有为了「全部完成」去补实现。
 - 是否把本分支同步到 candidate 或替换 32182 / 4188：仍需你决定。
 
@@ -77,3 +82,15 @@
 - `apps/astryx`：`npm run typecheck` 与 `npm run build` 通过；主包约 1,370.04 kB
 - `plugins/dsh-clawnote`：`node --test tests/client.test.mjs tests/plugin.test.mjs` 12 通过 / 0 失败
 - 未跑 `test:auth:integration`、`test:agent:smoke`、浏览器预览或付费模型调用
+
+### 开发轮次存储（2026-11-16 10:20 左右，隔离验证）
+
+- `npm run test:dev-cycle` / 契约测试：6 通过 / 0 失败
+- `./scripts/run-dev-cycle-isolated-db.sh --example`：隔离 Postgres（127.0.0.1:55511 / clawnote_dev_cycle_iso）上 3 项持久化测试通过（重启再读、跨工作空间拒绝、幂等与防伪）；示例导入仅写入 EXAMPLE 数据，随后关闭临时数据库
+- `npm run test:auth`：42 通过 / 0 失败（使用本机 x64 Node 22，因仓库现有 esbuild 为 darwin-x64）
+- `npm run test:unit`：25 通过 / 0 失败（含新增 6 项契约测试；隔离库测试不在此命令内）
+- `npm run test:wechat`：4 通过 / 0 失败
+- `npm run test:agent`：11 通过 / 0 失败
+- `npx tsc --noEmit --incremental false`：通过
+- `CLAWNOTE_DIST_DIR=.next-unified-devcycle npx next build`：通过（Next 14.2.35，静态页 79）
+- 未对真实业务库执行迁移或写入，未启动或切换 32182 / 4188，未推送

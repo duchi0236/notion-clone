@@ -61,3 +61,6 @@ fix-evidence/
 # Keep published DSH tarballs even though dist/ is ignored
 !plugins/dsh-clawnote/releases/
 !plugins/dsh-clawnote/releases/*.tgz
+
+# Isolated local databases and caches
+.tmp/
