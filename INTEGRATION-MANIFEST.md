@@ -35,6 +35,8 @@
 
 在本统一分支上追加了开发轮次数据契约、Prisma 表、经鉴权的读写接口，以及隔离库测试。详见 `docs/DEV-CYCLE-STORAGE.md`。这是新代码与隔离验证，不是实时采集，也尚未对真实业务库迁移或切换运行中的服务。
 
+另有 `scripts/run-dev-cycle-import-local-history.sh`，用于把已落盘的真实提交与验证文档以 IMPORTED 来源写入隔离库并读回导出。这是显式人工导入，不是自动采集，也不会写入真实业务库。
+
 
 
 - Astryx 继续单独 `npm install` / `npm run dev` / `npm run build`，默认仍代理到原 API，不并进 Next 应用。
@@ -60,6 +62,7 @@
 - 对真实业务库的集成测试（未跑 `test:auth:integration` / `test:agent:smoke`）。
 - 推送、部署、HTTPS、对象存储、正式 `prisma migrate deploy`。`prisma/sql/dev-cycle-storage.sql` 只作为可审查的增量脚本，本轮未对真实库执行。
 - 开发轮次的全套 UI、后台常驻自动采集、自动 Git 写入/恢复、业务数据回滚，以及把 Codex 私人会话导入为业务记录。
+
 - 字段筛选排序等功能缺口，没有为了「全部完成」去补实现。
 - 是否把本分支同步到 candidate 或替换 32182 / 4188：仍需你决定。
 
