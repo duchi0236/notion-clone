@@ -1,20 +1,18 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
+import { isPrivateRoute } from "@/lib/auth-navigation";
 
 // Keep in sync with src/lib/runtime-mode.ts (middleware runs on the edge and
 // must not import server-only modules).
-const LOCAL_MODE =
-  process.env.CLAWNOTE_LOCAL_MODE === "1" || process.env.NODE_ENV !== "production";
+const LOCAL_MODE = process.env.CLAWNOTE_LOCAL_MODE === "1";
 
 // APIs that must stay reachable without a session:
 // - /api/auth/*: login, register, OTP, OIDC, WeChat callbacks (NextAuth itself)
+// - /api/register: email registration on the auth-tightened line
 // - /api/health: container / uptime probes
 // - /api/agent/*: authenticated separately via Bearer token (verifyAgentRequest)
-const PUBLIC_API = [/^\/api\/auth(\/|$)/, /^\/api\/health$/, /^\/api\/agent(\/|$)/];
-
-// Pages that require a session (redirect to /login) when not in local mode.
-const PROTECTED_PAGES = ["/workspace", "/clawnote", "/trash"];
+const PUBLIC_API = [/^\/api\/auth(\/|$)/, /^\/api\/register$/, /^\/api\/health$/, /^\/api\/agent(\/|$)/];
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -28,11 +26,11 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL("/clawnote", request.url));
   }
 
-  if (!LOCAL_MODE && PROTECTED_PAGES.some((route) => pathname.startsWith(route))) {
+  if (!LOCAL_MODE && isPrivateRoute(pathname)) {
     const token = await getToken({ req: request });
-    if (!token) {
+    if (!token?.id) {
       const loginUrl = new URL("/login", request.url);
-      loginUrl.searchParams.set("from", pathname);
+      loginUrl.searchParams.set("callbackUrl", pathname + request.nextUrl.search);
       return NextResponse.redirect(loginUrl);
     }
   }
@@ -66,15 +64,19 @@ export async function middleware(request: NextRequest) {
 
     if (!LOCAL_MODE && !PUBLIC_API.some((pattern) => pattern.test(pathname))) {
       const token = await getToken({ req: request });
-      if (!token) {
+      if (!token?.id) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
       }
     }
   }
 
-  return NextResponse.next();
+  const response = NextResponse.next();
+  if (isPrivateRoute(pathname) || pathname.startsWith("/api/") || pathname === "/login") {
+    response.headers.set("Cache-Control", "private, no-store, max-age=0");
+  }
+  return response;
 }
 
 export const config = {
-  matcher: ["/document-audit/:path*", "/loading-audit/:path*", "/", "/api/:path*", "/workspace/:path*", "/clawnote/:path*", "/trash/:path*"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };

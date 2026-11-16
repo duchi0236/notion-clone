@@ -1,0 +1,201 @@
+/* ClawNote UI v1.0 — normative reference, not imported by the application.
+ * Source: UI-SYSTEM.md. Integrate through the Astryx theme/adapter layer.
+ * The scoped selector avoids accidental global effects if copied/imported.
+ */
+[data-clawnote-ui="glass-v1"] {
+  --cn-font-ui: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+  --cn-font-code: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --cn-title-size: 28px;
+  --cn-title-line: 40px;
+  --cn-title-weight: 600;
+  --cn-title-tracking: -0.6px;
+  --cn-heading-size: 18px;
+  --cn-heading-line: 28px;
+  --cn-subheading-size: 16px;
+  --cn-subheading-line: 28px;
+  --cn-body-size: 15px;
+  --cn-body-line: 28px;
+  --cn-control-size: 13px;
+  --cn-control-line: 20px;
+  --cn-caption-size: 12px;
+  --cn-caption-line: 20px;
+  --cn-weight-regular: 400;
+  --cn-weight-selected: 500;
+  --cn-weight-heading: 600;
+  --cn-space-1: 4px;
+  --cn-space-2: 8px;
+  --cn-space-3: 12px;
+  --cn-space-4: 16px;
+  --cn-space-5: 20px;
+  --cn-space-6: 24px;
+  --cn-space-7: 28px;
+  --cn-space-8: 32px;
+  --cn-space-10: 40px;
+  --cn-space-12: 48px;
+  --cn-space-16: 64px;
+  --cn-window-inset: 24px;
+  --cn-toolbar-height: 56px;
+  --cn-sidebar-width: 208px;
+  --cn-agent-width: 320px;
+  --cn-reading-width: 640px;
+  --cn-home-width: 960px;
+  --cn-settings-width: 800px;
+  --cn-table-gutter: 40px;
+  --cn-calendar-gutter: 46px;
+  --cn-control-height: 32px;
+  --cn-nav-height: 36px;
+  --cn-nav-icon-gap: 10px;
+  --cn-icon-size: 16px;
+  --cn-icon-stroke: 1.5;
+  --cn-table-header-height: 40px;
+  --cn-table-row-height: 48px;
+  --cn-calendar-weekday-height: 32px;
+  --cn-calendar-row-height: 88px;
+  --cn-hit-compact: 24px;
+  --cn-hit-standard: 32px;
+  --cn-hit-touch: 44px;
+  --cn-radius-tag: 4px;
+  --cn-radius-control: 8px;
+  --cn-radius-card: 12px;
+  --cn-radius-composer: 14px;
+  --cn-radius-dialog: 16px;
+  --cn-radius-window: 20px;
+  --cn-ink: #272b30;
+  --cn-ink-secondary: #626c78;
+  --cn-ink-disabled: #8a929c;
+  --cn-paper: #fff;
+  --cn-content: rgba(255, 255, 255, .96);
+  --cn-input: #f3f5f7;
+  --cn-accent: #2269b9;
+  --cn-accent-hover: #1b5a9f;
+  --cn-accent-pressed: #174b86;
+  --cn-selection-ink: #225b9c;
+  --cn-selection: #eaf1fa;
+  --cn-hover: #eef2f6;
+  --cn-pressed: #e3eaf2;
+  --cn-disabled: #edf0f3;
+  --cn-focus: #1768cb;
+  --cn-focus-width: 2px;
+  --cn-focus-offset: 2px;
+  --cn-divider: #e7ecf0;
+  --cn-control-border: #7e8b99;
+  --cn-success-ink: #346b55;
+  --cn-success-surface: #eaf3ef;
+  --cn-warning-ink: #88531b;
+  --cn-warning-surface: #fbf0df;
+  --cn-error-ink: #b42318;
+  --cn-error-surface: #fef3f2;
+  --cn-desktop-background: radial-gradient(ellipse 65% 100% at -12% 80%, #83b9d3 0%, #aecfdf 37%, transparent 70%), radial-gradient(ellipse 75% 70% at 88% -22%, #b8c4e2 0%, #dce0ed 44%, transparent 76%), linear-gradient(135deg, #ecf1f3 18%, #c8dce6 49%, #e9e3dd 100%);
+  --cn-glass-window: rgba(255, 255, 255, .16);
+  --cn-glass-panel: rgba(245, 250, 255, .22);
+  --cn-glass-topbar: linear-gradient(180deg, rgba(255,255,255,.40), rgba(255,255,255,.20));
+  --cn-glass-filter: blur(28px) saturate(125%);
+  --cn-glass-selected: rgba(255,255,255,.44);
+  --cn-glass-fallback: #edf2f6;
+  --cn-shadow-window: 0 0 0 1px #ffffffc2, inset 0 1px 0 #fffffff0, inset 1px 0 0 #ffffff88, 0 16px 48px #344f671a;
+  --cn-shadow-topbar: inset 0 1px 0 #ffffffb3, inset 0 -1px 0 #ffffff80;
+  --cn-shadow-panel: inset 1px 0 0 #ffffff6b, inset -1px 0 0 #ffffff85;
+  --cn-shadow-popover: 0 0 0 1px #dce3eb, 0 4px 16px #344f671a;
+  --cn-shadow-dialog: 0 0 0 1px #dce3eb, 0 16px 48px #344f6726;
+  --cn-overlay: rgba(39,43,48,.18);
+  --cn-ease-standard: cubic-bezier(.2,0,0,1);
+  --cn-ease-exit: cubic-bezier(.4,0,1,1);
+  --cn-motion-feedback: 120ms;
+  --cn-motion-press-in: 80ms;
+  --cn-motion-press-out: 120ms;
+  --cn-motion-tooltip-delay: 500ms;
+  --cn-motion-tooltip-in: 120ms;
+  --cn-motion-tooltip-out: 80ms;
+  --cn-motion-menu-in: 160ms;
+  --cn-motion-menu-out: 100ms;
+  --cn-motion-dialog-in: 200ms;
+  --cn-motion-dialog-out: 140ms;
+  --cn-motion-panel-in: 220ms;
+  --cn-motion-panel-out: 160ms;
+  --cn-motion-disclosure-in: 160ms;
+  --cn-motion-disclosure-out: 120ms;
+  --cn-motion-toast-in: 180ms;
+  --cn-motion-toast-out: 120ms;
+  --cn-motion-progress: 160ms;
+  --cn-motion-press-distance: 1px;
+  --cn-motion-tooltip-distance: 2px;
+  --cn-motion-menu-distance: 4px;
+  --cn-motion-panel-distance: 16px;
+  --cn-motion-disclosure-distance: 4px;
+  --cn-motion-toast-distance: 8px;
+  --cn-motion-dialog-start-scale: .98;
+  --cn-z-content: 0;
+  --cn-z-sticky: 10;
+  --cn-z-panel: 20;
+  --cn-z-popover: 30;
+  --cn-z-modal-overlay: 40;
+  --cn-z-modal: 50;
+  --cn-z-toast: 60;
+}
+/* Portal layers must inherit theme tokens. Popovers opened inside a modal
+ * belong to that modal's stacking context, above its content. */
+@media (min-width: 760px) and (max-width: 999px) {
+  [data-clawnote-ui="glass-v1"] { --cn-window-inset: 16px; }
+}
+@media (max-width: 759px) {
+  [data-clawnote-ui="glass-v1"] {
+    --cn-window-inset: 0px;
+    --cn-radius-window: 0px;
+    --cn-title-size: 24px;
+    --cn-title-line: 36px;
+  }
+}
+@media (pointer: coarse) {
+  [data-clawnote-ui="glass-v1"] {
+    --cn-control-height: 44px;
+    --cn-nav-height: 44px;
+    --cn-hit-compact: 44px;
+    --cn-hit-standard: 44px;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  [data-clawnote-ui="glass-v1"] {
+    --cn-glass-window: var(--cn-glass-fallback);
+    --cn-glass-panel: var(--cn-glass-fallback);
+    --cn-glass-topbar: var(--cn-glass-fallback);
+    --cn-glass-filter: none;
+    --cn-content: #fff;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  [data-clawnote-ui="glass-v1"] {
+    --cn-glass-window: var(--cn-glass-fallback);
+    --cn-glass-panel: var(--cn-glass-fallback);
+    --cn-glass-topbar: var(--cn-glass-fallback);
+    --cn-glass-filter: none;
+    --cn-content: #fff;
+  }
+}
+[data-clawnote-ui="glass-v1"][data-transparency="off"] {
+  --cn-glass-window: var(--cn-glass-fallback);
+  --cn-glass-panel: var(--cn-glass-fallback);
+  --cn-glass-topbar: var(--cn-glass-fallback);
+  --cn-glass-filter: none;
+  --cn-content: #fff;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-clawnote-ui="glass-v1"],
+  [data-clawnote-ui="glass-v1"] *,
+  [data-clawnote-ui="glass-v1"] *::before,
+  [data-clawnote-ui="glass-v1"] *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+  /* Integration must also skip JS animation and pressed transforms.
+   * Keep tooltip's intentional delay; do not depend on animationend. */
+  [data-clawnote-ui="glass-v1"] {
+    --cn-motion-press-distance: 0px;
+    --cn-motion-tooltip-distance: 0px;
+    --cn-motion-menu-distance: 0px;
+    --cn-motion-panel-distance: 0px;
+    --cn-motion-disclosure-distance: 0px;
+    --cn-motion-toast-distance: 0px;
+    --cn-motion-dialog-start-scale: 1;
+  }
+}

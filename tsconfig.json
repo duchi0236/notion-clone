@@ -15,6 +15,7 @@
     "moduleResolution": "bundler",
     "resolveJsonModule": true,
     "isolatedModules": true,
+    "allowImportingTsExtensions": true,
     "jsx": "preserve",
     "incremental": true,
     "plugins": [
@@ -33,7 +34,8 @@
     "**/*.ts",
     "**/*.tsx",
     ".next/types/**/*.ts",
-    ".next-user-live/types/**/*.ts"
+    ".next-user-live/types/**/*.ts",
+    ".next-isolated-fix/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",

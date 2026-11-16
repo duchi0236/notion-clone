@@ -30,7 +30,7 @@ export async function GET() {
     prisma.agentRun.findMany({ where: { workspaceId: workspace.id }, orderBy: { createdAt: "desc" }, take: 50 }),
   ]);
 
-  return NextResponse.json({ user, workspace: fullWorkspace ?? workspace, documents, taskCollection, inboxItems, memories, templates, agentRuns });
+  return NextResponse.json({ user: { id: user.id, email: user.email, name: user.name, avatarUrl: user.avatarUrl }, workspace: fullWorkspace ?? workspace, documents, taskCollection, inboxItems, memories, templates, agentRuns });
 }
 
 export async function PUT(req: NextRequest) {

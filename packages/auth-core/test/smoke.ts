@@ -46,6 +46,14 @@ async function main() {
   await expectThrow("不存在用户同样文案", () => core.password.login({ email: "nobody@x.com", password: "whatever123" }), "INVALID_CREDENTIALS");
   await expectThrow("弱密码拒绝", () => core.password.register({ email: "b@x.com", password: "short" }), "WEAK_PASSWORD");
   await expectThrow("重复注册拒绝", () => core.password.register({ email: "alice@x.com", password: "anotherpass123" }), "IDENTITY_TAKEN");
+  await expectThrow("无效邮箱拒绝", () => core.password.register({ email: "invalid", password: "anotherpass123" }), "INVALID_CREDENTIALS");
+  await expectThrow("超过 bcrypt 字节上限拒绝", () => core.password.register({ email: "b@x.com", password: "界".repeat(25) }), "WEAK_PASSWORD");
+  await expectThrow("超长密码不能通过相同前缀登录", () => core.password.login({ email: "alice@x.com", password: "x".repeat(73) }), "INVALID_CREDENTIALS");
+
+  for (let attempt = 0; attempt < 10; attempt++) {
+    await expectThrow("错误密码尝试被拒", () => core.password.login({ email: "rate@x.com", password: "wrong-password" }), "INVALID_CREDENTIALS");
+  }
+  await expectThrow("重复尝试登录被限流", () => core.password.login({ email: "rate@x.com", password: "wrong-password" }), "RATE_LIMITED");
 
   console.log("【JWT / JWKS】");
   const claims = await core.verify(reg.accessToken);
@@ -80,6 +88,18 @@ async function main() {
   ok("票据兑换得到 token", !!wx.accessToken && !!wx.user.id);
   await expectThrow("票据一次性（不可重放）", () => core.wechat.exchange(cb.ticket), "TICKET_INVALID");
   await expectThrow("错误 state 回调被拒", () => core.wechat.callback({ code: "x", state: "bogus" }), "STATE_INVALID");
+
+  console.log("【微信未配置】");
+  const coreNoWx = await createAuthCore({
+    store: createMemoryStore(),
+    hasher: bcryptHasher,
+    rateLimiter: createMemoryRateLimiter(),
+    captcha: allowCaptcha,
+    otpSecret: OTP_SECRET,
+    jwt: { issuer: "clawnote-auth", audience: "clawnote", ttlSec: 3600 },
+  });
+  await expectThrow("未配置微信客户端时 start 拒绝", () => coreNoWx.wechat.start(), "TICKET_INVALID");
+  await expectThrow("未配置时 callback 拒绝", () => coreNoWx.wechat.callback({ code: "x", state: "s" }), "TICKET_INVALID");
 
   console.log("【防接管：未验证凭证不得归并】");
   const { linkOrCreateUser } = await import("../src/identity");

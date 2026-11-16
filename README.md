@@ -47,10 +47,16 @@ http://localhost:3000/clawnote
 
 ### 登录注册
 
-- 已接入 NextAuth Credentials
+- 邮箱 + 密码注册、登录和退出（NextAuth Credentials，登录会话有效期 7 天）
 - 登录页：`/login`
 - 注册接口：`/api/auth/register`
-- API 会优先使用当前登录用户的 Workspace；未登录时回落到本地默认 Workspace
+- 账户页：`/account`，可查看当前身份并退出登录
+- 默认要求登录，按用户 ID 访问独立 Workspace；未登录访问工作台会跳转到登录页
+- 仅显式设置 `CLAWNOTE_LOCAL_MODE=1` 时允许匿名共享本地演示空间
+- 手机、微信、Google 登录暂未接入真实服务，登录页只提供邮箱方式
+- 邮箱验证、邮件找回密码暂未实现
+
+验证：`npm run test:auth`；本地服务启动后运行 `npm run test:auth:integration`（默认访问 `http://localhost:3001`，可用 `AUTH_TEST_BASE_URL` 指定端口）。集成检查会创建临时账号并在结束后清理。
 
 ### OpenClaw / Agent API
 
@@ -245,7 +251,7 @@ curl -X POST http://localhost:3000/api/agent/run \
 
 - 接真实 embedding 服务并将 `/api/search/semantic` 替换为 pgvector 检索
 - 补拖拽上传并从编辑器直接插入附件
-- 补真实 LLM 自动摘要 / 自动标签
+- 在已接入的摘要 / 标签 / 任务提取路由上，用真实模型密钥做端到端验收（本仓库已有 API，缺的是授权与验证，不是从零实现）
 - 补权限细化与团队协作
 - 补 E2E 测试
 

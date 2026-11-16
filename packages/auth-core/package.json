@@ -11,7 +11,7 @@
     "./memory-store": "./src/memory-store.ts"
   },
   "scripts": {
-    "test": "tsx test/smoke.ts",
+    "test": "node --import tsx test/smoke.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "peerDependencies": {

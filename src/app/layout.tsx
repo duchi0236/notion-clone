@@ -7,6 +7,7 @@ import "@/styles/notion-document.css";
 import { cn } from "@/lib/utils";
 import { PWARegister } from "@/components/PWARegister";
 import { SessionProvider } from "@/components/auth/SessionProvider";
+import { LOCAL_MODE } from "@/lib/runtime-mode";
 
 const manrope = Manrope({
   subsets: ["latin"],
@@ -48,7 +49,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         />
       </head>
       <body className={cn(manrope.variable, manrope.className, "min-h-screen antialiased")}>
-        <SessionProvider>{children}</SessionProvider>
+        <SessionProvider localMode={LOCAL_MODE}>{children}</SessionProvider>
         <PWARegister />
       </body>
     </html>

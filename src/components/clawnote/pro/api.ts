@@ -9,6 +9,10 @@ export async function apiResult<T>(url: string, init?: RequestInit): Promise<Api
         ...(init?.headers || {}),
       },
     });
+    if (res.status === 401 && typeof window !== "undefined") {
+      window.location.replace(`/login?callbackUrl=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+      return { ok: false, status: 401, error: "未登录" };
+    }
     const data = await res.json().catch(() => null);
     if (!res.ok) return { ok: false, status: res.status, error: typeof data?.error === "string" ? data.error : `请求失败（${res.status}）` };
     return { ok: true, data: data as T };

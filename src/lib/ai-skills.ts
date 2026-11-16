@@ -83,6 +83,7 @@ export const DEFAULT_ENABLED_SKILLS = AI_SKILLS.filter((s) => s.implemented).map
 
 export const AI_PROVIDERS: { id: string; name: string; models: string[] }[] = [
   { id: "none", name: "内置规则助手（无需模型）", models: [] },
+  { id: "deepseek", name: "DeepSeek（ClawNote 内建运行）", models: ["deepseek-chat", "deepseek-reasoner"] },
   { id: "claude", name: "Anthropic Claude", models: ["claude-opus-4-8", "claude-sonnet-4-6", "claude-haiku-4-5-20251001"] },
   { id: "openai", name: "OpenAI", models: ["gpt-4o", "gpt-4o-mini", "o3-mini"] },
   { id: "custom", name: "自定义 / 兼容 OpenAI 接口", models: [] },

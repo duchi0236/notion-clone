@@ -1,0 +1,62 @@
+[
+  {
+    "card_id": "N-01",
+    "product": "Notion",
+    "source_page": "https://www.notion.com/releases/2026-05-04",
+    "source_image": "https://img.youtube.com/vi/5bePRPKn9e8/maxresdefault.jpg",
+    "file": "notion-home.png",
+    "kind": "official release video poster screenshot",
+    "viewed_on": "2026-10-31",
+    "timezone": "Asia/Shanghai",
+    "pixel_reviewed": true,
+    "live_app_tested": false
+  },
+  {
+    "card_id": "C-01",
+    "product": "Craft",
+    "source_page": "https://www.craft.do/blog/craft-update-3-6-5",
+    "source_image": "https://www-staff.craft.do/images/content/blog/craft-update-3-6-5/image-63.jpg",
+    "file": "craft-navigation.png",
+    "kind": "official release illustration screenshot",
+    "viewed_on": "2026-10-31",
+    "timezone": "Asia/Shanghai",
+    "pixel_reviewed": true,
+    "live_app_tested": false
+  },
+  {
+    "card_id": "O-01",
+    "product": "Obsidian",
+    "source_page": "https://obsidian.md/help/ios",
+    "source_image": "https://publish-01.obsidian.md/access/f786db9fac45774fa4f0d8112e232d67/Attachments/ios-quick-capture-view.png",
+    "file": "obsidian-quick-capture.png",
+    "kind": "official help image screenshot",
+    "viewed_on": "2026-10-31",
+    "timezone": "Asia/Shanghai",
+    "pixel_reviewed": true,
+    "live_app_tested": false
+  },
+  {
+    "card_id": "Y-01",
+    "product": "语雀",
+    "source_page": "https://apps.apple.com/cn/app/id1601937668",
+    "source_image": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/2e/11/ce/2e11ce20-75de-0cfb-fa88-d9875a60d0f5/_U4e0a_U6ed1_U80f6_U56ca_U8bb0_U5c0f_U8bb0.png/314x680bb.webp",
+    "file": "yuque-quick-note.png",
+    "kind": "developer App Store marketing screenshot",
+    "viewed_on": "2026-10-31",
+    "timezone": "Asia/Shanghai",
+    "pixel_reviewed": true,
+    "live_app_tested": false
+  },
+  {
+    "card_id": "F-01",
+    "product": "flomo",
+    "source_page": "https://help.flomoapp.com/basic/quick-input.html",
+    "source_image": "https://flomo-resource.oss-cn-shanghai.aliyuncs.com/101/quick.jpeg!webp",
+    "file": "flomo-quick-input.png",
+    "kind": "official help historical marketing illustration screenshot",
+    "viewed_on": "2026-10-31",
+    "timezone": "Asia/Shanghai",
+    "pixel_reviewed": true,
+    "live_app_tested": false
+  }
+]

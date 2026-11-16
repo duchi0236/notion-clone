@@ -159,22 +159,26 @@ export function ClawTipTapEditor({
 }) {
   const galleryOpenHandler = useRef(onOpenGalleryPage);
   galleryOpenHandler.current = onOpenGalleryPage;
-  const collab = COLLAB_ENABLED && !!docId;
+  const wantCollab = COLLAB_ENABLED && !!docId;
+  const [collabLive, setCollabLive] = useState(false);
   const [collabError, setCollabError] = useState("");
+  // Collaboration is only considered active after a ticket is issued.
+  const collab = wantCollab && collabLive;
   // One Y.Doc + websocket provider per document (the editor remounts per doc).
   // Created disconnected; the auth effect below fetches a ticket and connects.
   const yState = useMemo(() => {
-    if (!collab) return null;
+    if (!wantCollab) return null;
     const ydoc = new Y.Doc();
     const provider = new WebsocketProvider(COLLAB_WS_URL, `clawnote-${docId}`, ydoc, {
       connect: false,
     });
     return { ydoc, provider, user: { name: "…", color: CURSOR_COLORS[0] } };
-  }, [collab, docId]);
+  }, [wantCollab, docId]);
 
   // Fetch a collab ticket, apply the real user identity to awareness, connect.
+  // If the ticket or collab service is missing, stay in local editing mode.
   useEffect(() => {
-    if (!collab || !yState || !docId) return;
+    if (!wantCollab || !yState || !docId) return;
     let cancelled = false;
     (async () => {
       try {
@@ -190,16 +194,21 @@ export function ClawTipTapEditor({
           color: String(data.user?.color ?? colorFor(name)),
         });
         yState.provider.connect();
+        setCollabLive(true);
+        setCollabError("");
       } catch {
-        // A rejected/missing ticket must never fall back to an unauthenticated
-        // room. Keep the saved document visible, with editing explicitly paused.
-        if (!cancelled) setCollabError("多人协作未连接，当前为已保存内容的只读副本；请核对协作服务后重新打开。");
+        if (!cancelled) {
+          setCollabLive(false);
+          // Product baseline (55950e2): pause editing on a saved read-only copy.
+          // The first-batch auth line used local editing instead; see INTEGRATION-CHECKPOINT.md.
+          setCollabError("多人协作未连接，当前为已保存内容的只读副本；请核对协作服务后重新打开。");
+        }
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [collab, yState, docId]);
+  }, [wantCollab, yState, docId]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const editorRef = useRef<Editor | null>(null);
@@ -446,7 +455,7 @@ export function ClawTipTapEditor({
         return true;
       },
     },
-  });
+  }, [collab, docId]);
 
   useEffect(() => {
     editorRef.current = editor;

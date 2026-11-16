@@ -2,9 +2,8 @@ name: CI
 
 on:
   push:
-    branches: [master, main]
+    branches: [master, main, "feat/**", "fix/**", "codex/**", "refactor/**"]
   pull_request:
-    branches: [master, main]
 
 jobs:
   build:
@@ -37,6 +36,8 @@ jobs:
           node-version: 24.15.0
       - run: npm install
       - run: npm run db:generate
+      - run: npm run test:auth
+      - run: npm run test:agent
       - run: npm run db:push
       - run: npm run build
       - run: npm install

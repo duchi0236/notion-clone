@@ -210,6 +210,13 @@ html.dark .claw-product, html.dark .cn-asset-theme {
 .cn-inline-error { color: #b34e4e; font-size: 12px; margin: -14px 0 20px; }
 
 /* Writing surface: the title, metadata, blocks and content share one grid. */
+.claw-product .cn-document-panel { position: relative; }
+.claw-product .cn-document-inspector { background: var(--cn-surface) !important; border-color: var(--cn-line-soft); backdrop-filter: none; }
+.claw-product .cn-document-inspector > div:first-child { background: var(--cn-surface) !important; border-color: var(--cn-line-soft); color: var(--cn-ink); }
+.cn-document-details { display: grid; gap: 24px; margin: 0; padding: 24px 20px; }
+.cn-document-details > div { display: grid; gap: 6px; }
+.cn-document-details dt { color: var(--cn-muted); font-size: 12px; line-height: 18px; }
+.cn-document-details dd { margin: 0; color: var(--cn-secondary); font-size: 13px; line-height: 20px; font-variant-numeric: tabular-nums; }
 .claw-product .cn-document-toolbar { height: 52px; padding: 0 22px; border-color: var(--cn-line-soft); background: var(--cn-surface) !important; backdrop-filter: none; }
 .claw-product .cn-document-toolbar > div:first-child { font-size: 12px; }
 .claw-product .cn-document-toolbar > div:last-child { gap: 2px; }
@@ -342,6 +349,7 @@ html.glass .cn-sidebar { background: transparent; }
   .claw-product .cn-document-toolbar { padding: 0 14px; }
 }
 @media (max-width: 640px) {
+  .claw-product .cn-document-inspector { position: absolute; inset: 0 0 0 auto; z-index: 40; width: min(320px, 100%); }
   .cn-topbar { height: 50px; min-height: 50px; padding: 0 18px; }
   .cn-breadcrumb { gap: 5px; font-size: 11px; }
   .cn-topbar-actions { gap: 6px; }

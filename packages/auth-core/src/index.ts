@@ -1,7 +1,7 @@
 // @clawnote/auth-core 入口：createAuthCore(deps) 返回统一的认证 API。
 // 三种 Provider（password / phone / wechat）全部收敛到 linkOrCreateUser → 签发 JWT。
 import { createJwtService, type JwtService } from "./jwt";
-import { linkOrCreateUser, validatePassword } from "./identity";
+import { linkOrCreateUser, normalizeEmail, validatePassword } from "./identity";
 import { genCode, hmac, hmacEqual, normalizePhone, randomToken } from "./util";
 import {
   AuthError,
@@ -18,7 +18,7 @@ import {
 
 export * from "./types";
 export { createJwtService } from "./jwt";
-export { linkOrCreateUser, validatePassword } from "./identity";
+export { linkOrCreateUser, normalizeEmail, validatePassword } from "./identity";
 export { normalizePhone } from "./util";
 
 export interface AuthCoreDeps {
@@ -61,7 +61,7 @@ export async function createAuthCore(deps: AuthCoreDeps): Promise<AuthCore> {
   const country = deps.defaultCountry ?? "86";
   const otpTtl = (deps.otpTtlSec ?? 300) * 1000;
   const ticketTtl = (deps.ticketTtlSec ?? 60) * 1000;
-  const DUMMY_HASH = "$2a$10$N9qo8uLOickgx2ZMRZoMy.MQ.fakefakefakefakefakefa"; // 防枚举的恒定耗时占位
+  const DUMMY_HASH = "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
 
   const signFor = (u: AuthUser) =>
     jwt.sign({ sub: u.id, tv: u.tokenVersion, email: u.email, phone: u.phone, name: u.name });
@@ -83,22 +83,29 @@ export async function createAuthCore(deps: AuthCoreDeps): Promise<AuthCore> {
 
     password: {
       async register({ email, password, name }) {
-        const e = email.trim().toLowerCase();
+        const e = normalizeEmail(email);
         validatePassword(password, { email: e });
+        const displayName = name?.trim();
+        if (displayName && displayName.length > 80) throw new AuthError("INVALID_CREDENTIALS", "名称最多 80 个字符");
+        await limit([
+          { key: `register:email:${e}`, limit: 5, windowSec: 900 },
+          { key: "register:global", limit: 50, windowSec: 60 },
+        ]);
         if (await deps.store.findIdentity("PASSWORD", e)) throw new AuthError("IDENTITY_TAKEN", "该邮箱已注册", 409);
         const secretHash = await deps.hasher.hash(password);
-        const user = await linkOrCreateUser(deps.store, {
-          provider: "PASSWORD",
-          providerAccountId: e,
-          verified: true,
-          secretHash,
-          profile: { name: name ?? null },
+        // Never reuse an identity created by a concurrent registration: this
+        // request has not verified that identity's password.
+        const { user } = await deps.store.createUserWithIdentity({
+          user: { email: e, name: displayName || e.split("@")[0] },
+          identity: { provider: "PASSWORD", providerAccountId: e, secretHash, isPrimary: true },
         });
         await deps.store.touchLogin(user.id);
         return { user, accessToken: await signFor(user) };
       },
       async login({ email, password }) {
-        const e = email.trim().toLowerCase();
+        const e = normalizeEmail(email);
+        if (!password || new TextEncoder().encode(password).length > 72) throw new AuthError("INVALID_CREDENTIALS", "邮箱或密码不正确", 401);
+        await limit([{ key: `login:email:${e}`, limit: 10, windowSec: 900 }]);
         const found = await deps.store.findIdentity("PASSWORD", e);
         // 用户不存在与密码错误返回同一文案 + 恒定耗时，防枚举/时序
         const ok = found
@@ -112,6 +119,7 @@ export async function createAuthCore(deps: AuthCoreDeps): Promise<AuthCore> {
 
     phone: {
       async sendOtp({ phone, ip, captchaToken, purpose = "LOGIN" }) {
+        if (!deps.sms) throw new AuthError("OTP_INVALID", "手机验证码登录暂未开放，请使用邮箱登录", 503);
         const p = normalizePhone(phone, country);
         if (deps.captcha) {
           const pass = await deps.captcha.verify(captchaToken ?? "", ip);
@@ -126,11 +134,11 @@ export async function createAuthCore(deps: AuthCoreDeps): Promise<AuthCore> {
         ]);
         const code = genCode(6);
         await deps.store.saveOtp({ phone: p, purpose, codeHash: hmac(code, deps.otpSecret), expiresAt: Date.now() + otpTtl, attempts: 0, consumedAt: null });
-        if (!deps.sms) throw new AuthError("RATE_LIMITED", "短信服务未配置", 500);
         await deps.sms.send(p, code);
         return { sent: true };
       },
       async login({ phone, code, purpose = "LOGIN", currentUserId }) {
+        if (!deps.sms) throw new AuthError("OTP_INVALID", "手机验证码登录暂未开放，请使用邮箱登录", 503);
         const p = normalizePhone(phone, country);
         const rec = await deps.store.latestOtp(p, purpose);
         if (!rec || rec.consumedAt) throw new AuthError("OTP_INVALID", "验证码无效");
@@ -152,14 +160,14 @@ export async function createAuthCore(deps: AuthCoreDeps): Promise<AuthCore> {
 
     wechat: {
       async start() {
-        if (!deps.wechat) throw new AuthError("TICKET_INVALID", "微信登录未配置", 500);
+        if (!deps.wechat) throw new AuthError("TICKET_INVALID", "微信登录暂未开放，请使用邮箱登录", 503);
         const state = randomToken(18);
         const ticket = randomToken(24);
         await deps.store.saveTicket({ ticket, state, status: "PENDING", expiresAt: Date.now() + 5 * 60 * 1000, consumedAt: null });
         return { state, authUrl: deps.wechat.authUrl(state) };
       },
       async callback({ code, state, currentUserId }) {
-        if (!deps.wechat) throw new AuthError("TICKET_INVALID", "微信登录未配置", 500);
+        if (!deps.wechat) throw new AuthError("TICKET_INVALID", "微信登录暂未开放，请使用邮箱登录", 503);
         const rec = await deps.store.getTicketByState(state);
         if (!rec || rec.status !== "PENDING" || rec.expiresAt < Date.now()) throw new AuthError("STATE_INVALID", "微信登录会话无效或已过期");
         const profile = await deps.wechat.exchangeCode(code);
@@ -184,6 +192,7 @@ export async function createAuthCore(deps: AuthCoreDeps): Promise<AuthCore> {
         return { status: rec.status, ticket: rec.status === "CONFIRMED" && !rec.consumedAt ? rec.ticket : undefined };
       },
       async exchange(ticket) {
+        if (!deps.wechat) throw new AuthError("TICKET_INVALID", "微信登录暂未开放，请使用邮箱登录", 503);
         const rec = await deps.store.getTicket(ticket);
         if (!rec || rec.status !== "CONFIRMED" || rec.consumedAt || rec.expiresAt < Date.now()) throw new AuthError("TICKET_INVALID", "登录票据无效");
         await deps.store.consumeTicket(ticket);

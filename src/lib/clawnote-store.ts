@@ -1,6 +1,5 @@
-import { getServerSession } from "next-auth";
 import { prisma } from "@/lib/prisma";
-import { authOptions } from "@/lib/auth";
+import { getSessionUser } from "@/lib/permissions";
 import { LOCAL_MODE } from "@/lib/runtime-mode";
 import { withDocumentLock } from "@/lib/document-history";
 import type { InboxSource, MemoryStatus, Prisma } from "@prisma/client";
@@ -16,18 +15,15 @@ export class UnauthorizedError extends Error {
 }
 
 export async function ensureWorkspace() {
-  const session = await getServerSession(authOptions).catch(() => null);
+  const sessionUser = await getSessionUser();
   // Defense in depth: src/middleware.ts already rejects unauthenticated API
   // requests in production, but never fall back to the shared demo workspace
   // unless local mode is explicitly enabled.
-  if (!session?.user?.email && !LOCAL_MODE) throw new UnauthorizedError();
-  const email = session?.user?.email?.trim().toLowerCase() || DEMO_EMAIL;
-  const name = session?.user?.name || "Local User";
-
-  const user = await prisma.user.upsert({
-    where: { email },
-    update: { name },
-    create: { email, name },
+  if (!sessionUser && !LOCAL_MODE) throw new UnauthorizedError();
+  const user = sessionUser ?? await prisma.user.upsert({
+    where: { email: DEMO_EMAIL },
+    update: {},
+    create: { email: DEMO_EMAIL, name: "Local User" },
   });
 
   let workspace = await prisma.workspace.findFirst({

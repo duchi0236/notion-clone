@@ -1,5 +1,8 @@
 # ClawNote × OpenClaw implementation
 
+> DeepSeek 也可以完全不走 OpenClaw：工作区选择 DeepSeek 时由内建运行时执行，
+> 工具、审批与审计沿用同一套模型。见 [DEEPSEEK_RUNTIME.md](./DEEPSEEK_RUNTIME.md)。
+
 ClawNote owns business data, permissions, approvals, audit history and undo.
 OpenClaw owns model selection, sessions, planning and tool execution. OpenClaw
 must never connect to PostgreSQL or Prisma.

@@ -39,8 +39,8 @@ export function permissionResponse(error: unknown) {
 
 export async function getSessionUser() {
   const session = await getServerSession(authOptions).catch(() => null);
-  if (!session?.user?.email) return null;
-  return prisma.user.findUnique({ where: { email: session.user.email.trim().toLowerCase() } });
+  if (!session?.user?.id) return null;
+  return prisma.user.findUnique({ where: { id: session.user.id } });
 }
 
 export async function requireSessionUser() {

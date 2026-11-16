@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { useSession } from "next-auth/react";
 import {
   Bot,
   BookOpen,
@@ -113,6 +114,8 @@ export default function ClawNotePro() {
   const [navigationReadyKey, setNavigationReadyKey] = useState("");
   const { dark, toggle: toggleTheme, glass, toggleGlass } = useTheme();
   const store = useWorkspaceState();
+  const { data: session } = useSession();
+  const accountLabel = session?.user?.name || session?.user?.email || "本地工作空间";
   const galleryWorkspace = useRef(store.workspace?.id);
   galleryWorkspace.current = store.workspace?.id;
   const activeDocs = store.activeDocs ?? store.docs.filter((doc) => !doc.isArchived);
@@ -301,7 +304,7 @@ export default function ClawNotePro() {
             <button className="cn-icon-button" data-active={glass} onClick={toggleGlass} aria-label={glass ? "关闭玻璃质感" : "液体玻璃"} title="玻璃质感"><Droplets size={16} /></button>
             <button className="cn-icon-button" data-active={view === "settings"} onClick={() => setView("settings")} aria-label="设置" title="设置"><Settings size={16} /></button>
           </div>
-          <Link href="/account" className="cn-account"><span className="cn-account-avatar">C</span><span>我的工作空间<small>账户与偏好设置</small></span><ChevronRight size={14} /></Link>
+          <Link href="/account" className="cn-account" aria-label="我的账号"><span className="cn-account-avatar">{accountLabel.slice(0, 1).toUpperCase()}</span><span className="min-w-0 truncate">{accountLabel}<small>账号与退出登录</small></span><ChevronRight size={14} /></Link>
         </div>
       </aside>
 

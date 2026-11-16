@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { ensureWorkspace } from "@/lib/clawnote-store";
 import { AI_SKILLS } from "@/lib/ai-skills";
 import { getAiConfig } from "@/lib/ai-config";
+import { encryptSecret } from "@/lib/crypto/secrets";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +45,7 @@ export async function PUT(req: NextRequest) {
     data.enabledSkills = body.enabledSkills.filter((s: unknown) => typeof s === "string" && valid.has(s));
   }
   // only overwrite the key when a non-empty value is sent (so blank doesn't wipe it)
-  if (typeof body.apiKey === "string" && body.apiKey.trim()) data.apiKey = body.apiKey.trim();
+  if (typeof body.apiKey === "string" && body.apiKey.trim()) data.apiKey = encryptSecret(body.apiKey.trim());
   if (body.apiKey === null) data.apiKey = "";
 
   // 媒体能力供应商：按能力合并，留空不覆盖已存的 Key

@@ -58,9 +58,19 @@ export async function linkOrCreateUser(store: AuthStore, p: LinkParams): Promise
   return user;
 }
 
-// 密码策略：>=10 且不等于邮箱/手机
+export function normalizeEmail(email: string): string {
+  const value = email.trim().toLowerCase();
+  if (value.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+    throw new AuthError("INVALID_CREDENTIALS", "请输入有效的邮箱地址");
+  }
+  return value;
+}
+
+// bcrypt only uses the first 72 bytes; reject longer passwords rather than
+// silently accepting different passwords with the same prefix.
 export function validatePassword(pw: string, ctx: { email?: string | null; phone?: string | null }): void {
   if (!pw || pw.length < 10) throw new AuthError("WEAK_PASSWORD", "密码至少 10 位");
+  if (new TextEncoder().encode(pw).length > 72) throw new AuthError("WEAK_PASSWORD", "密码最多 72 个字节（中文字符会占用多个字节）");
   if (ctx.email && pw.toLowerCase() === ctx.email.toLowerCase()) throw new AuthError("WEAK_PASSWORD", "密码不能与邮箱相同");
   if (ctx.phone && pw === ctx.phone) throw new AuthError("WEAK_PASSWORD", "密码不能与手机号相同");
 }

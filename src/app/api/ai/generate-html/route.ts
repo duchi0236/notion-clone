@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ensureWorkspace } from "@/lib/clawnote-store";
 import { getAiConfig } from "@/lib/ai-config";
+import { decryptSecret } from "@/lib/crypto/secrets";
 
 export const runtime = "nodejs";
 
@@ -90,12 +91,14 @@ export async function POST(req: NextRequest) {
   if (!prompt) return NextResponse.json({ error: "缺少 prompt" }, { status: 400 });
 
   const cfg = await getAiConfig(workspace.id);
+  const apiKey = decryptSecret(cfg.apiKey);
   let html = "";
   let mode = "fallback";
 
-  if (cfg.provider !== "none" && cfg.apiKey) {
+  if (cfg.provider !== "none" && apiKey) {
     try {
-      const raw = cfg.provider === "claude" ? await callClaude(cfg, prompt) : await callOpenAiCompatible(cfg, prompt);
+      const effective = { ...cfg, apiKey };
+      const raw = cfg.provider === "claude" ? await callClaude(effective, prompt) : await callOpenAiCompatible(effective, prompt);
       html = extractHtml(raw);
       mode = cfg.provider;
     } catch (e) {

@@ -145,6 +145,11 @@ export function AiConfigPanel() {
           ? "当前使用内置规则助手（无需模型，可执行搜索 / 新建 / 总结）。"
           : `已配置模型：${provider.name}${config.model ? ` · ${config.model}` : ""}${config.hasApiKey ? "" : "（缺少 API Key）"}`}
       </div>
+      {config.provider === "deepseek" && (
+        <p className="mt-2 text-xs text-emerald-700/80">
+          DeepSeek 由 ClawNote 内建运行时执行，不需要 OpenClaw Gateway；只提供读取与草稿工具，正式文档仍需你确认草稿。
+        </p>
+      )}
 
       {/* Model */}
       <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5">
@@ -161,7 +166,13 @@ export function AiConfigPanel() {
                 // 新供应商若仍支持当前 model（或为自由输入型）则保留，避免误触静默丢值
                 const keepModel = config.model && (nextModels.length === 0 || nextModels.includes(config.model));
                 set("provider", nextProvider);
-                if (!keepModel) set("model", "");
+                if (!keepModel) set("model", nextProvider === "deepseek" ? "deepseek-chat" : "");
+                if (nextProvider === "deepseek") {
+                  const currentBase = config.baseUrl.trim();
+                  if (!currentBase || !currentBase.includes("deepseek")) {
+                    set("baseUrl", "https://api.deepseek.com");
+                  }
+                }
               }}
               options={AI_PROVIDERS.map((p) => ({
                 value: p.id,
@@ -186,6 +197,9 @@ export function AiConfigPanel() {
                   <input value={config.model} onChange={(e) => set("model", e.target.value)} placeholder="模型 ID，如 my-model" className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-400" />
                 )}
               </Field>
+              {config.provider === "deepseek" && config.model === "deepseek-reasoner" && (
+                <p className="text-xs text-amber-600">Reasoner 的工具调用兼容性有限；Agent 任务建议改用 deepseek-chat。</p>
+              )}
 
               <Field label="API Key" hint={config.hasApiKey ? "已配置（留空表示不修改）" : "尚未配置"}>
                 <div className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 focus-within:border-slate-400">
@@ -194,9 +208,9 @@ export function AiConfigPanel() {
                 </div>
               </Field>
 
-              {(config.provider === "custom" || config.provider === "openai") && (
-                <Field label="Base URL" hint="兼容 OpenAI 的接口地址，可选">
-                  <input value={config.baseUrl} onChange={(e) => set("baseUrl", e.target.value)} placeholder="https://api.example.com/v1" className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-400" />
+              {(config.provider === "custom" || config.provider === "openai" || config.provider === "deepseek") && (
+                <Field label="Base URL" hint={config.provider === "deepseek" ? "默认 https://api.deepseek.com，一般无需修改" : "兼容 OpenAI 的接口地址，可选"}>
+                  <input value={config.baseUrl} onChange={(e) => set("baseUrl", e.target.value)} placeholder={config.provider === "deepseek" ? "https://api.deepseek.com" : "https://api.example.com/v1"} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-400" />
                 </Field>
               )}
 

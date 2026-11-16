@@ -7,6 +7,7 @@ import { api, apiResult, htmlToText, summarize, today, uid } from "./api";
 import { seedMemories } from "./seeds";
 import { navigationKey, readNavigation } from "./document-navigation";
 import { documentEtag } from "@/lib/document-loading";
+import { AUTOSAVE_DELAY_MS, interpretPersistResult, localDraftSaveFeedback, shouldPreserveLocalDraftAfterReplay, shouldSkipPersist } from "@/lib/document-save-policy";
 
 type SaveState = "idle" | "saving" | "saved" | "error";
 type WorkspaceContext = { id: string; name: string; role: string };
@@ -260,12 +261,13 @@ export function useWorkspaceState() {
   }
 
   function persistDoc(next: Doc) {
-    if (next.contentLoaded === false) return;
+    if (shouldSkipPersist(next)) return;
     const revision = (saveRevisions.current[next.id] ?? 0) + 1;
     saveRevisions.current[next.id] = revision;
     clearTimeout(saveTimers.current[next.id]);
     if (next.isLocalDraft) {
-      markSave(next.id, pendingCreates.current[next.id] ? "saving" : "error", pendingCreates.current[next.id] ? "" : "新文档尚未创建成功，输入已保留，请重试创建。");
+      const feedback = localDraftSaveFeedback(Boolean(pendingCreates.current[next.id]));
+      markSave(next.id, feedback.state, feedback.error);
       return;
     }
     markSave(next.id, "saving");
@@ -280,18 +282,18 @@ export function useWorkspaceState() {
         };
         const result = await apiResult<{ document: ApiDoc }>(`/api/documents/${next.id}`, { method: "PUT", body: JSON.stringify(payload) });
         const document = result.ok ? result.data?.document : null;
-        const valid = document?.id === next.id && typeof document.updatedAt === "string";
-        if (valid && document?.updatedAt) {
-          serverBaselines.current[next.id] = document.updatedAt;
-          if (mounted.current) setDocs(items => items.map(item => item.id === next.id ? { ...item, serverUpdatedAt: document.updatedAt, updatedAt: saveRevisions.current[next.id] === revision ? document.updatedAt! : item.updatedAt } : item));
+        const interpreted = interpretPersistResult({ ok: result.ok, error: result.ok ? undefined : result.error, document, expectedId: next.id });
+        if (interpreted.ok) {
+          serverBaselines.current[next.id] = interpreted.updatedAt;
+          if (mounted.current) setDocs(items => items.map(item => item.id === next.id ? { ...item, serverUpdatedAt: interpreted.updatedAt, updatedAt: saveRevisions.current[next.id] === revision ? interpreted.updatedAt : item.updatedAt } : item));
         }
         if (saveRevisions.current[next.id] !== revision) return;
-        if (valid) markSave(next.id, "saved");
-        else markSave(next.id, "error", result.ok ? "保存响应不完整，未确认保存；输入已保留。" : result.error);
+        if (interpreted.ok) markSave(next.id, "saved");
+        else markSave(next.id, "error", interpreted.error);
       }).catch(() => { if (saveRevisions.current[next.id] === revision) markSave(next.id, "error", "保存失败，输入已保留，请重试。"); });
       saveChains.current[next.id] = task;
       void task.finally(() => { if (saveChains.current[next.id] === task) delete saveChains.current[next.id]; });
-    }, 650);
+    }, AUTOSAVE_DELAY_MS);
   }
 
   function updateDoc(patch: Partial<Doc>) {
@@ -325,7 +327,7 @@ export function useWorkspaceState() {
       setDocs(items => items.map(item => item.id === draft.id ? merged : item));
       setSelectedDocId(current => current === draft.id ? mapped.id : current);
       const dirty = merged.html !== result.data.document.contentHtml || merged.title !== mapped.title || merged.icon !== mapped.icon || merged.coverImage !== mapped.coverImage || JSON.stringify(merged.tags) !== JSON.stringify(mapped.tags);
-      if (result.data.replayed && result.data.modifiedSinceCreate && dirty) {
+      if (shouldPreserveLocalDraftAfterReplay(result.data.replayed, result.data.modifiedSinceCreate, dirty)) {
         // An uncertain create may have been edited in another session before retry.
         // Preserve both sides instead of silently rebasing and overwriting it.
         serverBaselines.current[mapped.id] = result.data.creationUpdatedAt ?? "1970-01-01T00:00:00.000Z";

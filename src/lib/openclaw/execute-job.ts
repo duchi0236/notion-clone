@@ -1,5 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { AgentConfigurationError, resolveAgentRuntime } from "@/lib/ai/provider-config";
+import { runBuiltinAgent } from "@/lib/agent/builtin-runtime";
 import { openClawClient } from "./client";
 
 export async function executeAgentJob(jobId: string) {
@@ -8,6 +10,11 @@ export async function executeAgentJob(jobId: string) {
     include: { conversation: true },
   });
   if (!job || job.status !== "PLANNING") return;
+
+  // DeepSeek (and a configured OpenAI-compatible provider) runs inside
+  // ClawNote; everything else keeps the OpenClaw Gateway path.
+  const runtime = await resolveAgentRuntime(job.workspaceId);
+  const runtimeLabel = runtime === "builtin" ? "DeepSeek" : "OpenClaw";
 
   const lastStep = await prisma.agentStep.findFirst({
     where: { jobId: job.id },
@@ -21,28 +28,40 @@ export async function executeAgentJob(jobId: string) {
       // 100000+ is reserved for ClawNote runtime bookkeeping. Plugin-visible
       // progress steps use 1..99999, so an Agent cannot overwrite this step.
       sequence: Math.max(100_000, (lastStep?.sequence ?? 99_999) + 1),
-      title: isResume ? "OpenClaw 恢复并继续执行" : "OpenClaw 理解目标并执行",
-      toolName: "openclaw.responses",
+      title: isResume ? `${runtimeLabel} 恢复并继续执行` : `${runtimeLabel} 理解目标并执行`,
+      toolName: runtime === "builtin" ? "deepseek.agent" : "openclaw.responses",
       status: "RUNNING",
       startedAt: new Date(),
-      input: { goal: job.goal, resumed: isResume },
+      input: { goal: job.goal, resumed: isResume, runtime },
     },
   });
   await prisma.agentJob.update({ where: { id: job.id }, data: { status: "RUNNING", startedAt: job.startedAt ?? new Date() } });
 
   try {
-    const result = await openClawClient.respond({
-      message: isResume
-        ? `继续执行 AgentJob ${job.id}。用户已处理待审批或补充信息，请检查 ClawNote 中当前 Job、Approval 和 Proposal 状态，然后从安全断点继续。原目标：${job.goal}`
-        : job.goal,
-      sessionKey: job.conversation?.openclawSessionId ?? `clawnote:${job.workspaceId}:${job.conversationId ?? job.id}`,
-      userId: job.requestedById,
-      previousResponseId: job.openclawSessionId,
-      instructions:
-        `你正在执行 ClawNote AgentJob ${job.id}。` +
-        "ClawNote 是业务数据真相源。使用 clawnote 工具读取上下文；正式文档先创建草稿；" +
-        "任务、表格和日历写入必须先 Preview，等待批准后再 Apply；不得永久删除资源。",
-    });
+    const result =
+      runtime === "builtin"
+        ? await runBuiltinAgent({
+            id: job.id,
+            workspaceId: job.workspaceId,
+            requestedById: job.requestedById,
+            goal: job.goal,
+            conversationId: job.conversationId,
+            isResume,
+          })
+        : await openClawClient.respond({
+            message: isResume
+              ? `继续执行 AgentJob ${job.id}。用户已处理待审批或补充信息，请检查 ClawNote 中当前 Job、Approval 和 Proposal 状态，然后从安全断点继续。原目标：${job.goal}`
+              : job.goal,
+            sessionKey:
+              job.conversation?.openclawSessionId ??
+              `clawnote:${job.workspaceId}:${job.conversationId ?? job.id}`,
+            userId: job.requestedById,
+            previousResponseId: job.openclawSessionId,
+            instructions:
+              `你正在执行 ClawNote AgentJob ${job.id}。` +
+              "ClawNote 是业务数据真相源。使用 clawnote 工具读取上下文；正式文档先创建草稿；" +
+              "任务、表格和日历写入必须先 Preview，等待批准后再 Apply；不得永久删除资源。",
+          });
     const current = await prisma.agentJob.findUnique({
       where: { id: job.id },
       select: {
@@ -92,7 +111,7 @@ export async function executeAgentJob(jobId: string) {
       prisma.agentJob.update({
         where: { id: job.id },
         data: {
-          openclawSessionId: result.responseId,
+          openclawSessionId: result.responseId ?? job.openclawSessionId,
           status: cancelled
             ? "CANCELLED"
             : reviewAfterWrite
@@ -135,12 +154,16 @@ export async function executeAgentJob(jobId: string) {
     if (current?.status === "CANCELLED") {
       await prisma.agentStep.update({
         where: { id: step.id },
-        data: { status: "SKIPPED", completedAt: new Date(), error: { message: "Job cancelled while OpenClaw was running" } },
+        data: { status: "SKIPPED", completedAt: new Date(), error: { message: `Job cancelled while ${runtimeLabel} was running` } },
       });
       return;
     }
     const uncertainWrite = Boolean(current?._count.changeSets || current?._count.approvals);
-    const canRetry = !uncertainWrite && Boolean(current && current.attempts < current.maxAttempts);
+    // A missing/invalid provider key will fail identically on retry; surface it
+    // once instead of burning the retry budget.
+    const configurationError = error instanceof AgentConfigurationError;
+    const canRetry =
+      !configurationError && !uncertainWrite && Boolean(current && current.attempts < current.maxAttempts);
     const retryAt = new Date(Date.now() + Math.min(60_000, 1000 * 2 ** Math.min(current?.attempts ?? 1, 6)));
     await prisma.$transaction([
       prisma.agentStep.update({
