@@ -1,0 +1,87 @@
+{
+  "rows": [
+    {
+      "id": "r1",
+      "sortIndex": 0,
+      "data": {
+        "title": "统一规范验证",
+        "number": 2,
+        "state": "todo",
+        "tags": [
+          "a"
+        ],
+        "date": "2026-11-13"
+      }
+    },
+    {
+      "id": "r2",
+      "sortIndex": 1,
+      "data": {
+        "title": "乙记录",
+        "number": 3,
+        "state": "todo",
+        "tags": [],
+        "date": "2026-11-14"
+      }
+    }
+  ],
+  "fields": [
+    {
+      "id": "title",
+      "name": "标题",
+      "type": "text",
+      "primary": true,
+      "width": 240
+    },
+    {
+      "id": "number",
+      "name": "数量",
+      "type": "number",
+      "width": 120
+    },
+    {
+      "id": "state",
+      "name": "状态",
+      "type": "select",
+      "width": 160,
+      "options": [
+        {
+          "id": "todo",
+          "name": "待办",
+          "color": "gray"
+        },
+        {
+          "id": "done",
+          "name": "完成",
+          "color": "green"
+        }
+      ]
+    },
+    {
+      "id": "tags",
+      "name": "标签",
+      "type": "multiSelect",
+      "width": 180,
+      "options": [
+        {
+          "id": "a",
+          "name": "设计",
+          "color": "blue"
+        },
+        {
+          "id": "b",
+          "name": "研发",
+          "color": "green"
+        }
+      ]
+    },
+    {
+      "id": "date",
+      "name": "日期",
+      "type": "date",
+      "width": 180
+    }
+  ],
+  "aggs": {},
+  "saved": "{\"title\":\"隔离事件\",\"location\":\"\",\"description\":\"\",\"allDay\":false,\"start\":\"2026-11-13T01:00:00.000Z\",\"end\":\"2026-11-13T02:00:00.000Z\",\"color\":\"blue\",\"calendarId\":null,\"repeat\":\"none\",\"repeatUntil\":null,\"reminderMinutes\":null,\"attendees\":\"\"}"
+}

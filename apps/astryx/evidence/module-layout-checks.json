@@ -1,0 +1,167 @@
+[
+  {
+    "view": "settings",
+    "width": 1440,
+    "overflow": false,
+    "mainWidth": 1232,
+    "sidebar": "root"
+  },
+  {
+    "view": "settings",
+    "width": 1280,
+    "overflow": false,
+    "mainWidth": 1072,
+    "sidebar": "root"
+  },
+  {
+    "view": "settings",
+    "width": 1024,
+    "overflow": false,
+    "mainWidth": 816,
+    "sidebar": "root"
+  },
+  {
+    "view": "settings",
+    "width": 768,
+    "overflow": false,
+    "mainWidth": 768,
+    "sidebar": "root"
+  },
+  {
+    "view": "settings",
+    "width": 390,
+    "overflow": false,
+    "mainWidth": 390,
+    "sidebar": "root"
+  },
+  {
+    "view": "bitable",
+    "width": 1440,
+    "overflow": false,
+    "mainWidth": 1232,
+    "sidebar": "bitable"
+  },
+  {
+    "view": "bitable",
+    "width": 1280,
+    "overflow": false,
+    "mainWidth": 1072,
+    "sidebar": "bitable"
+  },
+  {
+    "view": "bitable",
+    "width": 1024,
+    "overflow": false,
+    "mainWidth": 816,
+    "sidebar": "bitable"
+  },
+  {
+    "view": "bitable",
+    "width": 768,
+    "overflow": false,
+    "mainWidth": 768,
+    "sidebar": "bitable"
+  },
+  {
+    "view": "bitable",
+    "width": 390,
+    "overflow": false,
+    "mainWidth": 390,
+    "sidebar": "bitable"
+  },
+  {
+    "view": "calendar",
+    "width": 1440,
+    "overflow": false,
+    "mainWidth": 1232,
+    "sidebar": "root"
+  },
+  {
+    "view": "calendar",
+    "width": 1280,
+    "overflow": false,
+    "mainWidth": 1072,
+    "sidebar": "root"
+  },
+  {
+    "view": "calendar",
+    "width": 1024,
+    "overflow": false,
+    "mainWidth": 816,
+    "sidebar": "root"
+  },
+  {
+    "view": "calendar",
+    "width": 768,
+    "overflow": false,
+    "mainWidth": 768,
+    "sidebar": "root"
+  },
+  {
+    "view": "calendar",
+    "width": 390,
+    "overflow": false,
+    "mainWidth": 390,
+    "sidebar": "root"
+  },
+  {
+    "view": "production",
+    "width": 1440,
+    "overflow": false,
+    "mainWidth": 1232
+  },
+  {
+    "view": "production",
+    "width": 1280,
+    "overflow": false,
+    "mainWidth": 1072
+  },
+  {
+    "view": "production",
+    "width": 1024,
+    "overflow": false,
+    "mainWidth": 816
+  },
+  {
+    "view": "production",
+    "width": 768,
+    "overflow": false,
+    "mainWidth": 768
+  },
+  {
+    "view": "production",
+    "width": 390,
+    "overflow": false,
+    "mainWidth": 390
+  },
+  {
+    "view": "ai",
+    "width": 1440,
+    "overflow": false,
+    "mainWidth": 1232
+  },
+  {
+    "view": "ai",
+    "width": 1280,
+    "overflow": false,
+    "mainWidth": 1072
+  },
+  {
+    "view": "ai",
+    "width": 1024,
+    "overflow": false,
+    "mainWidth": 816
+  },
+  {
+    "view": "ai",
+    "width": 768,
+    "overflow": false,
+    "mainWidth": 768
+  },
+  {
+    "view": "ai",
+    "width": 390,
+    "overflow": false,
+    "mainWidth": 390
+  }
+]

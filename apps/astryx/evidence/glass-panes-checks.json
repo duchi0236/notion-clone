@@ -1,0 +1,75 @@
+{
+  "input": true,
+  "agentEsc": true,
+  "sidebarEsc": true,
+  "sizes": [
+    {
+      "width": 1440,
+      "reading": 640,
+      "agent": {
+        "x": 1120,
+        "y": 0,
+        "width": 320,
+        "height": 900
+      },
+      "closeReachable": true,
+      "overflow": false
+    },
+    {
+      "width": 1280,
+      "reading": 640,
+      "agent": {
+        "x": 960,
+        "y": 0,
+        "width": 320,
+        "height": 900
+      },
+      "closeReachable": true,
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "reading": 640,
+      "agent": {
+        "x": 704,
+        "y": 0,
+        "width": 320,
+        "height": 900
+      },
+      "closeReachable": true,
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "reading": 350,
+      "agent": {
+        "x": 70,
+        "y": 0,
+        "width": 320,
+        "height": 844
+      },
+      "closeReachable": true,
+      "overflow": false
+    }
+  ],
+  "reduced": [
+    {
+      "filter": "none",
+      "background": "rgb(240, 240, 240)"
+    },
+    {
+      "filter": "none",
+      "background": "rgb(240, 240, 240)"
+    }
+  ],
+  "scroll": {
+    "scroll": 140.5,
+    "coverY": -84.5,
+    "sidebarY": 0
+  },
+  "home": {
+    "x": 344,
+    "width": 960,
+    "overflow": false
+  }
+}

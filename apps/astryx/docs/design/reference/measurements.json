@@ -1,0 +1,218 @@
+{
+  "home": {
+    "shell": {
+      "x": 24,
+      "y": 24,
+      "width": 1392,
+      "height": 852,
+      "fontSize": "16px",
+      "lineHeight": "24px"
+    },
+    "sidebar": {
+      "x": 24,
+      "y": 80,
+      "width": 208,
+      "height": 796,
+      "fontSize": "16px",
+      "lineHeight": "24px"
+    },
+    "content": {
+      "x": 232,
+      "y": 80,
+      "width": 1184,
+      "height": 796,
+      "fontSize": "16px",
+      "lineHeight": "24px"
+    },
+    "title": {
+      "x": 344,
+      "y": 128,
+      "width": 272.6328125,
+      "height": 40,
+      "fontSize": "28px",
+      "lineHeight": "40px"
+    },
+    "page": {
+      "x": 344,
+      "y": 128,
+      "width": 960,
+      "height": 732,
+      "fontSize": "16px",
+      "lineHeight": "24px"
+    },
+    "calendarCell": null,
+    "tableRow": null,
+    "approval": null,
+    "chatScroll": null,
+    "horizontalOverflow": false
+  },
+  "bitable": {
+    "shell": {
+      "x": 24,
+      "y": 24,
+      "width": 1392,
+      "height": 852,
+      "fontSize": "16px",
+      "lineHeight": "24px"
+    },
+    "sidebar": {
+      "x": 24,
+      "y": 80,
+      "width": 208,
+      "height": 796,
+      "fontSize": "16px",
+      "lineHeight": "24px"
+    },
+    "content": {
+      "x": 232,
+      "y": 80,
+      "width": 1184,
+      "height": 796,
+      "fontSize": "16px",
+      "lineHeight": "24px"
+    },
+    "title": {
+      "x": 272,
+      "y": 120,
+      "width": 141.046875,
+      "height": 40,
+      "fontSize": "28px",
+      "lineHeight": "40px"
+    },
+    "page": {
+      "x": 272,
+      "y": 120,
+      "width": 1104,
+      "height": 733,
+      "fontSize": "16px",
+      "lineHeight": "24px"
+    },
+    "calendarCell": null,
+    "tableRow": {
+      "x": 272,
+      "y": 352,
+      "width": 1104,
+      "height": 48,
+      "fontSize": "16px",
+      "lineHeight": "24px"
+    },
+    "approval": null,
+    "chatScroll": null,
+    "horizontalOverflow": false
+  },
+  "calendar": {
+    "shell": {
+      "x": 24,
+      "y": 24,
+      "width": 1392,
+      "height": 852,
+      "fontSize": "16px",
+      "lineHeight": "24px"
+    },
+    "sidebar": {
+      "x": 24,
+      "y": 80,
+      "width": 208,
+      "height": 796,
+      "fontSize": "16px",
+      "lineHeight": "24px"
+    },
+    "content": {
+      "x": 232,
+      "y": 80,
+      "width": 1184,
+      "height": 796,
+      "fontSize": "16px",
+      "lineHeight": "24px"
+    },
+    "title": {
+      "x": 278,
+      "y": 120,
+      "width": 164.5078125,
+      "height": 40,
+      "fontSize": "28px",
+      "lineHeight": "40px"
+    },
+    "page": {
+      "x": 278,
+      "y": 120,
+      "width": 1092,
+      "height": 700,
+      "fontSize": "16px",
+      "lineHeight": "24px"
+    },
+    "calendarCell": {
+      "x": 278,
+      "y": 256,
+      "width": 156,
+      "height": 88,
+      "fontSize": "16px",
+      "lineHeight": "24px"
+    },
+    "tableRow": null,
+    "approval": null,
+    "chatScroll": null,
+    "horizontalOverflow": false
+  },
+  "ai": {
+    "shell": {
+      "x": 24,
+      "y": 24,
+      "width": 1392,
+      "height": 852,
+      "fontSize": "16px",
+      "lineHeight": "24px"
+    },
+    "sidebar": {
+      "x": 24,
+      "y": 80,
+      "width": 208,
+      "height": 796,
+      "fontSize": "16px",
+      "lineHeight": "24px"
+    },
+    "content": {
+      "x": 232,
+      "y": 80,
+      "width": 1184,
+      "height": 796,
+      "fontSize": "16px",
+      "lineHeight": "24px"
+    },
+    "title": {
+      "x": 504,
+      "y": 120,
+      "width": 117,
+      "height": 40,
+      "fontSize": "28px",
+      "lineHeight": "40px"
+    },
+    "page": {
+      "x": 504,
+      "y": 120,
+      "width": 640,
+      "height": 595,
+      "fontSize": "16px",
+      "lineHeight": "24px"
+    },
+    "calendarCell": null,
+    "tableRow": null,
+    "approval": {
+      "x": 504,
+      "y": 392,
+      "width": 640,
+      "height": 323,
+      "fontSize": "16px",
+      "lineHeight": "24px"
+    },
+    "chatScroll": {
+      "x": 232,
+      "y": 80,
+      "width": 1184,
+      "height": 666,
+      "fontSize": "16px",
+      "lineHeight": "24px"
+    },
+    "horizontalOverflow": false
+  }
+}

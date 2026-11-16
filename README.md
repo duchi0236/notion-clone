@@ -56,6 +56,8 @@ http://localhost:3000/clawnote
 - 手机、微信、Google 登录暂未接入真实服务，登录页只提供邮箱方式
 - 邮箱验证、邮件找回密码暂未实现
 
+微信网站扫码登录的代码已接入，但未配置开放平台时登录页不显示该入口，接口返回 503。配置 `WECHAT_APP_ID`、`WECHAT_APP_SECRET` 和 HTTPS 的 `NEXTAUTH_URL` 后才会出现入口；已有邮箱账号可在账户页绑定。这不等于真实扫码已经验收。本地若要看模拟入口，需显式设置 `CLAWNOTE_WECHAT_MOCK=1`。统一开发分支的启动与回滚见 `UNIFIED-START.md`、`UNIFIED-ROLLBACK.md` 和 `INTEGRATION-MANIFEST.md`。
+
 验证：`npm run test:auth`；本地服务启动后运行 `npm run test:auth:integration`（默认访问 `http://localhost:3001`，可用 `AUTH_TEST_BASE_URL` 指定端口）。集成检查会创建临时账号并在结束后清理。
 
 ### OpenClaw / Agent API

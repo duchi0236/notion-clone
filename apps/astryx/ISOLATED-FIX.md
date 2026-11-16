@@ -1,0 +1,1 @@
+Isolated Astryx fix line. Original running copy: /Users/duchi/Desktop/application/clawnote-astryx (do not modify from this tree). Source copied 2026-11-16. Evidence screenshots left in the original tree.

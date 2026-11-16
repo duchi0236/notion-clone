@@ -1,0 +1,6 @@
+const fs=require('fs'),path=require('path'),ts=require('typescript');
+const roots=['src/components/clawnote/pro','src/components/clawnote/assets','src/components/editor','src/components/database','src/components/ui'];
+const files=[];function walk(p){for(const d of fs.readdirSync(p,{withFileTypes:true})){const n=path.join(p,d.name);if(d.isDirectory())walk(n);else if(n.endsWith('.tsx'))files.push(n)}}roots.forEach(walk);
+const names={button:'UIButton',input:'UIInput',textarea:'UITextarea',select:'UISelect'};
+for(const file of files){let source=fs.readFileSync(file,'utf8');const ast=ts.createSourceFile(file,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);const edits=[],used=new Set();function visit(n){if(ts.isJsxOpeningElement(n)||ts.isJsxClosingElement(n)||ts.isJsxSelfClosingElement(n)){const name=n.tagName.getText(ast);if(names[name]){edits.push([n.tagName.getStart(ast),n.tagName.end,names[name]]);used.add(names[name])}}ts.forEachChild(n,visit)}visit(ast);if(!edits.length)continue;for(const [a,b,c]of edits.sort((a,b)=>b[0]-a[0]))source=source.slice(0,a)+c+source.slice(b);const imp=`import {${[...used].join(',')}} from '@/components/clawnote/ui/controls';\n`;source=source.replace(/("use client";\s*)/,`$1\n${imp}`);if(!source.includes(imp))source=imp+source;fs.writeFileSync(file,source)}
+console.log('Migrated controls in',files.length,'files');

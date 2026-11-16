@@ -1,0 +1,62 @@
+[
+  {
+    "page": "home",
+    "x": 0,
+    "y": 0,
+    "width": 1440,
+    "height": 900,
+    "radius": "0px",
+    "shadow": "none",
+    "sidebar": 208,
+    "home": 960
+  },
+  {
+    "page": "doc",
+    "viewport": [
+      1440,
+      900
+    ],
+    "x": 0,
+    "y": 0,
+    "width": 1440,
+    "height": 900,
+    "radius": "0px",
+    "reading": 640,
+    "overflow": false,
+    "glass": "rgba(245, 250, 255, 0.22)",
+    "topbar": "linear-gradient(rgba(255,255,255,.4), rgba(255,255,255,.2))",
+    "topbarHeight": 56
+  },
+  {
+    "page": "doc",
+    "viewport": [
+      768,
+      1024
+    ],
+    "x": 0,
+    "y": 0,
+    "width": 768,
+    "height": 968,
+    "radius": "0px",
+    "reading": 640,
+    "overflow": false,
+    "glass": "rgba(245, 250, 255, 0.22)",
+    "topbar": "none"
+  },
+  {
+    "page": "doc",
+    "viewport": [
+      390,
+      844
+    ],
+    "x": 0,
+    "y": 0,
+    "width": 390,
+    "height": 788,
+    "radius": "0px",
+    "reading": 350,
+    "overflow": false,
+    "glass": "rgba(245, 250, 255, 0.22)",
+    "topbar": "none"
+  }
+]

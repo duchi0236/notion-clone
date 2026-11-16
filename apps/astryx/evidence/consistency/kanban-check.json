@@ -1,0 +1,21 @@
+[
+  {
+    "reorder": [
+      {
+        "id": "r3",
+        "sortIndex": 0,
+        "data": {
+          "status": "doing"
+        }
+      },
+      {
+        "id": "r1",
+        "sortIndex": 1
+      },
+      {
+        "id": "r2",
+        "sortIndex": 2
+      }
+    ]
+  }
+]

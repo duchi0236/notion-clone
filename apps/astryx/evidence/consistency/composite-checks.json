@@ -1,0 +1,104 @@
+[
+  {
+    "view": "kanban",
+    "width": 1440,
+    "overflow": false,
+    "selects": [],
+    "charts": []
+  },
+  {
+    "view": "kanban",
+    "width": 390,
+    "overflow": false,
+    "selects": [],
+    "charts": []
+  },
+  {
+    "view": "gantt",
+    "width": 1440,
+    "overflow": false,
+    "selects": [
+      {
+        "height": 32,
+        "font": "13px"
+      },
+      {
+        "height": 32,
+        "font": "13px"
+      }
+    ],
+    "charts": []
+  },
+  {
+    "view": "gantt",
+    "width": 390,
+    "overflow": false,
+    "selects": [
+      {
+        "height": 32,
+        "font": "13px"
+      },
+      {
+        "height": 32,
+        "font": "13px"
+      }
+    ],
+    "charts": []
+  },
+  {
+    "view": "charts",
+    "width": 1440,
+    "overflow": false,
+    "selects": [],
+    "charts": [
+      {
+        "font": "16px",
+        "line": "28px"
+      },
+      {
+        "font": "28px",
+        "line": "40px"
+      },
+      {
+        "font": "16px",
+        "line": "28px"
+      },
+      {
+        "font": "16px",
+        "line": "28px"
+      },
+      {
+        "font": "16px",
+        "line": "28px"
+      }
+    ]
+  },
+  {
+    "view": "charts",
+    "width": 390,
+    "overflow": false,
+    "selects": [],
+    "charts": [
+      {
+        "font": "16px",
+        "line": "28px"
+      },
+      {
+        "font": "24px",
+        "line": "36px"
+      },
+      {
+        "font": "16px",
+        "line": "28px"
+      },
+      {
+        "font": "16px",
+        "line": "28px"
+      },
+      {
+        "font": "16px",
+        "line": "28px"
+      }
+    ]
+  }
+]

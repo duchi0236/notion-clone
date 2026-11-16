@@ -1,0 +1,210 @@
+/* Values read from the Notion web app on 2026-10-31, at 100% browser zoom.
+   This file styles our existing components; it does not alter document data. */
+.claw-product {
+  --cn-font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, "PingFang SC", "Microsoft YaHei", Helvetica, "Apple Color Emoji", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol";
+  font-family: var(--cn-font-sans);
+}
+
+.claw-product[data-view="docs"] {
+  --cn-ink: #373530;
+  --cn-secondary: #787774;
+  --cn-muted: #9b9a97;
+  --cn-line: #e9e9e7;
+}
+.claw-product .cn-nav-item { font-size: 14px; line-height: 21px; font-weight: 400; }
+
+.claw-product .cn-document-article {
+  background: var(--cn-surface);
+}
+.claw-product .cn-document-page {
+  max-width: 912px;
+  padding: 56px 96px 120px;
+}
+.claw-product .cn-document-title {
+  font-family: var(--cn-font-sans);
+  font-size: 40px;
+  line-height: 48px;
+  font-weight: 700;
+  letter-spacing: normal;
+  color: var(--cn-ink);
+}
+.claw-product .cn-document-meta {
+  gap: 0;
+  margin-top: 16px;
+  font-size: 14px;
+  line-height: 21px;
+}
+.claw-product .cn-document-property {
+  grid-template-columns: 16px 128px minmax(0, 1fr);
+  gap: 8px;
+  min-height: 32px;
+}
+.claw-product .cn-document-property > svg {
+  width: 16px;
+  height: 16px;
+  color: var(--cn-secondary);
+}
+.claw-product .cn-document-tags-row {
+  display: grid;
+  grid-template-columns: 152px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  min-height: 32px;
+  margin: 0 0 24px;
+  padding: 4px 0;
+  border: 0;
+}
+.claw-product .cn-document-tags-row::before { content: none; }
+.claw-product .cn-document-tags-row > .cn-document-tags-label {
+  padding: 0 0 0 24px;
+  border-radius: 0;
+  color: var(--cn-secondary);
+  background: transparent;
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 400;
+}
+.cn-document-tag-values {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+.cn-document-tag {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0 6px;
+  border-radius: 3px;
+  background: #f1f1ef;
+  color: var(--cn-ink);
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.claw-product .cn-document-page .clawnote-editor {
+  font-family: var(--cn-font-sans);
+  font-size: 16px;
+  line-height: 24px;
+  letter-spacing: normal;
+}
+.claw-product .cn-document-page .ProseMirror p {
+  margin: 2px 0;
+  padding: 3px 2px;
+  min-height: 30px;
+  border-radius: 0;
+}
+.claw-product .cn-document-page .ProseMirror h1 {
+  margin: 30px 0 6px;
+  font-size: 30px;
+  line-height: 39px;
+  font-weight: 600;
+  letter-spacing: normal;
+}
+.claw-product .cn-document-page .ProseMirror h2 {
+  margin: 24px 0 6px;
+  font-size: 24px;
+  line-height: 31.2px;
+  font-weight: 600;
+  letter-spacing: normal;
+}
+.claw-product .cn-document-page .ProseMirror h3 {
+  margin: 20px 0 4px;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+  letter-spacing: normal;
+}
+.claw-product .cn-tree-row > button:nth-child(2) {
+  font-size: 14px;
+  line-height: 21px;
+  font-weight: 400;
+}
+.claw-product .cn-document-toolbar > div:first-child,
+.claw-product .cn-document-share { font-size: 14px; }
+
+/* HTML is an existing block type: quiet tabs and actions, no extra card frame. */
+.cn-html-toolbar {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--cn-line);
+}
+.cn-html-tabs { display: flex; align-self: stretch; gap: 8px; }
+.cn-html-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 6px;
+  border-bottom: 2px solid transparent;
+  color: var(--cn-secondary);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+}
+.cn-html-tab[aria-selected="true"] {
+  border-bottom-color: var(--cn-ink);
+  color: var(--cn-ink);
+  font-weight: 500;
+}
+.cn-html-actions { display: flex; flex-wrap: wrap; gap: 2px; margin-left: auto; }
+.cn-html-actions > button {
+  min-height: 28px;
+  padding: 4px 6px;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--cn-secondary);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+}
+.cn-html-tab:hover, .cn-html-actions > button:hover { background: var(--cn-hover); }
+.cn-html-toolbar svg { width: 14px; height: 14px; }
+.claw-product .cn-html-preview { border: 0; border-radius: 0; background: var(--cn-surface); color-scheme: light; }
+html.dark .claw-product .cn-html-preview { color-scheme: dark; }
+html.dark .cn-document-tag { background: #303030; }
+html.dark .claw-product[data-view="docs"] { --cn-ink: #f0efed; --cn-surface: #191919; --cn-secondary: #9b9b9b; --cn-muted: #7f7f7f; --cn-line: #2f2f2f; }
+
+/* Existing tree and toolbar utility colors must follow the active theme. */
+.claw-product .cn-tree-row { color: var(--cn-secondary); }
+.claw-product [role="treeitem"][aria-selected="true"] > .cn-tree-row {
+  color: var(--cn-ink);
+  background: var(--cn-accent-soft);
+}
+.claw-product .cn-document-location > span:last-child > span { color: var(--cn-ink); }
+.claw-product .cn-document-toolbar .cn-document-share { color: var(--cn-ink); }
+html.dark .claw-product .cn-document-tags-row > .cn-document-tags-label { background: transparent; }
+html.dark .claw-product .cn-brand-name { color: var(--cn-ink); }
+html.dark .claw-product .cn-tree-row > button { color: var(--cn-secondary); }
+html.dark .claw-product .cn-tree-row > button[aria-current="page"] { color: var(--cn-ink); }
+html.dark .claw-product .cn-tree-row > button > span:first-child { color: var(--cn-secondary); }
+
+@media (max-width: 767px) {
+  .claw-product .cn-document-toolbar {
+    flex-wrap: nowrap;
+    height: 52px;
+    gap: 4px;
+    padding: 0 8px;
+  }
+  .claw-product .cn-document-location { flex: 1; min-width: 0; }
+  .claw-product .cn-document-toolbar > .cn-document-actions { overflow: visible; }
+  .claw-product .cn-document-share {
+    display: inline-flex;
+    width: auto;
+    min-width: 44px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 6px;
+    white-space: nowrap;
+  }
+  .claw-product .cn-document-page { padding: 40px 24px 100px; }
+  .claw-product .cn-document-title { font-size: 32px; line-height: 40px; }
+  .claw-product .cn-document-property { grid-template-columns: 16px 88px minmax(0, 1fr); font-size: 14px; }
+  .claw-product .cn-document-tags-row { grid-template-columns: 112px minmax(0, 1fr); }
+  .cn-html-actions { margin-left: 0; }
+}

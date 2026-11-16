@@ -43,8 +43,12 @@ export async function middleware(request: NextRequest) {
       const origin = request.headers.get("origin");
       if (origin) {
         let originHost = "";
+        let authHost = "";
         try {
           originHost = new URL(origin).host;
+          if (!LOCAL_MODE && /^\/api\/auth(\/|$)/.test(pathname) && process.env.NEXTAUTH_URL) {
+            authHost = new URL(process.env.NEXTAUTH_URL).host;
+          }
         } catch {
           /* malformed origin → reject below */
         }
@@ -56,7 +60,8 @@ export async function middleware(request: NextRequest) {
           loopbackHosts.has(originUrl.hostname) &&
           loopbackHosts.has(request.nextUrl.hostname) &&
           originUrl.port === request.nextUrl.port;
-        if (originHost !== request.nextUrl.host && !isEquivalentLocalOrigin) {
+        const matchesHost = originHost === request.nextUrl.host || (authHost !== "" && originHost === authHost);
+        if (!matchesHost && !isEquivalentLocalOrigin) {
           return NextResponse.json({ error: "Cross-origin request rejected" }, { status: 403 });
         }
       }

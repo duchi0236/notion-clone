@@ -1,0 +1,4 @@
+# dsh-clawnote bundle patch: inserts the ClawNote tool plugin into a profile.
+- insert:
+    - id: clawnote
+      name: dsh-clawnote

@@ -1,0 +1,124 @@
+/* Shared workbench contract, UI v1.3.
+ * Own cross-page roles here; keep calendar/grid/drag geometry in module styles.
+ * Reading content leads, neutral paper is stable, only context surfaces use glass.
+ */
+.claw-product {
+  --cn-module-pad: var(--cn-toolbar-padding);
+  --cn-secondary: var(--cn-ink-secondary);
+  --cn-muted: var(--cn-ink-secondary);
+  --cn-line: var(--cn-divider);
+  --cn-subtle: var(--cn-input);
+}
+
+/* Type roles: headings are not toolbar labels; data keeps its compact rhythm. */
+.claw-product :is(.cn-home-intro h1,.cn-production h1,.cn-settings h1,.cn-agent-welcome h1) {
+  font-size:var(--cn-title-size); line-height:var(--cn-title-line);
+  font-weight:var(--cn-title-weight); letter-spacing:var(--cn-title-tracking);
+}
+.claw-product .cn-document-title textarea {
+  font-size:var(--cn-title-size)!important; line-height:var(--cn-title-line)!important;
+}
+.claw-product :is(.cn-section-heading h2,.cn-production h2,.cn-settings h2) {
+  font-size:var(--cn-heading-size); line-height:var(--cn-heading-line);
+  font-weight:var(--cn-weight-heading); color:var(--cn-ink);
+}
+.claw-product :is(.cn-recent-copy strong,.cn-settings .text-sm:not(h1,h2,h3)) {
+  font-size:var(--cn-control-size); line-height:var(--cn-control-line);
+}
+.claw-product .cn-settings .text-slate-400 {color:var(--cn-ink-secondary)}
+.claw-product .cn-settings h2 {margin-bottom:var(--cn-space-4)}
+.claw-product .cn-agent-nav .cn-agent-nav-description {line-height:var(--cn-caption-line)}
+.claw-product .cn-sidebar-detail :is([role=tab],h3) {font-size:var(--cn-caption-size);line-height:var(--cn-caption-line)}
+.claw-product .cn-calendar-empty .cn-ui-button {font-size:var(--cn-control-size)}
+.claw-product .cn-chart-title {font-size:var(--cn-subheading-size);line-height:var(--cn-subheading-line)}
+.claw-product .cn-chart-stat {font-size:var(--cn-title-size);line-height:var(--cn-title-line);font-weight:var(--cn-weight-heading)}
+
+/* Normal controls, including Astryx controls used without the legacy adapter. */
+.cn-ui-select {
+  min-height:var(--cn-control-height); padding:0 var(--cn-space-3);
+  border:1px solid var(--cn-divider); border-radius:var(--cn-control-radius);
+  background:var(--cn-input); color:var(--cn-ink);
+  font:var(--cn-control-size)/var(--cn-control-line) var(--cn-font-ui);
+}
+.cn-ui-select :is(button,input,[role=combobox]) {
+  font:inherit; color:inherit; min-height:calc(var(--cn-control-height) - 2px);
+}
+.claw-product :is(.cn-icon-button,.cn-document-actions button,.cn-ai-shortcut,.cn-production-button) {
+  min-height:var(--cn-control-height); height:var(--cn-control-height);
+  border-radius:var(--cn-control-radius);
+  font-size:var(--cn-control-size); line-height:var(--cn-control-line);
+}
+.claw-product :is(.cn-production-button,.cn-ai-shortcut) {padding-inline:var(--cn-space-3);gap:var(--cn-space-2)}
+.claw-product .cn-ai-shortcut {margin-top:var(--cn-space-1)}
+.claw-product :is(.cn-library .astryx-tab,.cn-view-tabs .astryx-tab,.cn-calendar-view-tabs .astryx-tab,.cn-production-tabs .astryx-tab) {
+  font-size:var(--cn-control-size); line-height:var(--cn-control-line);
+  border-radius:var(--cn-control-radius);
+}
+.claw-product :is(.cn-library .astryx-tab,.cn-view-tabs .astryx-tab,.cn-production-tabs .astryx-tab) {border-radius:0}
+.claw-product :is(.cn-icon-button,.cn-ui-select,.astryx-tab):focus-visible {
+  outline:var(--cn-focus-width) solid var(--cn-focus); outline-offset:var(--cn-focus-offset);
+}
+/* A clickable row and a timeline bar are not a normal rounded button. */
+.claw-product .cn-recent-row {border-radius:0}
+.claw-product .cn-agent-composer .cn-agent-send {border-radius:50%}
+.claw-product .cn-calendar-month [data-day] button {border-radius:var(--cn-radius-tag)}
+.claw-product .cn-document-page .ProseMirror a {color:var(--cn-accent)}
+
+/* Stable page rhythms. Document writing retains its intentional 64px inset. */
+.claw-product .cn-home-content {padding-top:var(--cn-page-start)}
+.claw-product .cn-quick-actions {margin:var(--cn-space-6) 0 var(--cn-section-gap)}
+.claw-product .cn-recents {margin-bottom:var(--cn-section-gap)}
+.claw-product .cn-settings-content {padding-top:var(--cn-page-start)}
+.claw-product .cn-production-frame {padding-top:var(--cn-page-start)}
+.claw-product :is(.cn-topbar,.cn-module-topbar,.cn-document-toolbar) {
+  height:var(--cn-toolbar-height); min-height:var(--cn-toolbar-height);
+  font-size:var(--cn-control-size); line-height:var(--cn-control-line);
+}
+.claw-product :is(.cn-breadcrumb strong,.cn-module-topbar>span:first-child) {font-weight:var(--cn-weight-selected)}
+.claw-product .cn-settings-content>div.grid:first-of-type {grid-template-columns:minmax(0,1fr) 272px;gap:var(--cn-space-6)}
+.claw-product .cn-settings-content>div.grid:last-child {gap:0 var(--cn-space-6)}
+
+/* One material at every module boundary. Glass cannot invent content behind it. */
+html.glass .claw-product .cn-workspace {background:var(--cn-content)}
+html.glass .claw-product :is(.cn-sidebar,.cn-document-panel>aside[data-inspector=agent]) {
+  background:var(--cn-glass-panel);
+  backdrop-filter:var(--cn-glass-panel-filter); -webkit-backdrop-filter:var(--cn-glass-panel-filter);
+}
+html.glass .claw-product :is(.cn-topbar,.cn-module-topbar,.cn-document-toolbar,.cn-calendar-toolbar) {
+  background:var(--cn-glass-topbar)!important;
+  backdrop-filter:var(--cn-glass-filter); -webkit-backdrop-filter:var(--cn-glass-filter);
+  box-shadow:var(--cn-shadow-topbar);
+}
+/* Explicitly cover every surface, including portal drawers and both pref paths. */
+html:not(.glass),html[data-transparency=off] {
+  --cn-glass-panel-filter:none; --cn-glass-filter:none;
+}
+html:not(.glass) :is(.claw-product .cn-sidebar,.claw-product .cn-topbar,.claw-product .cn-module-topbar,.claw-product .cn-document-toolbar,.claw-product .cn-calendar-toolbar,.claw-product [data-inspector=agent],.cn-record-drawer),
+html[data-transparency=off] :is(.claw-product .cn-sidebar,.claw-product .cn-topbar,.claw-product .cn-module-topbar,.claw-product .cn-document-toolbar,.claw-product .cn-calendar-toolbar,.claw-product [data-inspector=agent],.cn-record-drawer) {
+  background:var(--cn-glass-fallback)!important; backdrop-filter:none!important; -webkit-backdrop-filter:none!important;
+}
+@media(prefers-reduced-transparency:reduce) {
+  .claw-product :is(.cn-sidebar,.cn-topbar,.cn-module-topbar,.cn-document-toolbar,.cn-calendar-toolbar,[data-inspector=agent]),.cn-record-drawer {
+    background:var(--cn-glass-fallback)!important; backdrop-filter:none!important; -webkit-backdrop-filter:none!important;
+  }
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  .claw-product :is(.cn-sidebar,.cn-topbar,.cn-module-topbar,.cn-document-toolbar,.cn-calendar-toolbar,[data-inspector=agent]),.cn-record-drawer {background:var(--cn-glass-fallback)!important}
+}
+@media(max-width:1199px) {.claw-product {--cn-toolbar-padding:24px}}
+@media(max-width:759px) {
+  .claw-product {--cn-toolbar-padding:20px;--cn-page-start:28px}
+  .claw-product .cn-settings-content>div.grid:first-of-type {grid-template-columns:1fr;gap:var(--cn-space-3)}
+  .claw-product .cn-settings-content>div.grid:last-child {gap:var(--cn-space-3)}
+  .claw-product .cn-home-intro .cn-ai-shortcut {margin-top:0}
+  .claw-product .cn-calendar-month [data-day] button[aria-pressed=true] {color:var(--cn-selection-ink)!important}
+}
+@media(pointer:coarse) {
+  .claw-product :is(.cn-icon-button,.cn-ai-shortcut,.cn-production-button) {min-width:var(--cn-hit-touch)}
+}
+/* Keep the existing dark option usable; light remains the reviewed design baseline. */
+html.dark .claw-product,html.dark .cn-ui-select {
+  --cn-ink-secondary:#a5adba; --cn-divider:#39414c; --cn-input:#30353c;
+  --cn-glass-fallback:#202020;
+}
+html.dark .cn-ui-select {color:#e3e7ed}

@@ -1,0 +1,66 @@
+[
+  {
+    "view": "docs",
+    "mode": "off",
+    "surfaces": [
+      {
+        "class": "cn-sidebar",
+        "bg": "rgb(240, 240, 240)",
+        "filter": "none"
+      },
+      {
+        "class": "cn-document-toolbar sticky top-0 z-",
+        "bg": "rgb(240, 240, 240)",
+        "filter": "none"
+      }
+    ]
+  },
+  {
+    "view": "calendar",
+    "mode": "off",
+    "surfaces": [
+      {
+        "class": "cn-sidebar",
+        "bg": "rgb(240, 240, 240)",
+        "filter": "none"
+      },
+      {
+        "class": "cn-calendar-toolbar flex flex-wrap ",
+        "bg": "rgb(240, 240, 240)",
+        "filter": "none"
+      }
+    ]
+  },
+  {
+    "view": "calendar",
+    "mode": "on",
+    "surfaces": [
+      {
+        "class": "cn-sidebar",
+        "bg": "rgba(255, 255, 255, 0.58)",
+        "filter": "blur(16px) saturate(1.25)"
+      },
+      {
+        "class": "cn-calendar-toolbar flex flex-wrap ",
+        "bg": "rgba(255, 255, 255, 0.42)",
+        "filter": "blur(12px) saturate(1.25)"
+      }
+    ]
+  },
+  {
+    "view": "calendar",
+    "mode": "reduced",
+    "surfaces": [
+      {
+        "class": "cn-sidebar",
+        "bg": "rgb(240, 240, 240)",
+        "filter": "none"
+      },
+      {
+        "class": "cn-calendar-toolbar flex flex-wrap ",
+        "bg": "rgb(240, 240, 240)",
+        "filter": "none"
+      }
+    ]
+  }
+]

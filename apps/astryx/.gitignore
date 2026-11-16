@@ -1,0 +1,10 @@
+
+# Isolated fix repo: never commit secrets, deps, or build output
+node_modules/
+dist/
+.env
+.env.*
+!.env*.example
+*.pem
+.auth-dev-keys/
+.DS_Store

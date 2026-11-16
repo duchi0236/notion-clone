@@ -5,6 +5,7 @@ import { bcryptHasher, createMemoryRateLimiter } from "../../packages/auth-core/
 import { prismaAuthStore } from "@/lib/auth-store";
 import { resolveJwtKeys } from "@/lib/dev-keys";
 import { createRedisRateLimiter } from "@/lib/redis-rate-limiter";
+import { createWechatWebClient, wechatCallbackPath, wechatLoginMode, wechatWebConfig } from "@/lib/wechat-web";
 
 const isDev = process.env.NODE_ENV !== "production";
 const devMocks = isDev && process.env.CLAWNOTE_AUTH_DEV_MOCKS === "1";
@@ -23,8 +24,8 @@ export function peekDevCode(phone: string): string | undefined {
 
 // 显式启用的开发模拟：固定身份，仅用于本地测试扫码链路
 const devWechat: WechatClient = {
-  authUrl: (state) => `https://open.weixin.qq.com/connect/qrconnect?appid=DEV&scope=snsapi_login&state=${state}`,
-  exchangeCode: async (code) => ({ openid: `dev_openid_${code}`, unionid: `dev_union_${code}`, name: "微信用户", avatar: "" }),
+  authUrl: (state) => `${wechatCallbackPath}?code=devcode&state=${encodeURIComponent(state)}`,
+  exchangeCode: async () => ({ openid: "dev_openid_devcode", unionid: "dev_union_devcode", name: "微信用户" }),
 };
 
 // Share counters across route bundles; keep the core in its own module so
@@ -40,7 +41,7 @@ export function getAuthCore(): Promise<AuthCore> {
       // REDIS_URL 配置时用 Redis 原子限流（多实例安全）,否则内存限流（仅单实例）
       rateLimiter: authGlobal.clawnoteAuthRateLimiter,
       sms: devMocks ? devSms : undefined,
-      wechat: devMocks ? devWechat : undefined,
+      wechat: wechatWebConfig() ? createWechatWebClient(wechatWebConfig()!) : wechatLoginMode() === "mock" ? devWechat : undefined,
       otpSecret: process.env.OTP_SECRET || "dev-otp-secret-change-me",
       jwt: {
         issuer: "clawnote-auth",

@@ -1,0 +1,19 @@
+{
+  "before": {
+    "scroll": 123,
+    "title": "设计团队手册 · 示例",
+    "url": "http://127.0.0.1:4188/clawnote?workspace=cmvnplvn1000213wncsihwgff&doc=doc_req_19b6333509abb56692a00ed5037a780d003f63421bf50999beede949b45c69f7&view=docs"
+  },
+  "back": {
+    "scroll": 123,
+    "title": "设计团队手册 · 示例",
+    "url": "http://127.0.0.1:4188/clawnote?workspace=cmvnplvn1000213wncsihwgff&doc=doc_req_19b6333509abb56692a00ed5037a780d003f63421bf50999beede949b45c69f7&view=docs",
+    "focus": "收起侧栏",
+    "navVisible": true
+  },
+  "query": "设计团队",
+  "tab": "最近",
+  "escape": true,
+  "settledReturnFocus": "文档",
+  "note": "焦点在返回后的 animation frame 中归还，已单独等待并验证。"
+}

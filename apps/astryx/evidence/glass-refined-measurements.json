@@ -1,0 +1,16 @@
+{
+  "frame": {
+    "x": 0,
+    "y": 0,
+    "width": 1440,
+    "height": 900
+  },
+  "reading": 640,
+  "blur": "blur(28px) saturate(1.25)",
+  "sidebar": "linear-gradient(108deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.12) 28%, rgba(255, 255, 255, 0.04) 60%, rgba(255, 255, 255, 0.3) 100%)",
+  "topbar": "linear-gradient(rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0.22) 48%, rgba(255, 255, 255, 0.1) 100%)",
+  "reducedTransparency": {
+    "blur": "none",
+    "panel": "none"
+  }
+}

@@ -52,3 +52,12 @@ collab-data/
 # Alternate local Next.js preview caches
 .next-*/
 fix-evidence/
+
+# Unified-branch helpers and isolated caches
+.unify_apply*.py
+.unify-review.tgz
+.unify-review/
+
+# Keep published DSH tarballs even though dist/ is ignored
+!plugins/dsh-clawnote/releases/
+!plugins/dsh-clawnote/releases/*.tgz

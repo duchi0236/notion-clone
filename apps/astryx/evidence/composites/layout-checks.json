@@ -1,0 +1,164 @@
+[
+  {
+    "view": "calendar",
+    "w": 1440,
+    "h": 900,
+    "width": 1440,
+    "scroll": 1440,
+    "body": 1440,
+    "passed": true
+  },
+  {
+    "view": "calendar",
+    "w": 768,
+    "h": 1024,
+    "width": 768,
+    "scroll": 768,
+    "body": 768,
+    "passed": true
+  },
+  {
+    "view": "calendar",
+    "w": 390,
+    "h": 844,
+    "width": 390,
+    "scroll": 390,
+    "body": 390,
+    "passed": true
+  },
+  {
+    "view": "gantt",
+    "w": 1440,
+    "h": 900,
+    "width": 1440,
+    "scroll": 1440,
+    "body": 1440,
+    "passed": true
+  },
+  {
+    "view": "gantt",
+    "w": 768,
+    "h": 1024,
+    "width": 768,
+    "scroll": 768,
+    "body": 768,
+    "passed": true
+  },
+  {
+    "view": "gantt",
+    "w": 390,
+    "h": 844,
+    "width": 390,
+    "scroll": 390,
+    "body": 390,
+    "passed": true
+  },
+  {
+    "view": "charts",
+    "w": 1440,
+    "h": 900,
+    "width": 1440,
+    "scroll": 1440,
+    "body": 1440,
+    "passed": true
+  },
+  {
+    "view": "charts",
+    "w": 768,
+    "h": 1024,
+    "width": 768,
+    "scroll": 768,
+    "body": 768,
+    "passed": true
+  },
+  {
+    "view": "charts",
+    "w": 390,
+    "h": 844,
+    "width": 390,
+    "scroll": 390,
+    "body": 390,
+    "passed": true
+  },
+  {
+    "view": "kanban",
+    "w": 1440,
+    "h": 900,
+    "width": 1440,
+    "scroll": 1440,
+    "body": 1440,
+    "passed": true
+  },
+  {
+    "view": "kanban",
+    "w": 768,
+    "h": 1024,
+    "width": 768,
+    "scroll": 768,
+    "body": 768,
+    "passed": true
+  },
+  {
+    "view": "kanban",
+    "w": 390,
+    "h": 844,
+    "width": 390,
+    "scroll": 390,
+    "body": 390,
+    "passed": true
+  },
+  {
+    "view": "recordCalendar",
+    "w": 1440,
+    "h": 900,
+    "width": 1440,
+    "scroll": 1440,
+    "body": 1440,
+    "passed": true
+  },
+  {
+    "view": "recordCalendar",
+    "w": 768,
+    "h": 1024,
+    "width": 768,
+    "scroll": 768,
+    "body": 768,
+    "passed": true
+  },
+  {
+    "view": "recordCalendar",
+    "w": 390,
+    "h": 844,
+    "width": 390,
+    "scroll": 390,
+    "body": 390,
+    "passed": true
+  },
+  {
+    "view": "schedule",
+    "w": 1440,
+    "h": 900,
+    "width": 1440,
+    "scroll": 1440,
+    "body": 1440,
+    "passed": true
+  },
+  {
+    "view": "schedule",
+    "w": 768,
+    "h": 1024,
+    "width": 768,
+    "scroll": 768,
+    "body": 768,
+    "passed": true
+  },
+  {
+    "view": "schedule",
+    "w": 390,
+    "h": 844,
+    "width": 390,
+    "scroll": 390,
+    "body": 390,
+    "passed": true
+  }
+]

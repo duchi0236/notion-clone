@@ -1,0 +1,51 @@
+# Astryx 组件覆盖与保留实现
+
+更新：2026-11-13，UI-MODULES-03。范围为本独立前端的多维表格、生产记录、日历、AI 助手与设置。基于安装的 `@astryxdesign/core@0.7.14`、Astryx MCP 组件文档及官方模板核查；本轮未替换原 32182 部署。
+
+## 最新进展：UI-MODULES-04
+
+2026-11-13：根据用户后续要求，下面四类复合视图已继续用 Astryx 基础组件组合实现。下文“没有完整组件”描述的是库的能力边界，不再意味着相应界面结构尚未迁移。
+
+| 复合视图 | 当前组合 | 保留的业务实现 |
+| --- | --- | --- |
+| 日历 | Grid 日期格、Card 日期/事件、HStack/VStack 布局、Button 事件操作；手机 DayAgenda 由 Card/Stack/Button 组成 | 月历跨日拖动，时间格拖选/移动/缩放，15分钟吸附，重叠事件布局，日周月年与原 EventEditor |
+| 甘特图 | Grid 行列与日期轨道、Stack 月份/字段栏、Button 任务条和记录入口；生产排期 Table + Grid + Badge + Selector | 起止日期映射、单天与跨月、未排期、反向日期回退、时间段切换、打开记录/阶段 |
+| 统计图表 | Grid 响应式面板、Card、Stack 条形/图例、Button/Tooltip 数值交互、DropdownMenu、FormLayout、SegmentedControl；Collapsible + Table 展开明细 | 原分组/聚合/公式计算、四类图表、配置保存与删除确认。圆环与折线的几何绘制仍为 SVG；SVG 是组合中的绘图层，不冒称 Astryx 原生图表 |
+| 看板 | HStack 画布、Card 列/记录、Badge 状态、VStack 落点与字段、Button 新增 | 原拖动引擎、同列排序、跨列分组写入、整卡鼠标拖动。Enter 打开记录，空格启动/完成键盘拖动，方向键移动 |
+
+实际页面已使用上述组件；独立交互预览位于 `/evidence/composites/index.html`，使用明确标注的内存示例数据，刷新复原、不写入工作区。正式页面的 API、数据契约与权限逻辑保持原样。验收见 [composites/verification.md](../../evidence/composites/verification.md)。
+
+## 已接入的真实组件
+
+| 页面 | 本轮组件替换 | 保留行为 |
+| --- | --- | --- |
+| 多维表格 | Table 及表头/行/单元格/页脚；TabList/Tab；Selector/MultiSelector；Calendar + Popover；DropdownMenu；Dialog；Drawer；Card/ClickableCard；FormLayout | 搜索、筛选、排序、分组、汇总、公式、键盘编辑、列宽拖动、记录详情/评论/历史、原有视图与 API |
+| 生产记录 | TabList/Tab；Collapsible；历史与排期表格的 Table；共享日期、数字与选择控件 | 阶段状态、范围与日期表单、证据登记、审批、修订历史、Git 记录、排期与依赖 |
+| 日历 | TabList/Tab；事件/搜索 Dialog；DateInput/TimeInput；Selector；Collapsible；CheckboxInput | 日/周/月/年视图、事件时间校验、全天、重复、提醒、参与人、导入导出、原有拖动和事件存储逻辑 |
+| AI 助手 | ChatMessageList/ChatMessage/ChatMessageBubble；ChatComposer；ChatToolCalls；Card；共享表单控件 | 原会话、流式响应、中文输入法、任务进度、审批、取消/继续/接受/撤回及六个配置入口 |
+| 设置 | Switch；SegmentedControl/SegmentedControlItem；Card；Slider | 深浅色、玻璃开关、透明度/模糊/圆角偏好、真实空间身份与原管理入口 |
+
+共享适配层使用 Astryx Button、TextInput、TextArea、CheckboxInput、DateInput、TimeInput、NumberInput、Selector、Slider。适配层保持原调用方的事件和值格式；它不是仿制的同名控件。另一个共享 Select/Switch 入口也已替换为 Astryx Selector/Switch。
+
+## 没有可直接替换的完整组件
+
+- **完整事件日历**：Astryx Calendar 是日期/范围选择器，并非含跨日事件、日周月年调度、重复规则和拖放的业务日历。日期选择已用 Astryx，事件画布与调度引擎保留 ClawNote 实现。
+- **甘特图**：本次组件检索未找到对应组件。保留时间轴、依赖线与排期计算；生产排期的表格结构改用 Astryx Table。
+- **统计图表**：检索提供分析仪表盘模板与主题用法，没有可直接承接现有统计视图的完整图表组件。保留 SVG 绘图和聚合计算，卡片及菜单用 Astryx。
+- **看板**：Astryx **有官方 Kanban Board 模板**，但没有独立 Kanban 组件。官方模板也由 Card/Button/Selector/Badge/Layout 与自定义拖动逻辑组成。本页使用 Astryx Card 和控件，保留原有分组、拖动排序及保存逻辑。
+
+因此不能宣称这五页“全部由现成 Astryx 业务组件直接拼成”。可以对应的 UI 控件已继续迁移；上述复合业务交互以 Astryx 基础组件组合实现。
+
+## 必须保留的集成语义
+
+- 原生 form 承担提交、浏览器必填校验；提交按钮显式指定 `type="submit"`。
+- Table 内保留 colgroup/col 控制精确列宽；生产排期保留跨列/跨行表头，因为当前 TableHeaderCell 的公开属性未提供对应跨度。
+- 隐藏文件选择节点与原导入/上传处理器保留，入口使用 Astryx 按钮。Astryx 存在 FileInput；这里保留原节点是为兼容既有上传协议，并非库中没有文件组件。
+- 业务状态、公式、权限、审批和后台 API 不属于 UI 组件职责，保持原有实现。生产阶段可独立完成、重开，因此没有用顺序 Stepper 强行改写状态含义。
+- 外部成员、权限、Token 等管理入口仍指向原应用；这些外部页面不属于本轮五页替换范围。
+
+## 视觉与验收
+
+沿用 [UI-SYSTEM.md](UI-SYSTEM.md)：全窗口、208px 侧栏、56px 顶栏、系统字体、数据行48px，玻璃仅覆盖真实后方内容，无蓝色或渐变背景。表格编辑抽屉移除 Astryx 内层不透明底色以保留玻璃采样。AI 输入框保留单层细边框，设置主题选项保持明确点击区域。手机事件日期和时间分行显示，防止截断。
+
+验收记录见 [astryx-verification.md](../../evidence/astryx-verification.md)。浏览器交互与隔离数据测试已通过；未声称所有后台写入、真实 AI 执行或所有导入导出均完成端到端回归。

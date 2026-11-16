@@ -2,8 +2,9 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { signIn } from "next-auth/react";
-import { BookOpen, Eye, EyeOff, Loader2 } from "lucide-react";
+import { BookOpen, Eye, EyeOff, Loader2, QrCode } from "lucide-react";
 import { loginDestination } from "@/lib/auth-navigation";
+import { beginWechatLogin, useWechatLoginMode } from "@/lib/wechat-login-client";
 
 type Notice = { type: "error" | "success"; text: string } | null;
 
@@ -18,9 +19,34 @@ export default function LoginPage() {
   const [message, setMessage] = useState<Notice>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const submitting = useRef(false);
+  const wechatReturnHandled = useRef(false);
   const registering = mode === "register";
+  const wechatMode = useWechatLoginMode();
 
   useEffect(() => { emailRef.current?.focus(); }, []);
+
+  useEffect(() => {
+    if (wechatReturnHandled.current) return;
+    const url = new URL(window.location.href);
+    const result = url.searchParams.get("wechat");
+    if (!result) return;
+    wechatReturnHandled.current = true;
+    url.searchParams.delete("wechat");
+    window.history.replaceState(window.history.state, "", url);
+    if (result !== "confirmed") {
+      setMessage({ type: "error", text: result === "taken" ? "此微信已绑定其他账号，请改用邮箱登录" : "微信授权未完成或已过期，请重试" });
+      return;
+    }
+    setLoading(true);
+    void signIn("wechat", { redirect: false }).then((response) => {
+      if (!response?.ok || response.error) throw new Error("微信登录失败");
+      const search = url.searchParams;
+      window.location.assign(loginDestination(search.get("callbackUrl") || search.get("from"), window.location.origin));
+    }).catch(() => {
+      setLoading(false);
+      setMessage({ type: "error", text: "微信登录失败，请重新授权" });
+    });
+  }, []);
 
   function switchMode() {
     if (loading) return;
@@ -82,6 +108,18 @@ export default function LoginPage() {
     }
   }
 
+  async function startWechat() {
+    setLoading(true);
+    setMessage(null);
+    try {
+      const search = new URLSearchParams(window.location.search);
+      await beginWechatLogin({ next: search.get("callbackUrl") || search.get("from") || "/clawnote" });
+    } catch (error) {
+      setLoading(false);
+      setMessage({ type: "error", text: error instanceof Error ? error.message : "无法打开微信授权，请重试" });
+    }
+  }
+
   const inputClass = "claw-input w-full px-4 py-3 transition-colors duration-150 disabled:opacity-60";
   return (
     <main className="claw-standalone flex min-h-screen items-center justify-center px-4 py-10 text-slate-900">
@@ -117,6 +155,15 @@ export default function LoginPage() {
             {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}{loading ? "正在处理…" : registering ? "创建账号并登录" : "登录"}
           </button>
         </form>
+        {wechatMode && !registering && (
+          <div className="mt-6">
+            <div className="mb-3 flex items-center gap-3 text-xs text-slate-400"><span className="h-px flex-1 bg-slate-200" />或<span className="h-px flex-1 bg-slate-200" /></div>
+            <button type="button" disabled={loading} onClick={startWechat} className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-60">
+              <QrCode size={16} />{wechatMode === "website" ? "使用微信登录" : "使用微信登录（本地模拟）"}
+            </button>
+            <p className="mt-2 text-center text-xs text-slate-400">入口仅在已配置或显式打开模拟时显示，不代表真实扫码已验收。</p>
+          </div>
+        )}
         <p className="mt-6 text-center text-sm text-slate-500">{registering ? "已有账号？" : "还没有账号？"}<button type="button" onClick={switchMode} disabled={loading} className="ml-1 rounded text-blue-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-50">{registering ? "立即登录" : "创建账号"}</button></p>
       </div>
     </main>

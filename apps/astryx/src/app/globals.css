@@ -1,0 +1,2839 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Keyboard accessibility: visible focus ring for keyboard navigation only
+   (mouse clicks don't trigger :focus-visible). The editor manages its own focus.
+   High-contrast blue ring, consistent across light / dark / glass. */
+:focus-visible {
+  outline: 2px solid rgb(37 99 235 / 0.9);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+html.dark :focus-visible {
+  outline-color: rgb(96 165 250 / 0.95);
+}
+.ProseMirror:focus-visible,
+.ProseMirror *:focus-visible {
+  outline: none;
+}
+
+/* Mobile app shell: below lg a fixed 3.5rem bottom tab bar is shown, so
+   full-height panels inside <main> must shrink accordingly (dvh handles
+   mobile browser chrome). */
+@media (max-width: 1023.98px) {
+  main .h-screen {
+    height: calc(100dvh - 3.5rem);
+  }
+}
+
+/* ==========================================================================
+   Home workspace usability pass
+   首页是入口页而不是概念海报：在桌面窗口里保持工具、最近文档和快捷操作
+   同屏可见，并让每个可点击区域都有明确的表面、边界和悬停反馈。
+   ========================================================================== */
+@media (min-width: 1024px) {
+  .claw-home-shell.claw-canvas {
+    background:
+      radial-gradient(900px 420px at 52% -12%, rgba(59, 130, 246, 0.08), transparent 68%),
+      #f3f5f8;
+  }
+
+  .claw-home-shell .claw-grain {
+    opacity: 0.06 !important;
+  }
+
+  .claw-home-rail {
+    top: 12px;
+    width: 72px;
+    height: calc(100vh - 24px);
+    padding: 52px 10px 16px;
+    gap: 8px;
+    border: 1px solid #dce2ea;
+    border-radius: 22px;
+    background: #ffffff;
+    box-shadow: 0 14px 34px -22px rgba(15, 23, 42, 0.35);
+  }
+
+  .claw-home-rail button:not(.claw-home-avatar) {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+  }
+
+  .claw-home-rail button[data-active="true"] {
+    color: #2563eb !important;
+    background: #eff6ff !important;
+    box-shadow: inset 0 0 0 1px #bfdbfe;
+  }
+
+  .claw-home-brand {
+    left: 114px;
+    top: 42px;
+    font-size: 18px;
+  }
+
+  .claw-home-shell .claw-command-lens {
+    top: 22px;
+    width: min(440px, 38vw);
+    height: 48px;
+    background: #ffffff;
+    border: 1px solid #d8dee8;
+    box-shadow: 0 10px 28px -18px rgba(15, 23, 42, 0.32);
+  }
+
+  .claw-home-create {
+    top: 20px;
+    right: 28px;
+    width: auto;
+    height: 50px;
+    border-radius: 14px;
+    background: #2563eb;
+    box-shadow: 0 12px 26px -16px rgba(37, 99, 235, 0.75);
+  }
+
+  .claw-home-content {
+    max-width: 1180px;
+    padding: 92px 26px 24px !important;
+  }
+
+  .claw-home-header {
+    margin-bottom: 24px !important;
+  }
+
+  .claw-home-header h1 {
+    font-size: 34px !important;
+    line-height: 1.12 !important;
+    letter-spacing: -0.025em;
+  }
+
+  .claw-home-header p {
+    margin-top: 8px !important;
+    font-size: 14px !important;
+  }
+
+  .claw-recent-title {
+    padding-bottom: 8px;
+    font-size: 16px !important;
+  }
+
+  .claw-recent-title::after {
+    width: 28px;
+    height: 2px;
+    background: #2563eb;
+  }
+
+  .claw-recent-row {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px !important;
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+
+  .claw-home-shell .claw-paper-sheet,
+  .claw-home-shell .claw-paper-sheet:first-child {
+    width: auto !important;
+    margin-top: 0 !important;
+    transform: none !important;
+  }
+
+  .claw-home-shell .claw-paper-sheet > div,
+  .claw-paper-hero .claw-sheet-face,
+  .claw-paper-note .claw-sheet-face {
+    min-height: 248px !important;
+    padding: 22px !important;
+    border: 1px solid #dfe4eb;
+    border-radius: 16px !important;
+    clip-path: none !important;
+    background: #ffffff !important;
+    box-shadow: 0 10px 26px -22px rgba(15, 23, 42, 0.38) !important;
+  }
+
+  .claw-home-shell .claw-paper-sheet:hover > div {
+    border-color: #bfdbfe;
+    box-shadow: 0 16px 34px -22px rgba(37, 99, 235, 0.36) !important;
+  }
+
+  .claw-paper-hero h3,
+  .claw-paper-note h3 {
+    max-width: none !important;
+    font-size: 18px !important;
+    line-height: 1.35 !important;
+  }
+
+  .claw-paper-hero p,
+  .claw-paper-note p {
+    font-size: 13px !important;
+    line-height: 1.65 !important;
+    -webkit-line-clamp: 4 !important;
+  }
+
+  .claw-paper-hero .claw-sheet-fold,
+  .claw-paper-note .claw-sheet-fold {
+    display: none;
+  }
+
+  .claw-home-bottom {
+    margin-top: 20px !important;
+    align-items: center !important;
+    gap: 20px !important;
+    padding: 0 !important;
+  }
+
+  .claw-home-action-dock {
+    min-height: 88px;
+    padding: 8px;
+    border: 1px solid #dce2ea;
+    border-radius: 18px;
+    background: #ffffff;
+    box-shadow: 0 10px 26px -22px rgba(15, 23, 42, 0.38);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .claw-home-action-dock button {
+    min-width: 104px !important;
+    padding: 10px 12px !important;
+    border-radius: 13px !important;
+    font-size: 13px !important;
+  }
+
+  .claw-collections {
+    gap: 14px !important;
+  }
+
+  .claw-collections button {
+    width: 108px !important;
+    min-height: 88px;
+    flex-direction: row !important;
+    gap: 10px !important;
+    padding: 10px;
+    border: 1px solid #dce2ea;
+    border-radius: 16px;
+    background: #ffffff;
+    text-align: left;
+    box-shadow: 0 8px 22px -22px rgba(15, 23, 42, 0.38);
+  }
+
+  .claw-collection-object,
+  .claw-collection-photo,
+  .claw-collection-compass {
+    width: 38px;
+    height: 46px;
+    flex: 0 0 auto;
+    border-width: 2px;
+  }
+
+  .claw-collection-photo {
+    height: 38px;
+    border-width: 4px;
+  }
+
+  .claw-collection-photo::before {
+    display: none;
+  }
+
+  .claw-collection-object svg {
+    width: 18px !important;
+    height: 18px !important;
+  }
+
+  .claw-collections button span span:first-child {
+    font-size: 12px !important;
+  }
+
+  .claw-collections button span span:last-child {
+    font-size: 11px !important;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1180px) {
+  .claw-recent-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .claw-recent-row .claw-paper-sheet:nth-child(4) {
+    display: none;
+  }
+
+  .claw-collections button:nth-child(3) {
+    display: none;
+  }
+}
+
+/* ===========================================================================
+   Dark mode. The app uses hardcoded Tailwind color utilities, so we remap the
+   common surface/text/border utilities under .dark instead of touching every
+   component. Accent colors (blue/green/amber/red) are left as-is.
+   =========================================================================== */
+html.dark {
+  color-scheme: dark;
+}
+html.dark body {
+  background-color: #0e1116;
+  color: #e6e8eb;
+}
+
+/* Surfaces: white & near-white backgrounds → dark panels */
+.dark .bg-white,
+.dark .bg-white\/92,
+.dark .bg-white\/95,
+.dark .bg-white\/90,
+.dark .bg-white\/96,
+.dark .bg-white\/85,
+.dark .bg-white\/80,
+.dark .bg-white\/75,
+.dark .bg-white\/70,
+.dark .bg-\[\#fbfbfa\],
+.dark .bg-\[\#fbfbfa\]\/95 {
+  background-color: #14171d !important;
+}
+.dark .bg-\[\#f4f4f3\],
+.dark .bg-\[\#f5f5f4\] {
+  background-color: #0f1217 !important;
+}
+.dark .bg-slate-50,
+.dark .bg-slate-50\/60,
+.dark .bg-slate-50\/50,
+.dark .bg-slate-50\/40 {
+  background-color: #181b22 !important;
+}
+.dark .bg-slate-100,
+.dark .bg-slate-100\/70 {
+  background-color: #21252e !important;
+}
+.dark .bg-slate-200,
+.dark .bg-slate-200\/70,
+.dark .bg-slate-200\/80,
+.dark .bg-slate-200\/60 {
+  background-color: #2b313c !important;
+}
+
+/* Hover surfaces */
+.dark .hover\:bg-slate-50:hover,
+.dark .hover\:bg-slate-100:hover,
+.dark .hover\:bg-slate-200:hover,
+.dark .hover\:bg-slate-200\/70:hover,
+.dark .hover\:bg-white:hover {
+  background-color: #262c36 !important;
+}
+
+/* Text */
+.dark .text-slate-950,
+.dark .text-slate-900,
+.dark .text-slate-800 {
+  color: #e6e8eb !important;
+}
+.dark .text-slate-700,
+.dark .text-slate-600 {
+  color: #c2c7d0 !important;
+}
+.dark .text-slate-500 {
+  color: #9aa1ad !important;
+}
+.dark .text-slate-400,
+.dark .text-slate-300 {
+  color: #6b7280 !important;
+}
+.dark .hover\:text-slate-950:hover,
+.dark .hover\:text-slate-900:hover,
+.dark .hover\:text-slate-800:hover,
+.dark .hover\:text-slate-700:hover {
+  color: #f1f3f5 !important;
+}
+
+/* Borders */
+.dark .border-slate-100,
+.dark .border-slate-200,
+.dark .border-slate-300,
+.dark .border-r,
+.dark .border-l,
+.dark .border-t,
+.dark .border-b {
+  border-color: #272d37 !important;
+}
+.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #272d37 !important;
+}
+
+/* Dark surface used by the bottom mobile bar & dropdowns kept readable */
+.dark .shadow-xl,
+.dark .shadow-2xl {
+  --tw-shadow-color: rgba(0, 0, 0, 0.6);
+}
+
+/* Editor in dark */
+.dark .ProseMirror {
+  color: #e6e8eb;
+}
+.dark .ProseMirror p.is-editor-empty:first-child::before {
+  color: #5b6270;
+}
+.dark .ProseMirror blockquote {
+  border-left-color: #3a4250;
+  color: #aeb4bf;
+}
+.dark .ProseMirror code {
+  background-color: #21252e;
+}
+.dark .ProseMirror th {
+  background-color: #1b1f27;
+}
+.dark .ProseMirror th,
+.dark .ProseMirror td {
+  border-color: #2b313c;
+}
+.dark .ProseMirror mark {
+  background-color: #b59425;
+  color: #0e1116;
+}
+
+/* Chat message entrance */
+@keyframes clawnote-msg-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.clawnote-msg-in {
+  animation: clawnote-msg-in 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* Blinking caret for the streaming typewriter */
+@keyframes clawnote-caret {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+.clawnote-caret::after {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 1px;
+  vertical-align: text-bottom;
+  background: currentColor;
+  animation: clawnote-caret 1s step-end infinite;
+}
+
+:root {
+  --background: 220 33% 98%;
+  --foreground: 220 23% 8%;
+  --primary: 212 100% 52%;
+  --primary-foreground: 210 40% 98%;
+  --muted: 216 27% 95%;
+  --muted-foreground: 218 9% 52%;
+  --accent: 213 100% 96%;
+  --accent-foreground: 214 100% 33%;
+  --border: 215 24% 88%;
+  --claw-canvas: #f5f7fa;
+  --claw-paper: #ffffff;
+  --claw-ink: #15171a;
+  --claw-secondary: #7a828e;
+  --claw-hairline: #d9dfe7;
+  --claw-accent: #0a84ff;
+  --claw-accent-strong: #0068d8;
+  --claw-success: #2f855a;
+  --claw-warning: #b7791f;
+  --claw-danger: #c2414b;
+  --claw-shadow: 0 24px 70px -34px rgba(16, 24, 40, 0.34);
+  --claw-soft-shadow: 0 16px 44px -30px rgba(16, 24, 40, 0.28);
+  /* Motion design tokens — shared duration/easing so components stay consistent. */
+  --claw-duration-fast: 150ms;
+  --claw-duration: 220ms;
+  --claw-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dark {
+  --background: 222 35% 6%;
+  --foreground: 210 40% 96%;
+  --primary: 212 100% 62%;
+  --primary-foreground: 222.2 47.4% 11.2%;
+  --muted: 220 23% 14%;
+  --muted-foreground: 215 20.2% 65.1%;
+  --accent: 218 30% 18%;
+  --accent-foreground: 210 40% 98%;
+  --border: 219 20% 22%;
+  --claw-canvas: #080d15;
+  --claw-paper: #111720;
+  --claw-ink: #eef2f7;
+  --claw-secondary: #9aa3b2;
+  --claw-hairline: #253040;
+  --claw-accent: #4da0ff;
+  --claw-accent-strong: #76b7ff;
+  --claw-shadow: 0 24px 70px -28px rgba(0, 0, 0, 0.72);
+  --claw-soft-shadow: 0 16px 44px -26px rgba(0, 0, 0, 0.62);
+}
+
+* {
+  border-color: hsl(var(--border));
+}
+
+body {
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-family: var(--font-manrope), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-feature-settings: "rlig" 1, "calt" 1;
+  font-variant-numeric: tabular-nums;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  letter-spacing: 0;
+  text-wrap: balance;
+}
+
+p,
+li {
+  text-wrap: pretty;
+}
+
+.tracking-tight,
+.tracking-tighter,
+.tracking-wide,
+.tracking-wider,
+.tracking-widest {
+  letter-spacing: 0 !important;
+}
+
+/* TipTap Editor Styles */
+.ProseMirror {
+  outline: none;
+  min-height: 200px;
+  color: #0f172a;
+}
+
+.ProseMirror p {
+  margin: 0.48rem 0;
+}
+
+/* No leading gap above the very first block (wins over per-block margins) */
+.ProseMirror > :first-child {
+  margin-top: 0 !important;
+}
+
+.ProseMirror a {
+  color: #2563eb;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.ProseMirror a:hover {
+  color: #1d4ed8;
+}
+
+/* Placeholder only when the whole document is empty (not on every empty line) */
+.ProseMirror p.is-editor-empty:first-child::before {
+  color: #b8c0cc;
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
+.ProseMirror h1 {
+  font-size: 1.62em;
+  font-weight: 700;
+  line-height: 1.25;
+  margin-top: 1.1em;
+  margin-bottom: 0.45em;
+}
+
+.ProseMirror h2 {
+  font-size: 1.28em;
+  font-weight: 600;
+  line-height: 1.35;
+  margin-top: 1em;
+  margin-bottom: 0.5em;
+}
+
+.ProseMirror h3 {
+  font-size: 1.25em;
+  font-weight: 600;
+  margin-top: 1em;
+  margin-bottom: 0.5em;
+}
+
+.ProseMirror ul,
+.ProseMirror ol {
+  padding-left: 1.5em;
+  margin: 0.65rem 0;
+}
+/* Tailwind preflight 会把 list-style 清空，这里为编辑器恢复项目符号
+   （taskList 在下方规则里以更高特异度重新置 none，不受影响） */
+.ProseMirror ul {
+  list-style: disc;
+}
+.ProseMirror ol {
+  list-style: decimal;
+}
+.ProseMirror li::marker {
+  color: #94a3b8;
+}
+
+.ProseMirror blockquote {
+  border-left: 3px solid #cbd5e1;
+  padding-left: 1em;
+  margin-left: 0;
+  color: #475569;
+}
+
+.ProseMirror code {
+  background-color: hsl(var(--muted));
+  padding: 0.2em 0.4em;
+  border-radius: 0.25rem;
+  font-family: monospace;
+}
+
+.ProseMirror pre {
+  background-color: #0f172a;
+  color: #e2e8f0;
+  padding: 0.9em 1.1em;
+  border-radius: 0.6em;
+  overflow-x: auto;
+  font-size: 0.92em;
+  line-height: 1.6;
+}
+
+.ProseMirror pre code {
+  background: none;
+  padding: 0;
+}
+
+.ProseMirror img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.5em;
+}
+
+.ProseMirror hr {
+  border: none;
+  border-top: 1px solid hsl(var(--border));
+  margin: 2em 0;
+}
+
+/* Task List — checkbox centered on the first text line, content baseline-aligned */
+.ProseMirror ul[data-type="taskList"] {
+  list-style: none;
+  padding: 0;
+  margin: 0.4rem 0;
+}
+
+.ProseMirror ul[data-type="taskList"] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55em;
+  margin: 0.05rem 0;
+}
+
+/* The checkbox wrapper; height matches one line so the box centers on it */
+.ProseMirror ul[data-type="taskList"] li > label {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  height: 2rem; /* matches editor leading-8 line height */
+  margin: 0;
+  user-select: none;
+  cursor: pointer;
+}
+
+.ProseMirror ul[data-type="taskList"] li > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Zero the inner paragraph margin so the text aligns with the checkbox;
+   keep a small gap between multiple paragraphs in one task */
+.ProseMirror ul[data-type="taskList"] li > div > p {
+  margin: 0;
+}
+.ProseMirror ul[data-type="taskList"] li > div > p + p {
+  margin-top: 0.3rem;
+}
+
+/* Nested task lists: indent + a subtle connecting guide line */
+.ProseMirror ul[data-type="taskList"] ul[data-type="taskList"] {
+  margin: 0.2rem 0 0.1rem;
+  padding-left: 0.55em;
+  border-left: 1.5px solid #e8edf3;
+}
+
+.ProseMirror ul[data-type="taskList"] li input[type="checkbox"] {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: #2563eb;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+/* Completed task: muted + struck through, like Notion */
+.ProseMirror ul[data-type="taskList"] li[data-checked="true"] > div {
+  color: #94a3b8;
+  text-decoration: line-through;
+}
+
+/* Tighten paragraph spacing inside bullet / ordered list items */
+.ProseMirror li > p {
+  margin: 0.12rem 0;
+}
+
+/* Table Styles */
+.ProseMirror .tableWrapper {
+  max-width: 100%;
+  margin: 0.75rem 0 1rem;
+  overflow-x: auto;
+  padding: 0.15rem 0 0.45rem;
+}
+
+.ProseMirror table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 0.65rem;
+  background: #fff;
+  box-shadow: 0 0 0 1px #dbe3ef;
+}
+
+.ProseMirror th,
+.ProseMirror td {
+  border: 1px solid #dbe3ef;
+  min-width: 4rem;
+  height: 1.9rem;
+  padding: 0.24rem 0.45rem;
+  position: relative;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.ProseMirror th {
+  background-color: #f7f9fc;
+  font-weight: 600;
+}
+
+.ProseMirror td p,
+.ProseMirror th p {
+  min-height: 1.2rem;
+  margin: 0;
+  line-height: 1.3;
+}
+/* spacing between multiple paragraphs inside one cell */
+.ProseMirror td p + p,
+.ProseMirror th p + p {
+  margin-top: 0.3rem;
+}
+
+/* Row hover highlight (data rows) */
+.ProseMirror td {
+  transition: background-color 120ms ease;
+}
+.ProseMirror tr:hover td {
+  background: #f8fafc;
+}
+html.dark .ProseMirror tr:hover td {
+  background: #1b1f27;
+}
+
+/* Selected cell / row / column highlight (drag-select across cells) */
+.ProseMirror .selectedCell::after {
+  background: rgba(37, 99, 235, 0.14);
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+  z-index: 2;
+}
+.ProseMirror .selectedCell {
+  border-color: #93c5fd;
+}
+
+.ProseMirror .column-resize-handle {
+  background-color: #2563eb;
+  bottom: -1px;
+  opacity: 0;
+  pointer-events: none;
+  position: absolute;
+  right: -3px;
+  top: 0;
+  width: 3px;
+  z-index: 4;
+}
+
+.ProseMirror table:hover .column-resize-handle,
+.ProseMirror.resize-cursor .column-resize-handle {
+  opacity: 1;
+}
+
+.ProseMirror.resize-cursor {
+  cursor: col-resize;
+}
+
+/* Selection */
+.ProseMirror ::selection {
+  background-color: hsl(var(--primary) / 0.2);
+}
+
+/* Highlight mark */
+.ProseMirror mark {
+  background-color: #fef08a;
+  border-radius: 2px;
+  padding: 0 1px;
+  box-decoration-break: clone;
+}
+
+/* Toggle (collapsible) block — hide everything but the title when collapsed */
+.ProseMirror .toggle-collapsed > *:not(:first-child) {
+  display: none;
+}
+
+/* Code block syntax highlighting (lowlight / highlight.js token classes) */
+.ProseMirror pre code .hljs-comment,
+.ProseMirror pre code .hljs-quote {
+  color: #64748b;
+  font-style: italic;
+}
+.ProseMirror pre code .hljs-keyword,
+.ProseMirror pre code .hljs-selector-tag,
+.ProseMirror pre code .hljs-built_in {
+  color: #c084fc;
+}
+.ProseMirror pre code .hljs-string,
+.ProseMirror pre code .hljs-attr,
+.ProseMirror pre code .hljs-template-string {
+  color: #86efac;
+}
+.ProseMirror pre code .hljs-number,
+.ProseMirror pre code .hljs-literal {
+  color: #fdba74;
+}
+.ProseMirror pre code .hljs-title,
+.ProseMirror pre code .hljs-function .hljs-title,
+.ProseMirror pre code .hljs-name {
+  color: #93c5fd;
+}
+.ProseMirror pre code .hljs-attribute,
+.ProseMirror pre code .hljs-variable,
+.ProseMirror pre code .hljs-tag {
+  color: #f9a8d4;
+}
+.ProseMirror pre code .hljs-type,
+.ProseMirror pre code .hljs-class .hljs-title {
+  color: #5eead4;
+}
+
+/* Collaboration cursors */
+.collaboration-cursor__caret {
+  position: relative;
+  margin-left: -1px;
+  margin-right: -1px;
+  border-left: 1px solid #0d0d0d;
+  border-right: 1px solid #0d0d0d;
+  word-break: normal;
+  pointer-events: none;
+}
+.collaboration-cursor__label {
+  position: absolute;
+  top: -1.4em;
+  left: -1px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: normal;
+  user-select: none;
+  color: #fff;
+  padding: 0.1rem 0.3rem;
+  border-radius: 3px 3px 3px 0;
+  white-space: nowrap;
+}
+
+/* ====================================================================   Liquid Glass theme (html.glass). Apple "Liquid Glass" 风格：氛围背景 + 磨砂
+   半透明外壳 + 发丝高光边。沿用 dark 一样的"覆盖 Tailwind 工具类"机制，正文
+   阅读区做轻磨砂保持可读，导航/工具栏/弹窗做重磨砂。与 dark 叠加时走深色玻璃。
+   =========================================================================== */
+html.glass body {
+  background:
+    radial-gradient(1100px 760px at 8% -8%, rgba(59, 130, 246, 0.16), transparent 56%),
+    radial-gradient(1000px 700px at 108% 6%, rgba(148, 163, 184, 0.18), transparent 54%),
+    radial-gradient(900px 900px at 50% 112%, rgba(14, 165, 233, 0.12), transparent 56%),
+    linear-gradient(160deg, #f3f6fb 0%, #f7f9fc 48%, #ffffff 100%);
+  background-attachment: fixed;
+}
+html.glass.dark body {
+  background:
+    radial-gradient(1100px 760px at 10% -8%, rgba(37, 99, 235, 0.26), transparent 55%),
+    radial-gradient(1000px 700px at 108% 6%, rgba(71, 85, 105, 0.22), transparent 52%),
+    radial-gradient(900px 900px at 50% 112%, rgba(14, 165, 233, 0.18), transparent 55%),
+    linear-gradient(160deg, #08101d 0%, #0b0e16 48%, #0d1119 100%);
+}
+
+/* 根网格透明，让氛围背景透出 */
+html.glass .bg-white.text-slate-900 {
+  background-color: transparent !important;
+}
+
+/* 外壳面板：图标栏 / 侧栏 / 抽屉 → 磨砂 */
+html.glass .bg-\[\#f4f4f3\],
+html.glass .bg-\[\#f5f5f4\] {
+  background-color: rgba(248, 250, 252, 0.9) !important;
+  backdrop-filter: blur(26px) saturate(180%);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+}
+html.glass .bg-\[\#fbfbfa\],
+html.glass .bg-\[\#fbfbfa\]\/95 {
+  background-color: rgba(248, 250, 252, 0.92) !important;
+  backdrop-filter: blur(26px) saturate(180%);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+}
+/* 顶栏 / 粘性条 */
+html.glass .bg-white\/92,
+html.glass .bg-white\/95,
+html.glass .bg-white\/90,
+html.glass .bg-white\/96 {
+  background-color: rgba(255, 255, 255, 0.9) !important;
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+}
+
+/* 通用白卡 → 轻磨砂 */
+html.glass .bg-white {
+  background-color: rgba(255, 255, 255, 0.9) !important;
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+}
+/* 正文 / 编辑区：更高不透明度，保证文字可读 */
+html.glass main.bg-white {
+  background-color: rgba(255, 255, 255, 0.96) !important;
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+}
+/* 浮层：弹窗 / 气泡 / 命令面板 / 菜单（统一用 shadow-2xl/xl）→ 重磨砂 + 高光边 */
+html.glass .shadow-2xl,
+html.glass .shadow-xl {
+  background-color: rgba(255, 255, 255, 0.66) !important;
+  backdrop-filter: blur(30px) saturate(190%);
+  -webkit-backdrop-filter: blur(30px) saturate(190%);
+  border-color: rgba(255, 255, 255, 0.6) !important;
+  box-shadow: 0 10px 44px rgba(15, 23, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.75) !important;
+}
+
+/* 发丝高光边 */
+html.glass .border-slate-100,
+html.glass .border-slate-200 {
+  border-color: rgba(100, 116, 139, 0.28) !important;
+}
+
+/* ---- 深色 + 玻璃：走深色磨砂 ---- */
+html.glass.dark .bg-\[\#f4f4f3\],
+html.glass.dark .bg-\[\#f5f5f4\] {
+  background-color: rgba(18, 21, 28, 0.5) !important;
+}
+html.glass.dark .bg-\[\#fbfbfa\],
+html.glass.dark .bg-\[\#fbfbfa\]\/95 {
+  background-color: rgba(20, 23, 30, 0.52) !important;
+}
+html.glass.dark .bg-white\/92,
+html.glass.dark .bg-white\/95,
+html.glass.dark .bg-white\/90,
+html.glass.dark .bg-white\/96 {
+  background-color: rgba(20, 23, 30, 0.58) !important;
+}
+html.glass.dark .bg-white {
+  background-color: rgba(24, 28, 36, 0.55) !important;
+}
+html.glass.dark main.bg-white {
+  background-color: rgba(16, 19, 26, 0.62) !important;
+}
+html.glass.dark .shadow-2xl,
+html.glass.dark .shadow-xl {
+  background-color: rgba(24, 28, 36, 0.72) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  box-shadow: 0 12px 46px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+html.glass.dark .border-slate-100,
+html.glass.dark .border-slate-200 {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+/* ===========================================================================
+   Design system alignment (clawnote-web-v2). 蓝色主色 + 柔和大阴影。始终生效。
+   仅命中实心 .bg-slate-900（主色按钮/激活/气泡），不影响 /40 等遮罩与正文。
+   =========================================================================== */
+.claw-canvas .bg-slate-900 {
+  background-color: #2563eb !important;
+}
+.claw-canvas .hover\:bg-slate-700:hover,
+.claw-canvas .hover\:bg-slate-800:hover {
+  background-color: #1d4ed8 !important;
+}
+/* 主色聚焦环 */
+.claw-canvas .focus-visible\:ring-slate-300:focus-visible {
+  --tw-ring-color: rgba(37, 99, 235, 0.4) !important;
+}
+
+/* 更柔和、更大扩散的阴影（苹果/设计稿质感） */
+.claw-canvas .shadow-sm {
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.06) !important;
+}
+.claw-canvas .shadow-md {
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08) !important;
+}
+.claw-canvas .shadow-lg {
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.1) !important;
+}
+.claw-canvas .shadow-xl {
+  box-shadow: 0 16px 44px rgba(15, 23, 42, 0.12) !important;
+}
+.claw-canvas .shadow-2xl {
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.16) !important;
+}
+
+/* 非玻璃模式下也给应用一层极淡的氛围底色，贴合设计稿的通透感 */
+html:not(.glass):not(.dark) body {
+  background: linear-gradient(180deg, #f7f8fc 0%, #fbfbfd 100%);
+}
+
+/* 空间主页底色：浅色为淡紫氛围（由 Tailwind 类提供）；深色跟随 .dark 切换，
+   而非 dark: 工具变体（本项目 dark: 命中系统配色，不受主题开关控制）。 */
+html.dark .space-home-bg {
+  background: linear-gradient(180deg, #020617 0%, #0f172a 50%, #020617 100%) !important;
+}
+
+/* ===========================================================================
+   Liquid-glass 外壳（全局）：氛围画布 + 浮动玻璃 Dock / 面板。
+   结构（浮动、圆角、景深）始终生效；深色跟随 .dark 切换。
+   =========================================================================== */
+.claw-canvas {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(245, 247, 250, 0.94) 46%, rgba(255, 255, 255, 0.98) 100%),
+    repeating-linear-gradient(90deg, rgba(15, 23, 42, 0.018) 0 1px, transparent 1px 72px),
+    var(--claw-canvas);
+  color: var(--claw-ink);
+  isolation: isolate;
+}
+html.dark .claw-canvas {
+  background:
+    linear-gradient(180deg, rgba(8, 13, 21, 0.92) 0%, rgba(11, 17, 28, 0.98) 52%, rgba(7, 10, 17, 1) 100%),
+    repeating-linear-gradient(90deg, rgba(148, 163, 184, 0.035) 0 1px, transparent 1px 72px),
+    var(--claw-canvas);
+}
+.claw-grain {
+  background-image:
+    radial-gradient(rgba(15, 23, 42, 0.05) 0.65px, transparent 0.65px),
+    linear-gradient(rgba(15, 23, 42, 0.015) 1px, transparent 1px);
+  background-size: 6px 6px, 40px 40px;
+  mask-image: linear-gradient(to bottom, black, transparent 88%);
+}
+.claw-command-lens {
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  border-radius: 999px;
+  box-shadow: 0 20px 55px -30px rgba(15, 23, 42, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+}
+.claw-command-lens:hover {
+  border-color: rgba(10, 132, 255, 0.2);
+  box-shadow: 0 24px 64px -34px rgba(10, 132, 255, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.94);
+}
+.claw-paper-sheet > div::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.72), transparent 34%),
+    repeating-linear-gradient(0deg, transparent 0 31px, rgba(148, 163, 184, 0.07) 32px),
+    radial-gradient(rgba(15, 23, 42, 0.05) 0.55px, transparent 0.55px);
+  background-size: auto, auto, 5px 5px;
+  opacity: 0.48;
+}
+.claw-paper-sheet > div > * {
+  position: relative;
+  z-index: 1;
+}
+.claw-paper-sheet:hover > div {
+  box-shadow: 0 34px 84px -30px rgba(15, 23, 42, 0.42), 0 8px 22px -16px rgba(15, 23, 42, 0.16) !important;
+}
+/* 外观可调：模糊/透明度/圆角由设置页滑块写入这些变量（document.documentElement） */
+:root {
+  --glass-blur: 20px;
+  --glass-alpha: 0.88;
+  --glass-alpha-dark: 0.66;
+  --claw-radius: 24px;
+}
+/* 让浏览器原生控件（输入框/文本域/复选框/日期/滚动条）跟随主题渲染，
+   根治深色下原生控件发白、露浅色 UA 底/边框的问题。 */
+html {
+  color-scheme: light;
+}
+html.dark {
+  color-scheme: dark;
+}
+.claw-dock,
+.claw-panel {
+  background: rgba(255, 255, 255, var(--glass-alpha));
+  backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: var(--claw-radius);
+  box-shadow: 0 20px 48px -24px rgba(15, 23, 42, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.84);
+}
+html.dark .claw-dock,
+html.dark .claw-panel {
+  background: rgba(22, 27, 37, var(--glass-alpha-dark));
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 22px 50px -24px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+/* 关闭玻璃质感时（html 无 .glass）退化为更实的表面，保证可读性降级 */
+html:not(.glass) .claw-dock,
+html:not(.glass) .claw-panel {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html:not(.glass).dark .claw-dock,
+html:not(.glass).dark .claw-panel {
+  background: rgba(20, 25, 34, 0.96);
+}
+/* 不透明纸张：文档 / 表格 / 日历等数据与长文内容（规格要求禁止透明） */
+.claw-paper {
+  background: var(--claw-paper);
+  border-radius: var(--claw-radius);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  box-shadow: var(--claw-shadow);
+}
+html.dark .claw-paper {
+  background: var(--claw-paper);
+  border-color: rgba(255, 255, 255, 0.06);
+  box-shadow: var(--claw-shadow);
+}
+
+/* ClawNote home: match the provided soft paper workspace reference. */
+.claw-home-shell.claw-canvas {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(250, 250, 248, 0.96) 58%, #ffffff 100%),
+    radial-gradient(900px 520px at 50% 0%, rgba(15, 23, 42, 0.045), transparent 68%),
+    repeating-linear-gradient(90deg, rgba(18, 24, 38, 0.012) 0 1px, transparent 1px 54px),
+    #fbfbfa;
+  color: #15191f;
+}
+html.dark .claw-home-shell.claw-canvas {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(250, 250, 248, 0.96) 58%, #ffffff 100%),
+    radial-gradient(900px 520px at 50% 0%, rgba(15, 23, 42, 0.045), transparent 68%),
+    repeating-linear-gradient(90deg, rgba(18, 24, 38, 0.012) 0 1px, transparent 1px 54px),
+    #fbfbfa !important;
+  color: #15191f !important;
+  color-scheme: light;
+}
+.claw-home-shell .claw-grain {
+  opacity: 0.14 !important;
+  background-image:
+    radial-gradient(rgba(15, 23, 42, 0.052) 0.5px, transparent 0.5px),
+    radial-gradient(rgba(15, 23, 42, 0.025) 0.45px, transparent 0.45px);
+  background-position: 0 0, 3px 3px;
+  background-size: 7px 7px, 11px 11px;
+  mask-image: linear-gradient(to bottom, black, transparent 94%);
+}
+.claw-home-stage {
+  overflow-x: hidden;
+}
+.claw-home-brand {
+  position: fixed;
+  left: clamp(150px, 9.6vw, 184px);
+  top: 75px;
+  z-index: 35;
+  font-size: 21px;
+  line-height: 1;
+  font-weight: 700;
+  color: #1d232b;
+}
+.claw-home-create {
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.74);
+  box-shadow: 0 20px 42px -24px rgba(15, 23, 42, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+}
+.claw-home-rail {
+  top: 24px;
+  width: 92px;
+  height: calc(100vh - 48px);
+  gap: 18px;
+  padding: 74px 14px 24px;
+  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.58);
+  border-color: rgba(255, 255, 255, 0.62);
+  box-shadow: 0 24px 58px -36px rgba(15, 23, 42, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.9);
+}
+html.dark .claw-home-shell .claw-home-rail {
+  background: rgba(255, 255, 255, 0.62) !important;
+  border-color: rgba(255, 255, 255, 0.66) !important;
+  box-shadow: 0 24px 58px -36px rgba(15, 23, 42, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.9) !important;
+}
+.claw-home-rail button {
+  color: #7d858f;
+}
+.claw-home-rail button:not(.claw-home-avatar) {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: transparent;
+}
+.claw-home-rail button:not(.claw-home-avatar):hover {
+  background: rgba(255, 255, 255, 0.72);
+  color: #252b33;
+}
+.claw-home-rail button[data-active="true"] {
+  color: #2d73ff !important;
+  background: transparent !important;
+}
+.claw-home-rail button svg {
+  width: 27px !important;
+  height: 27px !important;
+  stroke-width: 1.9;
+}
+.claw-home-rail-rule {
+  width: 44px;
+  height: 1px;
+  background: rgba(148, 163, 184, 0.24);
+}
+.claw-home-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 0.36), transparent 22%),
+    #111820;
+  color: #ffffff !important;
+  font-size: 14px;
+  font-weight: 800;
+  box-shadow: 0 10px 20px -14px rgba(15, 23, 42, 0.45);
+}
+.claw-home-shell .claw-command-lens {
+  background: rgba(255, 255, 255, 0.82);
+  border-color: rgba(255, 255, 255, 0.76);
+  box-shadow: 0 18px 42px -26px rgba(15, 23, 42, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.94);
+}
+html.dark .claw-home-shell .claw-command-lens,
+html.dark .claw-home-shell .claw-home-create,
+html.dark .claw-home-shell .claw-home-action-dock {
+  background-color: rgba(255, 255, 255, 0.84) !important;
+  border-color: rgba(255, 255, 255, 0.75) !important;
+}
+.claw-recent-title {
+  position: relative;
+  display: inline-flex;
+  padding-bottom: 12px;
+}
+.claw-recent-title::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 34px;
+  height: 2px;
+  background: #2f343b;
+  border-radius: 999px;
+}
+.claw-home-shell .claw-paper-sheet {
+  filter: saturate(0.96);
+  margin-top: var(--sheet-offset, 0);
+}
+.claw-home-shell .claw-paper-sheet > div {
+  background-color: #fffdfa !important;
+  color: #20262e;
+}
+.claw-sheet-face {
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.7), transparent 42%),
+    radial-gradient(rgba(15, 23, 42, 0.035) 0.45px, transparent 0.45px);
+  background-size: auto, 5px 5px;
+}
+.claw-home-shell .claw-paper-sheet > div::before {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.68), transparent 38%),
+    radial-gradient(rgba(15, 23, 42, 0.055) 0.42px, transparent 0.42px);
+  background-size: auto, 5px 5px;
+  opacity: 0.34;
+}
+.claw-sheet-tag {
+  color: #5aa37e;
+}
+.claw-sheet-tag-alt {
+  color: #d49b44;
+}
+.claw-sheet-avatar {
+  box-shadow: 0 8px 18px -12px rgba(15, 23, 42, 0.52);
+}
+.claw-home-action-dock {
+  min-height: 128px;
+  background: rgba(255, 255, 255, 0.66);
+  border-color: rgba(255, 255, 255, 0.76);
+  box-shadow: 0 18px 42px -24px rgba(15, 23, 42, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+.claw-home-dock-segment {
+  position: relative;
+}
+.claw-home-dock-segment::before {
+  content: "";
+  position: absolute;
+  left: -10px;
+  top: 24%;
+  width: 1px;
+  height: 52%;
+  background: rgba(148, 163, 184, 0.28);
+}
+.claw-collection-object {
+  width: 84px;
+  height: 104px;
+  color: #6b7280;
+  box-shadow: 0 18px 28px -22px rgba(15, 23, 42, 0.42);
+}
+.claw-collection-book {
+  border-radius: 8px;
+  background: linear-gradient(90deg, #cdd8bf 0 14%, #dfe7d2 14% 100%);
+  border: 1px solid rgba(119, 134, 96, 0.18);
+  color: #86976f;
+}
+.claw-collection-photo {
+  position: relative;
+  width: 92px;
+  height: 76px;
+  border-radius: 3px;
+  background:
+    linear-gradient(#ffffff, #ffffff) padding-box,
+    linear-gradient(180deg, #e9edf2, #ffffff) border-box;
+  border: 8px solid transparent;
+  color: #6f8793;
+}
+.claw-collection-photo::before {
+  content: "";
+  position: absolute;
+  left: 30px;
+  top: -15px;
+  width: 32px;
+  height: 13px;
+  border-radius: 2px;
+  background: rgba(221, 188, 142, 0.46);
+  transform: rotate(-3deg);
+}
+.claw-collection-compass {
+  width: 88px;
+  height: 88px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 38% 36%, #fff9df, #d3a653 72%, #9a7431);
+  border: 4px solid #7f5f2b;
+  color: #5e4421;
+}
+.claw-home-shell .text-slate-950,
+.claw-home-shell .text-slate-900,
+.claw-home-shell .text-slate-800 {
+  color: #1c222b !important;
+}
+.claw-home-shell .text-slate-700,
+.claw-home-shell .text-slate-600 {
+  color: #555f6c !important;
+}
+.claw-home-shell .text-slate-500 {
+  color: #7b8490 !important;
+}
+.claw-home-shell .text-slate-400 {
+  color: #9aa2ad !important;
+}
+html.dark .claw-home-shell .bg-white,
+html.dark .claw-home-shell .bg-white\/75,
+html.dark .claw-home-shell .bg-white\/70,
+html.dark .claw-home-shell .bg-white\/40 {
+  background-color: rgba(255, 255, 255, 0.86) !important;
+}
+html.dark .claw-home-shell .border-slate-100,
+html.dark .claw-home-shell .border-slate-200,
+html.dark .claw-home-shell .border-slate-300 {
+  border-color: rgba(203, 213, 225, 0.78) !important;
+}
+
+@media (min-width: 1024px) and (max-width: 1440px), (min-width: 1024px) and (max-height: 900px) {
+  .claw-home-shell .claw-command-lens {
+    top: 24px;
+    width: min(460px, 42vw);
+    height: 48px;
+    padding-inline: 20px;
+    font-size: 14px;
+  }
+  .claw-home-create {
+    top: 24px;
+    right: 28px;
+    width: 52px;
+    height: 52px;
+  }
+  .claw-home-create svg {
+    width: 23px;
+    height: 23px;
+  }
+  .claw-home-rail {
+    top: 12px;
+    width: 76px;
+    height: calc(100vh - 24px);
+    gap: 10px;
+    padding: 54px 10px 16px;
+    border-radius: 24px;
+  }
+  .claw-home-rail button:not(.claw-home-avatar) {
+    width: 42px;
+    height: 42px;
+    border-radius: 14px;
+  }
+  .claw-home-rail button svg {
+    width: 23px !important;
+    height: 23px !important;
+  }
+  .claw-home-avatar {
+    width: 42px;
+    height: 42px;
+  }
+  .claw-home-rail-rule {
+    width: 38px;
+  }
+  .claw-home-brand {
+    left: 124px;
+    top: 62px;
+    font-size: 18px;
+  }
+  .claw-home-content {
+    max-width: 1120px;
+    padding-top: 112px !important;
+    padding-bottom: 24px !important;
+    padding-left: 32px !important;
+    padding-right: 24px !important;
+  }
+  .claw-home-header {
+    margin-bottom: 34px !important;
+  }
+  .claw-home-header h1 {
+    font-size: 42px !important;
+    line-height: 1.08 !important;
+  }
+  .claw-home-header p {
+    margin-top: 12px !important;
+    font-size: 16px !important;
+    line-height: 1.5 !important;
+  }
+  .claw-recent-title {
+    padding-bottom: 9px;
+    font-size: 17px !important;
+  }
+  .claw-recent-row {
+    gap: 24px !important;
+    padding-bottom: 24px !important;
+  }
+  .claw-paper-hero {
+    width: 320px !important;
+  }
+  .claw-paper-note {
+    width: 216px !important;
+    margin-top: calc(var(--sheet-offset, 0px) * 0.45) !important;
+  }
+  .claw-paper-hero .claw-sheet-face {
+    min-height: 380px !important;
+    padding: 30px !important;
+  }
+  .claw-paper-note .claw-sheet-face {
+    min-height: 280px !important;
+    padding: 22px !important;
+  }
+  .claw-paper-hero h3 {
+    max-width: 220px !important;
+    font-size: 24px !important;
+  }
+  .claw-paper-note h3 {
+    font-size: 18px !important;
+  }
+  .claw-paper-hero p {
+    font-size: 13px !important;
+    line-height: 1.7 !important;
+    -webkit-line-clamp: 6 !important;
+  }
+  .claw-paper-note p {
+    font-size: 12px !important;
+    line-height: 1.55 !important;
+    -webkit-line-clamp: 4 !important;
+  }
+  .claw-paper-hero .claw-sheet-fold {
+    width: 54px !important;
+    height: 54px !important;
+  }
+  .claw-paper-note .claw-sheet-fold {
+    width: 24px !important;
+    height: 24px !important;
+  }
+  .claw-home-bottom {
+    padding-top: 18px !important;
+  }
+  .claw-home-action-dock {
+    min-height: 92px;
+    border-radius: 18px;
+    padding: 8px 10px;
+  }
+  .claw-home-action-dock button {
+    min-width: 98px !important;
+    gap: 6px !important;
+    padding: 10px 12px !important;
+    border-radius: 14px !important;
+    font-size: 13px !important;
+  }
+  .claw-home-action-dock svg {
+    width: 22px !important;
+    height: 22px !important;
+  }
+  .claw-home-dock-segment::before {
+    left: -8px;
+  }
+  .claw-collections {
+    gap: 24px !important;
+  }
+  .claw-collections button {
+    width: 86px !important;
+    gap: 8px !important;
+  }
+  .claw-collections button span span:first-child {
+    font-size: 13px !important;
+  }
+  .claw-collections button span span:last-child {
+    font-size: 12px !important;
+  }
+  .claw-collection-object {
+    width: 58px;
+    height: 72px;
+  }
+  .claw-collection-object svg {
+    width: 24px !important;
+    height: 24px !important;
+  }
+  .claw-collection-photo {
+    width: 64px;
+    height: 54px;
+    border-width: 6px;
+  }
+  .claw-collection-photo::before {
+    left: 19px;
+    top: -12px;
+    width: 26px;
+    height: 10px;
+  }
+  .claw-collection-compass {
+    width: 62px;
+    height: 62px;
+    border-width: 3px;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 760px) {
+  .claw-home-content {
+    padding-top: 88px !important;
+    padding-bottom: 14px !important;
+  }
+  .claw-home-brand {
+    top: 52px;
+  }
+  .claw-home-header {
+    margin-bottom: 22px !important;
+  }
+  .claw-home-header h1 {
+    font-size: 36px !important;
+  }
+  .claw-home-header p {
+    margin-top: 8px !important;
+    font-size: 14px !important;
+  }
+  .claw-recent-row {
+    padding-bottom: 16px !important;
+  }
+  .claw-paper-hero {
+    width: 286px !important;
+  }
+  .claw-paper-note {
+    width: 190px !important;
+    margin-top: calc(var(--sheet-offset, 0px) * 0.32) !important;
+  }
+  .claw-paper-hero .claw-sheet-face {
+    min-height: 322px !important;
+    padding: 24px !important;
+  }
+  .claw-paper-note .claw-sheet-face {
+    min-height: 238px !important;
+    padding: 18px !important;
+  }
+  .claw-paper-hero h3 {
+    max-width: 190px !important;
+    font-size: 21px !important;
+  }
+  .claw-paper-note h3 {
+    font-size: 16px !important;
+  }
+  .claw-paper-hero .claw-sheet-fold {
+    width: 44px !important;
+    height: 44px !important;
+  }
+  .claw-paper-note .claw-sheet-fold {
+    width: 20px !important;
+    height: 20px !important;
+  }
+  .claw-home-action-dock {
+    min-height: 78px;
+  }
+  .claw-home-action-dock button {
+    min-width: 88px !important;
+    padding: 8px 10px !important;
+  }
+  .claw-collection-object {
+    width: 50px;
+    height: 60px;
+  }
+  .claw-collection-photo {
+    width: 56px;
+    height: 46px;
+  }
+  .claw-collection-compass {
+    width: 54px;
+    height: 54px;
+  }
+}
+
+@media (max-width: 1280px) {
+  .claw-home-shell .claw-paper-sheet:first-child {
+    transform-origin: left bottom;
+  }
+  .claw-home-brand {
+    left: 128px;
+  }
+  .claw-collections {
+    gap: 2rem;
+  }
+}
+@media (max-width: 1023.98px) {
+  .claw-home-brand {
+    display: none;
+  }
+  .claw-home-stage {
+    height: calc(100dvh - 3.5rem);
+  }
+  .claw-home-shell .claw-paper-sheet {
+    width: min(78vw, 360px) !important;
+  }
+  .claw-home-shell .claw-paper-sheet > div {
+    min-height: 360px;
+  }
+  .claw-home-action-dock {
+    width: 100%;
+    overflow-x: auto;
+  }
+}
+/* 强制不透明表面：浮动工具条等不希望透出背景内容的浮层（玻璃/深色都不透）。
+   置于文件末尾，靠书写顺序压过同特异度的玻璃覆写。 */
+.claw-solid,
+html.glass .claw-solid {
+  background-color: #ffffff !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html.dark .claw-solid,
+html.glass.dark .claw-solid {
+  background-color: #1c2128 !important;
+}
+
+/* Home rules must stay after the legacy responsive concept styles above. */
+@media (min-width: 1024px) {
+  .claw-home-shell .claw-home-create {
+    top: 20px;
+    right: 28px;
+    display: flex !important;
+    width: auto !important;
+    height: 50px !important;
+    padding-inline: 20px !important;
+    color: #ffffff !important;
+    background: #2563eb !important;
+    border: 1px solid #1d4ed8 !important;
+    border-radius: 14px !important;
+    box-shadow: 0 12px 26px -16px rgba(37, 99, 235, 0.75) !important;
+  }
+
+  .claw-home-shell .claw-home-create:hover {
+    background: #1d4ed8 !important;
+  }
+
+  .claw-home-shell .claw-collections {
+    flex: 0 0 auto;
+    gap: 12px !important;
+  }
+
+  .claw-home-shell .claw-collections button {
+    display: flex;
+    flex: 0 0 138px;
+    width: 138px !important;
+    min-height: 88px;
+    flex-direction: row !important;
+    gap: 10px !important;
+    padding: 10px 12px;
+    border: 1px solid #dce2ea;
+    border-radius: 16px;
+    background: #ffffff;
+    text-align: left;
+  }
+
+  .claw-home-shell .claw-collections button > span:last-child {
+    display: block;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .claw-home-shell .claw-collections button span span:first-child,
+  .claw-home-shell .claw-collections button span span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1320px) {
+  .claw-home-shell .claw-collections button {
+    flex-basis: 138px;
+    width: 138px !important;
+  }
+}
+
+@media (min-width: 1024px) {
+  .claw-home-shell .claw-recent-row-sparse {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1023.98px) {
+  .claw-home-shell.claw-canvas {
+    background: #f4f6f9;
+  }
+
+  .claw-home-stage {
+    height: calc(100dvh - 3.5rem);
+  }
+
+  .claw-home-content {
+    display: block;
+    padding: 20px 16px 104px !important;
+  }
+
+  .claw-home-mobile-bar {
+    display: flex;
+    margin-bottom: 32px;
+  }
+
+  .claw-home-header {
+    margin-bottom: 32px !important;
+  }
+
+  .claw-home-header h1 {
+    max-width: 280px;
+    font-size: 34px !important;
+    line-height: 1.12 !important;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+
+  .claw-home-header p {
+    margin-top: 10px !important;
+    font-size: 14px !important;
+  }
+
+  .claw-recent-title {
+    padding-bottom: 8px;
+    font-size: 16px !important;
+  }
+
+  .claw-recent-title::after {
+    width: 28px;
+    background: #2563eb;
+  }
+
+  .claw-home-shell .claw-recent-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px !important;
+    overflow: visible;
+    padding: 0 !important;
+  }
+
+  .claw-home-shell .claw-paper-sheet,
+  .claw-home-shell .claw-paper-sheet:first-child {
+    width: 100% !important;
+    margin-top: 0 !important;
+    transform: none !important;
+  }
+
+  .claw-home-shell .claw-paper-sheet > div,
+  .claw-home-shell .claw-paper-hero .claw-sheet-face,
+  .claw-home-shell .claw-paper-note .claw-sheet-face {
+    min-height: 210px !important;
+    padding: 20px !important;
+    border: 1px solid #dfe4eb;
+    border-radius: 16px !important;
+    clip-path: none !important;
+    background: #ffffff !important;
+    box-shadow: 0 10px 24px -22px rgba(15, 23, 42, 0.38) !important;
+  }
+
+  .claw-home-shell .claw-paper-hero h3,
+  .claw-home-shell .claw-paper-note h3 {
+    max-width: none !important;
+    font-size: 18px !important;
+  }
+
+  .claw-home-shell .claw-paper-hero p,
+  .claw-home-shell .claw-paper-note p {
+    font-size: 13px !important;
+    line-height: 1.65 !important;
+    -webkit-line-clamp: 3 !important;
+  }
+
+  .claw-home-shell .claw-sheet-fold {
+    display: none;
+  }
+
+  .claw-home-bottom {
+    display: grid !important;
+    grid-template-columns: 1fr;
+    gap: 16px !important;
+    margin-top: 20px !important;
+    padding: 0 !important;
+  }
+
+  .claw-home-action-dock {
+    display: grid !important;
+    width: 100%;
+    min-height: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    overflow: visible;
+    padding: 6px;
+    border: 1px solid #dfe4eb;
+    border-radius: 16px;
+    background: #ffffff;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .claw-home-action-dock button {
+    min-width: 0 !important;
+    gap: 6px !important;
+    padding: 12px 6px !important;
+    border-radius: 12px !important;
+    font-size: 12px !important;
+  }
+
+  .claw-home-dock-segment::before {
+    display: none;
+  }
+
+  .claw-home-shell .claw-collections {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px !important;
+  }
+
+  .claw-home-shell .claw-collections button {
+    width: 100% !important;
+    min-height: 86px;
+    flex-direction: column !important;
+    gap: 6px !important;
+    padding: 10px 6px;
+    border: 1px solid #dfe4eb;
+    border-radius: 14px;
+    background: #ffffff;
+    text-align: center;
+  }
+
+  .claw-home-shell .claw-collection-object,
+  .claw-home-shell .claw-collection-photo,
+  .claw-home-shell .claw-collection-compass {
+    width: 34px;
+    height: 38px;
+  }
+
+  .claw-home-shell .claw-collections button span span:first-child {
+    font-size: 11px !important;
+  }
+
+  .claw-home-shell .claw-collections button span span:last-child {
+    font-size: 10px !important;
+  }
+}
+/* claw-solid 是标准不透明纸面：玻璃的"发丝高光边"（半透明白）在白底上不可见，
+   此处恢复设计既定的 slate 边框色 */
+html.glass .claw-solid .border-slate-100,
+html.glass .claw-solid .border-slate-200 {
+  border-color: #e2e8f0 !important;
+}
+html.glass.dark .claw-solid .border-slate-100,
+html.glass.dark .claw-solid .border-slate-200 {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Standalone management pages: files, tokens, workspace settings, archive. */
+.claw-standalone {
+  min-height: 100dvh;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(247, 249, 252, 0.94)),
+    repeating-linear-gradient(90deg, rgba(15, 23, 42, 0.018) 0 1px, transparent 1px 76px),
+    var(--claw-canvas);
+  color: var(--claw-ink);
+}
+html.dark .claw-standalone {
+  background:
+    linear-gradient(180deg, rgba(8, 13, 21, 0.94), rgba(12, 17, 26, 0.98)),
+    repeating-linear-gradient(90deg, rgba(148, 163, 184, 0.035) 0 1px, transparent 1px 76px),
+    var(--claw-canvas);
+}
+.claw-page-wrap {
+  width: min(100% - 2rem, 1180px);
+  margin-inline: auto;
+  padding: 2rem 0 4rem;
+}
+.claw-page-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+}
+.claw-page-kicker {
+  margin-bottom: 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--claw-accent);
+}
+.claw-page-title {
+  font-size: clamp(2rem, 4vw, 3.1rem);
+  line-height: 1.08;
+  font-weight: 760;
+  color: var(--claw-ink);
+}
+.claw-page-desc {
+  margin-top: 0.6rem;
+  max-width: 42rem;
+  color: var(--claw-secondary);
+  font-size: 0.94rem;
+  line-height: 1.7;
+}
+.claw-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.55rem;
+}
+.claw-card {
+  background: var(--claw-paper);
+  border: 1px solid var(--claw-hairline);
+  border-radius: 20px;
+  box-shadow: var(--claw-soft-shadow);
+}
+.claw-card-flat {
+  background: var(--claw-paper);
+  border: 1px solid var(--claw-hairline);
+  border-radius: 16px;
+}
+.claw-ghost-button,
+.claw-primary-button,
+.claw-danger-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 2.5rem;
+  border-radius: 12px;
+  padding: 0.58rem 0.9rem;
+  font-size: 0.875rem;
+  font-weight: 650;
+  transition: background-color var(--claw-duration-fast) var(--claw-ease),
+    border-color var(--claw-duration-fast) var(--claw-ease),
+    color var(--claw-duration-fast) var(--claw-ease),
+    transform var(--claw-duration-fast) var(--claw-ease);
+}
+.claw-ghost-button {
+  border: 1px solid var(--claw-hairline);
+  background: rgba(255, 255, 255, 0.72);
+  color: #3f4856;
+}
+.claw-ghost-button:hover {
+  border-color: rgba(10, 132, 255, 0.32);
+  color: var(--claw-accent-strong);
+  background: #ffffff;
+}
+.claw-primary-button {
+  border: 1px solid rgba(10, 132, 255, 0.16);
+  background: var(--claw-accent);
+  color: #ffffff;
+  box-shadow: 0 12px 30px -18px rgba(10, 132, 255, 0.7);
+}
+.claw-primary-button:hover {
+  background: var(--claw-accent-strong);
+}
+.claw-danger-button {
+  border: 1px solid rgba(194, 65, 75, 0.22);
+  background: #fff;
+  color: var(--claw-danger);
+}
+.claw-danger-button:hover {
+  background: rgba(194, 65, 75, 0.07);
+}
+.claw-input {
+  border: 1px solid var(--claw-hairline);
+  border-radius: 14px;
+  background: #ffffff;
+  color: var(--claw-ink);
+  outline: none;
+  transition: border-color var(--claw-duration-fast) var(--claw-ease),
+    box-shadow var(--claw-duration-fast) var(--claw-ease);
+}
+.claw-input:focus {
+  border-color: rgba(10, 132, 255, 0.48);
+  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.12);
+}
+.claw-status {
+  border-radius: 14px;
+  border: 1px solid rgba(10, 132, 255, 0.15);
+  background: rgba(10, 132, 255, 0.08);
+  color: var(--claw-accent-strong);
+}
+.claw-table {
+  overflow: hidden;
+  background: var(--claw-paper);
+  border: 1px solid var(--claw-hairline);
+  border-radius: 18px;
+  box-shadow: var(--claw-soft-shadow);
+}
+.claw-table-head,
+.claw-table-row {
+  display: grid;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.82rem 1rem;
+}
+.claw-table-head {
+  border-bottom: 1px solid var(--claw-hairline);
+  background: #f7f9fc;
+  color: var(--claw-secondary);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.claw-table-row {
+  border-bottom: 1px solid rgba(217, 223, 231, 0.75);
+  font-size: 0.875rem;
+}
+.claw-table-row:last-child {
+  border-bottom: 0;
+}
+.claw-table-row:hover {
+  background: #f8fbff;
+}
+html.dark .claw-card,
+html.dark .claw-card-flat,
+html.dark .claw-table {
+  background: var(--claw-paper);
+  border-color: var(--claw-hairline);
+}
+html.dark .claw-ghost-button,
+html.dark .claw-danger-button,
+html.dark .claw-input {
+  background: rgba(17, 23, 32, 0.94);
+  color: #e7edf6;
+  border-color: var(--claw-hairline);
+}
+html.dark .claw-table-head {
+  background: #151d28;
+}
+html.dark .claw-table-row {
+  border-color: rgba(37, 48, 64, 0.82);
+}
+html.dark .claw-table-row:hover {
+  background: #141c27;
+}
+@media (max-width: 760px) {
+  .claw-page-wrap {
+    width: min(100% - 1rem, 1180px);
+    padding: 1rem 0 5rem;
+  }
+  .claw-page-top {
+    flex-direction: column;
+  }
+  .claw-page-actions {
+    justify-content: flex-start;
+  }
+}
+
+/* ===========================================================================
+   Interaction polish — applies app-wide (added in the interaction pass).
+   =========================================================================== */
+
+/* Custom scrollbars: thin, theme-aware, unobtrusive on glass/dark surfaces. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 116, 139, 0.45) transparent;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.4);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.65);
+  background-clip: content-box;
+}
+html.dark * {
+  scrollbar-color: rgba(148, 163, 184, 0.32) transparent;
+}
+html.dark ::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.3);
+  background-clip: content-box;
+}
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.5);
+  background-clip: content-box;
+}
+
+/* Press feedback: a subtle, consistent "pressed" cue on real buttons and
+   role=button elements. Skipped for disabled and for the dock (its scale is
+   driven per-frame by rAF, so we use brightness instead of transform there). */
+button:active:not(:disabled):not([aria-disabled="true"]),
+[role="button"]:active:not([aria-disabled="true"]) {
+  transform: translateY(0.5px);
+}
+.claw-dock button:active:not(:disabled),
+.claw-dock [role="button"]:active {
+  transform: none;
+  filter: brightness(0.96);
+}
+.ProseMirror a:active {
+  color: #1e40af;
+}
+
+/* Glass paper / sheet: smooth the elevation change on hover. */
+.claw-paper-sheet > div {
+  transition: box-shadow var(--claw-duration) var(--claw-ease),
+    transform var(--claw-duration) var(--claw-ease);
+}
+
+/* Editor column-resize handle: keep the 3px visual but widen the hit area so it
+   is grabbable (and reachable on coarse pointers). */
+.ProseMirror .column-resize-handle {
+  width: 8px;
+  right: -4px;
+  background-color: transparent;
+}
+.ProseMirror .column-resize-handle::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 3px;
+  transform: translateX(-50%);
+  background-color: #2563eb;
+}
+
+/* Contain scroll chaining inside scrollable panes / popovers / drawers. */
+.tableWrapper,
+.ProseMirror pre,
+[data-claw-scroll] {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* 裸表单控件（没写任何 bg-* 类）在 color-scheme:dark 下会拿到浏览器 UA 的
+   灰底（rgb(59,59,59)），在深色工具栏/弹层里冒出亮块。统一改为透明继承所在
+   表面；显式写了 bg-* 的控件不受影响（类选择器特异度更高）。 */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+textarea,
+select {
+  background-color: transparent;
+}
+
+/* 材质/温度等 range 滑块：主题色 + 深色下轨道不再刺眼的纯白 */
+input[type="range"] {
+  accent-color: #2563eb;
+}
+
+/* Reduced motion: respect the OS setting. Neutralises every declarative
+   animation/transition and smooth scroll. JS-driven motion (MacDock rAF,
+   typewriter, programmatic smooth scroll) is gated separately via matchMedia. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .clawnote-msg-in {
+    animation: none !important;
+  }
+  .clawnote-caret::after {
+    animation: none !important;
+    opacity: 1;
+  }
+  .animate-spin {
+    animation: none !important;
+  }
+  button:active:not(:disabled),
+  [role="button"]:active {
+    transform: none;
+  }
+}
+
+/* Minimal document mode */
+.document-only-editor > div {
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+
+.document-only-editor .ProseMirror {
+  min-height: 460px;
+  padding: 6px 0 88px !important;
+  max-width: 860px;
+  line-height: 1.9;
+  font-size: 16px;
+  color: #1f2937;
+}
+
+.document-only-editor .ProseMirror h1,
+.document-only-editor .ProseMirror h2,
+.document-only-editor .ProseMirror h3 {
+  color: #0f172a;
+  scroll-margin-top: 96px;
+}
+
+.document-only-editor .ProseMirror h2 {
+  margin-top: 2.2em;
+}
+
+.document-only-editor .ProseMirror p {
+  margin: 0.75em 0;
+}
+
+.document-only-editor .ProseMirror > :first-child,
+.notion-grade-editor .ProseMirror > :first-child {
+  margin-top: 0;
+}
+
+.document-only-editor .ProseMirror table {
+  font-size: 14px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.document-only-editor .sticky {
+  position: sticky;
+  top: 56px;
+  border: 0 !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  background: rgba(255, 255, 255, 0.92) !important;
+}
+
+/* Markdown-like preview typography */
+.advanced-document-preview {
+  max-width: 860px;
+  padding: 16px 0 96px;
+  color: #1f2937;
+  font-size: 16px;
+  line-height: 1.85;
+}
+
+.advanced-document-preview > div + div {
+  margin-top: 1.5rem;
+}
+
+.advanced-document-preview h1,
+.advanced-document-preview h2,
+.advanced-document-preview h3,
+.advanced-document-preview h4 {
+  color: #0f172a;
+  font-weight: 700;
+  line-height: 1.25;
+  scroll-margin-top: 96px;
+}
+
+.advanced-document-preview h1 {
+  margin: 1.5rem 0 1rem;
+  font-size: 2.25rem;
+  letter-spacing: 0;
+}
+
+.advanced-document-preview h2 {
+  margin: 2.25rem 0 0.85rem;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 0.4rem;
+  font-size: 1.55rem;
+}
+
+.advanced-document-preview h3 {
+  margin: 1.75rem 0 0.7rem;
+  font-size: 1.25rem;
+}
+
+.advanced-document-preview h4 {
+  margin: 1.35rem 0 0.55rem;
+  font-size: 1.05rem;
+}
+
+.advanced-document-preview p {
+  margin: 0.8rem 0;
+}
+
+.advanced-document-preview a {
+  color: #2563eb;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.advanced-document-preview strong {
+  color: #111827;
+  font-weight: 700;
+}
+
+.advanced-document-preview em {
+  color: #334155;
+}
+
+.advanced-document-preview ul,
+.advanced-document-preview ol {
+  margin: 0.8rem 0;
+  padding-left: 1.5rem;
+}
+
+.advanced-document-preview ul {
+  list-style: disc;
+}
+
+.advanced-document-preview ol {
+  list-style: decimal;
+}
+
+.advanced-document-preview li {
+  margin: 0.35rem 0;
+  padding-left: 0.2rem;
+}
+
+.advanced-document-preview li > p {
+  margin: 0.25rem 0;
+}
+
+.advanced-document-preview blockquote {
+  margin: 1.25rem 0;
+  border-left: 4px solid #cbd5e1;
+  background: #f8fafc;
+  padding: 0.85rem 1rem;
+  color: #475569;
+}
+
+.advanced-document-preview code {
+  border-radius: 0.35rem;
+  background: #f1f5f9;
+  padding: 0.15rem 0.35rem;
+  color: #be123c;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-size: 0.9em;
+}
+
+.advanced-document-preview pre {
+  margin: 1.25rem 0;
+  overflow-x: auto;
+  border-radius: 0.75rem;
+  background: #0f172a;
+  padding: 1rem;
+  color: #e2e8f0;
+}
+
+.advanced-document-preview pre code {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font-size: 0.9rem;
+}
+
+.advanced-document-preview table {
+  width: 100%;
+  margin: 1.25rem 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  font-size: 0.92rem;
+}
+
+.advanced-document-preview th,
+.advanced-document-preview td {
+  border-right: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 0.65rem 0.8rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.advanced-document-preview th {
+  background: #f8fafc;
+  color: #0f172a;
+  font-weight: 700;
+}
+
+.advanced-document-preview tr:last-child td {
+  border-bottom: 0;
+}
+
+.advanced-document-preview th:last-child,
+.advanced-document-preview td:last-child {
+  border-right: 0;
+}
+
+.advanced-document-preview img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.75rem;
+}
+
+.advanced-document-preview hr {
+  margin: 2rem 0;
+  border: 0;
+  border-top: 1px solid #e2e8f0;
+}
+
+.advanced-document-preview ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0;
+}
+
+.advanced-document-preview ul[data-type="taskList"] li {
+  display: flex;
+  gap: 0.55rem;
+  padding-left: 0;
+}
+
+.advanced-document-preview ul[data-type="taskList"] input[type="checkbox"] {
+  margin-top: 0.55rem;
+}
+
+.advanced-document-preview details.notion-toggle {
+  margin: 1rem 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background: #f8fafc;
+  padding: 0.8rem 1rem;
+}
+
+.advanced-document-preview details.notion-toggle summary {
+  cursor: pointer;
+  color: #0f172a;
+  font-weight: 700;
+}
+
+.advanced-document-preview .notion-callout {
+  display: flex;
+  gap: 0.75rem;
+  margin: 1rem 0;
+  border: 1px solid #dbeafe;
+  border-radius: 0.9rem;
+  background: #eff6ff;
+  padding: 0.85rem 1rem;
+  color: #1e3a8a;
+}
+
+.advanced-document-preview .notion-callout p {
+  margin: 0;
+}
+
+.advanced-document-preview .notion-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+.advanced-document-preview .notion-columns > div {
+  min-width: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.9rem;
+  background: #f8fafc;
+  padding: 0.9rem;
+}
+
+.advanced-document-preview .notion-page-mention,
+.advanced-document-preview .notion-database-embed {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 0.5rem;
+  background: #f1f5f9;
+  padding: 0.15rem 0.45rem;
+  color: #1e40af;
+  text-decoration: none;
+}
+
+/* Notion-grade editor polish */
+.notion-grade-editor {
+  --editor-muted: #64748b;
+  --editor-border: #e2e8f0;
+}
+
+.notion-grade-editor .notion-grade-content {
+  line-height: 1.85;
+  color: #1f2937;
+  caret-color: #2563eb;
+}
+
+.notion-grade-editor .ProseMirror p {
+  margin: 0.35rem 0;
+  min-height: 1.85rem;
+  border-radius: 8px;
+}
+
+.notion-grade-editor .ProseMirror p:hover,
+.notion-grade-editor .ProseMirror li:hover,
+.notion-grade-editor .ProseMirror h1:hover,
+.notion-grade-editor .ProseMirror h2:hover,
+.notion-grade-editor .ProseMirror h3:hover {
+  background: linear-gradient(90deg, rgba(248, 250, 252, 0.8), rgba(255, 255, 255, 0));
+}
+
+.notion-grade-editor .ProseMirror h1 {
+  margin-top: 2rem;
+  margin-bottom: 0.75rem;
+  font-size: 2.05rem;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+
+.notion-grade-editor .ProseMirror h2 {
+  margin-top: 1.75rem;
+  margin-bottom: 0.55rem;
+  font-size: 1.45rem;
+  line-height: 1.35;
+  letter-spacing: 0;
+}
+
+.notion-grade-editor .ProseMirror h3 {
+  margin-top: 1.35rem;
+  margin-bottom: 0.4rem;
+  font-size: 1.1rem;
+  line-height: 1.45;
+}
+
+.notion-grade-editor .ProseMirror blockquote {
+  margin: 1rem 0;
+  border-left: 4px solid #cbd5e1;
+  background: #f8fafc;
+  border-radius: 0 14px 14px 0;
+  padding: 0.7rem 1rem;
+  color: #475569;
+}
+
+.notion-grade-editor .ProseMirror ul,
+.notion-grade-editor .ProseMirror ol {
+  margin: 0.35rem 0;
+  padding-left: 1.5rem;
+}
+
+.notion-grade-editor .ProseMirror li {
+  margin: 0.25rem 0;
+  border-radius: 8px;
+}
+
+.notion-grade-editor .ProseMirror pre {
+  margin: 1rem 0;
+  border-radius: 16px;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-size: 0.9rem;
+}
+
+.notion-grade-editor .ProseMirror code {
+  background: #f1f5f9;
+  color: #334155;
+  border-radius: 6px;
+}
+
+.notion-grade-editor .ProseMirror .tableWrapper {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0.9rem 0 1.1rem;
+  overflow-x: auto;
+  border-radius: 12px;
+}
+
+.notion-grade-editor .ProseMirror table {
+  display: table;
+  width: auto;
+  max-width: 100%;
+  margin: 0.9rem 0 1.1rem;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.notion-grade-editor .ProseMirror .tableWrapper table {
+  max-width: none;
+  margin: 0;
+}
+
+.notion-grade-editor .ProseMirror th {
+  background: #f8fafc;
+  color: #475569;
+}
+
+.notion-grade-editor .ProseMirror th,
+.notion-grade-editor .ProseMirror td {
+  position: relative;
+  border: 0;
+  border-right: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 0.45rem 0.6rem;
+  vertical-align: top;
+}
+
+.notion-grade-editor .ProseMirror th p,
+.notion-grade-editor .ProseMirror td p {
+  min-height: 1.3rem;
+  margin: 0;
+  line-height: 1.45;
+}
+
+.notion-grade-editor .ProseMirror th p:hover,
+.notion-grade-editor .ProseMirror td p:hover {
+  background: transparent;
+}
+
+.notion-grade-editor .ProseMirror tr:last-child td {
+  border-bottom: 0;
+}
+
+.notion-grade-editor .ProseMirror th:last-child,
+.notion-grade-editor .ProseMirror td:last-child {
+  border-right: 0;
+}
+
+.notion-grade-editor .ProseMirror .column-resize-handle {
+  position: absolute;
+  top: 0;
+  right: -3px;
+  bottom: -1px;
+  z-index: 20;
+  width: 6px;
+  background: #60a5fa;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.notion-grade-editor .ProseMirror th:hover .column-resize-handle,
+.notion-grade-editor .ProseMirror td:hover .column-resize-handle {
+  opacity: 0.75;
+}
+
+.notion-grade-editor .ProseMirror.resize-cursor,
+.notion-grade-editor .ProseMirror.resize-cursor * {
+  cursor: col-resize !important;
+}
+
+.notion-grade-editor .ProseMirror img {
+  margin: 1rem 0;
+  max-height: 560px;
+  border-radius: 18px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+}
+
+.notion-grade-editor .ProseMirror hr {
+  margin: 2rem 0;
+  border-top: 1px solid #e2e8f0;
+}
+
+.notion-grade-editor .ProseMirror ul[data-type="taskList"] {
+  padding-left: 0;
+}
+
+.notion-grade-editor .ProseMirror ul[data-type="taskList"] li {
+  display: flex;
+  gap: 0.55rem;
+  border-radius: 10px;
+}
+
+.notion-grade-editor .ProseMirror ul[data-type="taskList"] li:hover {
+  background: #f8fafc;
+}
+
+.notion-grade-editor .ProseMirror a {
+  color: #2563eb;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.notion-grade-editor .ProseMirror details.notion-toggle {
+  margin: 0.8rem 0;
+  border-radius: 14px;
+  background: #f8fafc;
+  padding: 0.75rem 1rem;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.notion-grade-editor .ProseMirror details.notion-toggle:hover {
+  background: #f1f5f9;
+  box-shadow: inset 0 0 0 1px #e2e8f0;
+}
+
+.notion-grade-editor .ProseMirror details.notion-toggle summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #334155;
+  list-style: none;
+}
+
+.notion-grade-editor .ProseMirror details.notion-toggle summary::-webkit-details-marker {
+  display: none;
+}
+
+.notion-grade-editor .ProseMirror details.notion-toggle summary::before {
+  content: "▸";
+  display: inline-block;
+  margin-right: 0.5rem;
+  transition: transform 0.15s ease;
+}
+
+.notion-grade-editor .ProseMirror details.notion-toggle[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.notion-grade-editor .ProseMirror details.notion-toggle p {
+  margin-left: 1.2rem;
+  color: #475569;
+}
+
+.notion-grade-editor .ProseMirror .notion-callout {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  margin: 1rem 0;
+  border: 1px solid #bfdbfe;
+  border-radius: 16px;
+  background: #eff6ff;
+  padding: 0.85rem 1rem;
+  color: #1e3a8a;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.06);
+}
+
+.notion-grade-editor .ProseMirror .notion-callout p {
+  margin: 0;
+}
+
+.notion-grade-editor .ProseMirror .notion-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+.notion-grade-editor .ProseMirror .notion-columns > div {
+  min-height: 72px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 16px;
+  background: #f8fafc;
+  padding: 0.75rem 1rem;
+}
+
+.notion-grade-editor .ProseMirror .notion-math {
+  margin: 1rem 0;
+  border-radius: 16px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  padding: 1rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  color: #334155;
+  text-align: center;
+}
+
+.notion-grade-editor .ProseMirror .notion-database-embed {
+  margin: 1rem 0;
+  border-radius: 18px;
+  border: 1px solid #dbeafe;
+  background: linear-gradient(135deg, #eff6ff, #ffffff);
+  padding: 1rem;
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+.notion-grade-editor .ProseMirror .notion-page-mention {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 8px;
+  background: #f1f5f9;
+  padding: 0.1rem 0.4rem;
+  color: #0f172a;
+  text-decoration: none;
+}
+
+.notion-grade-editor .ProseMirror pre code.language-mermaid {
+  color: #bfdbfe;
+}
+
+.notion-grade-editor .ProseMirror .selectedCell:after {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: rgba(37, 99, 235, 0.08);
+  content: "";
+  pointer-events: none;
+}
+
+.notion-grade-editor .ProseMirror-focused {
+  outline: none;
+}
+
+@media (max-width: 900px) {
+  .document-only-editor .ProseMirror {
+    max-width: 100%;
+    font-size: 15px;
+  }
+
+  .advanced-document-preview {
+    max-width: 100%;
+    font-size: 15px;
+  }
+
+  .advanced-document-preview .notion-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .notion-grade-editor .ProseMirror .notion-columns {
+    grid-template-columns: 1fr;
+  }
+}

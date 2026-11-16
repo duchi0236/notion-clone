@@ -1,0 +1,102 @@
+[
+  {
+    "file": "bitable/BitableApp.tsx",
+    "controls": 31
+  },
+  {
+    "file": "bitable/CalendarBitableView.tsx",
+    "controls": 10
+  },
+  {
+    "file": "bitable/Cell.tsx",
+    "controls": 22
+  },
+  {
+    "file": "bitable/DashboardView.tsx",
+    "controls": 17
+  },
+  {
+    "file": "bitable/DatePicker.tsx",
+    "controls": 12
+  },
+  {
+    "file": "bitable/FieldEditor.tsx",
+    "controls": 20
+  },
+  {
+    "file": "bitable/FormView.tsx",
+    "controls": 2
+  },
+  {
+    "file": "bitable/GalleryView.tsx",
+    "controls": 4
+  },
+  {
+    "file": "bitable/GanttView.tsx",
+    "controls": 6
+  },
+  {
+    "file": "bitable/GridView.tsx",
+    "controls": 14
+  },
+  {
+    "file": "bitable/KanbanView.tsx",
+    "controls": 2
+  },
+  {
+    "file": "bitable/LinkPicker.tsx",
+    "controls": 7
+  },
+  {
+    "file": "bitable/RecordDrawer.tsx",
+    "controls": 15
+  },
+  {
+    "file": "bitable/Toolbar.tsx",
+    "controls": 46
+  },
+  {
+    "file": "calendar/CalendarApp.tsx",
+    "controls": 31
+  },
+  {
+    "file": "calendar/EventEditor.tsx",
+    "controls": 24
+  },
+  {
+    "file": "calendar/MonthView.tsx",
+    "controls": 6
+  },
+  {
+    "file": "calendar/TimeGridView.tsx",
+    "controls": 2
+  },
+  {
+    "file": "calendar/YearView.tsx",
+    "controls": 4
+  },
+  {
+    "file": "production/ProductionApp.tsx",
+    "controls": 51
+  },
+  {
+    "file": "production/ProductionGitPanel.tsx",
+    "controls": 4
+  },
+  {
+    "file": "production/ProductionRevisionHistory.tsx",
+    "controls": 2
+  },
+  {
+    "file": "production/ProductionSchedule.tsx",
+    "controls": 17
+  },
+  {
+    "file": "agent/AgentSkillPanel.tsx",
+    "controls": 10
+  },
+  {
+    "file": "agent/AiConfigPanel.tsx",
+    "controls": 11
+  }
+]

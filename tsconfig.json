@@ -35,7 +35,8 @@
     "**/*.tsx",
     ".next/types/**/*.ts",
     ".next-user-live/types/**/*.ts",
-    ".next-isolated-fix/types/**/*.ts"
+    ".next-isolated-fix/types/**/*.ts",
+    ".next-unified/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",
@@ -43,6 +44,9 @@
     "mobile",
     "packages/openclaw-clawnote",
     "src/components/clawnote/ClawNoteWorkspace.tsx",
-    "src/components/clawnote/ClawNoteWorkspaceSafe.tsx"
+    "src/components/clawnote/ClawNoteWorkspaceSafe.tsx",
+    "apps/astryx",
+    "plugins/dsh-clawnote",
+    "apps/astryx/dist"
   ]
 }
