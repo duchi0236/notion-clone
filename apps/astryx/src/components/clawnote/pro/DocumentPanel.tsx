@@ -241,7 +241,10 @@ export function DocumentPanel({
           <HStack gap={2} vAlign="center" className="cn-document-actions">
             <IconButton title="Agent 助手" active={inspector === "agent"} onClick={() => setInspector(value => value === "agent" ? null : "agent")}><Bot size={16}/></IconButton>
             <div className="relative">
-              <UIButton ref={shareTriggerRef} title="分享" aria-label="分享" label="分享" className="cn-document-share" onClick={() => setShareOpen((v) => !v)} />
+              <UIButton ref={shareTriggerRef} title="分享" aria-label="分享" className="cn-document-share" onClick={() => setShareOpen((v) => !v)}>
+                <Share2 size={16} aria-hidden="true" className="cn-document-share-icon" />
+                <span className="cn-document-share-text">分享</span>
+              </UIButton>
               {shareOpen && <SharePopover documentId={currentDoc.id} triggerRef={shareTriggerRef} onClose={() => { setShareOpen(false); shareTriggerRef.current?.focus(); }} onPublishedChange={(published) => updateDoc({ isPublished: published })} />}
             </div>
             <IconButton title="评论" active={inspector === "comments"} onClick={() => setInspector((value) => value === "comments" ? null : "comments")}><MessageSquare className="h-4 w-4" /></IconButton>

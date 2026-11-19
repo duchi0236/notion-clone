@@ -88,10 +88,10 @@ export function MonthView({
               )}
             >
               <HStack gap={1} justify="between" className="cn-month-day-heading flex items-center justify-between px-1">
-                <UIButton onClick={()=>{setSelectedDay(cell);if(window.matchMedia("(min-width:760px)").matches)onExpandDay(cell)}} aria-label={`${cell.getMonth()+1}月${cell.getDate()}日，${total}个事件`} aria-pressed={selectedDay.getTime()===cell.getTime()}
+                <UIButton onClick={()=>{setSelectedDay(cell);if(window.matchMedia("(min-width:760px)").matches)onExpandDay(cell)}} aria-label={`${cell.getMonth()+1}月${cell.getDate()}日，${total}个事件`} aria-pressed={selectedDay.getTime()===cell.getTime()} aria-current={isToday(cell) ? "date" : undefined}
                   className={cn("cn-month-day-number",
                     "inline-flex h-6 w-6 items-center justify-center rounded-full text-xs",
-                    isToday(cell) ? "bg-red-500 font-semibold text-white" : inMonth ? "text-slate-700" : "text-slate-300",
+                    inMonth ? "text-slate-700" : "text-slate-300",
                   )}
                 >
                   {cell.getDate()}

@@ -5,6 +5,7 @@ import {InternationalizationProvider} from '@astryxdesign/core/i18n';
 import {clawnoteTheme} from './theme/clawnote';
 import zhCN from '@astryxdesign/core/locales/zh-CN.generated.js';
 import ClawNotePro from './components/clawnote/pro/ClawNotePro';
+import { WorkspaceAccessKeys, WorkspaceFiles } from './components/clawnote/pro/WorkspaceUtilities';
 import '@astryxdesign/core/reset.css';
 import '@astryxdesign/core/astryx.css';
 import '@astryxdesign/theme-neutral/theme.css';
@@ -30,6 +31,8 @@ try{
 function App(){
  const [mode,setMode]=useState<'light'|'dark'>(()=>document.documentElement.classList.contains('dark')?'dark':'light');
  useEffect(()=>{const observer=new MutationObserver(()=>setMode(document.documentElement.classList.contains('dark')?'dark':'light'));observer.observe(document.documentElement,{attributes:true,attributeFilter:['class']});return()=>observer.disconnect()},[]);
- return <Theme theme={clawnoteTheme} mode={mode}><InternationalizationProvider locale="zh-CN" messages={{'zh-CN':zhCN}}><ClawNotePro/></InternationalizationProvider></Theme>;
+ const route = window.location.pathname.replace(/\/+$/, '');
+ const Screen = route === '/files' ? WorkspaceFiles : route === '/tokens' ? WorkspaceAccessKeys : ClawNotePro;
+ return <Theme theme={clawnoteTheme} mode={mode}><InternationalizationProvider locale="zh-CN" messages={{'zh-CN':zhCN}}><Screen/></InternationalizationProvider></Theme>;
 }
 createRoot(document.getElementById('root')!).render(<App/>);

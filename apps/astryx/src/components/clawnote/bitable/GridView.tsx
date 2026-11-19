@@ -1,11 +1,12 @@
 "use client";
 import { UIButton } from '@/components/clawnote/ui/controls';
+import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
 import { Selector } from "@astryxdesign/core/Selector";
 import { Table,TableBody,TableCell,TableFooter,TableHeader,TableHeaderCell,TableRow } from "@astryxdesign/core/Table";
 import { Fragment } from "react";
 
 import { cn } from "@/lib/utils";
-import { ChevronDown,Maximize2,Plus } from "lucide-react";
+import { Check,ChevronDown,Maximize2,Plus,Sigma } from "lucide-react";
 import { useCallback,useRef,useState } from "react";
 import { CellInput,CellValue,fieldIcon } from "./Cell";
 import { cellValue,FORMAT_TINTS,matchFormats } from "./fieldMeta";
@@ -313,9 +314,21 @@ function AggFooterCell({
   onSet: (a: AggType) => void;
 }) {
   const value=agg === "none" ? "" : aggregate(agg,field,rows,schema);
+  const options = aggOptions(field).map(value => ({ value, label: value === "none" ? "汇总" : AGG_LABELS[value] }));
+  const compact = (field.width ?? 160) < 96;
   return <TableCell className="cn-grid-aggregate">
-    <Selector label={`${field.name}汇总`} isLabelHidden value={agg} variant="ghost" placement="above" width="100%"
-      options={aggOptions(field).map(value=>({value,label:value === "none" ? "汇总" : AGG_LABELS[value]}))} onChange={value=>onSet(value as AggType)}/>
+    {compact ? (
+      <DropdownMenu menuWidth={144} placement="above" button={{
+        label: agg === "none" ? `${field.name}汇总` : `${field.name}汇总：${AGG_LABELS[agg]}`,
+        icon: <Sigma size={14} />, isIconOnly: true, variant: "ghost", className: "cn-grid-aggregate-trigger",
+      }} items={options.map(option => ({
+        id: option.value, label: option.label, onClick: () => onSet(option.value),
+        endContent: option.value === agg ? <Check size={14} aria-label="当前选项" /> : undefined,
+      }))} />
+    ) : (
+      <Selector label={`${field.name}汇总`} isLabelHidden value={agg} variant="ghost" placement="above" width="100%"
+        options={options} onChange={value => onSet(value as AggType)} />
+    )}
     {agg !== "none" && <span className="tabular-nums">{value}</span>}
   </TableCell>;
 }

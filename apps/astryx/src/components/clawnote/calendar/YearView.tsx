@@ -3,7 +3,6 @@ import {Grid} from '@astryxdesign/core/Grid';
 import {Card} from '@astryxdesign/core/Card';
 import {UIButton} from '@/components/clawnote/ui/controls';
 
-import { cn } from "@/lib/utils";
 import { MONTHS, isToday, miniMonthGrid, startOfDay } from "./dates";
 
 const MINI_WEEKDAYS = ["日", "一", "二", "三", "四", "五", "六"];
@@ -25,7 +24,7 @@ export function YearView({
         <Card padding={3} variant="transparent" className="cn-year-month" key={month}>
           <UIButton
             onClick={() => onSelectMonth(month)}
-            className="mb-1 text-sm font-semibold text-red-500 hover:underline"
+            className="cn-year-month-label mb-1 text-sm font-semibold hover:underline"
           >
             {MONTHS[month]}
           </UIButton>
@@ -44,10 +43,8 @@ export function YearView({
                 <UIButton
                   key={i}
                   onClick={() => onSelectDay(day)}
-                  className={cn(
-                    "relative mx-auto my-0.5 inline-flex h-6 w-6 items-center justify-center rounded-full hover:bg-slate-100",
-                    isToday(day) && "bg-red-500 font-semibold text-white hover:bg-red-500",
-                  )}
+                  aria-current={isToday(day) ? "date" : undefined}
+                  className="cn-year-day relative mx-auto my-0.5 inline-flex h-6 w-6 items-center justify-center rounded-full hover:bg-slate-100"
                 >
                   {day.getDate()}
                   {has && !isToday(day) && (

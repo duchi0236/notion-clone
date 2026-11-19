@@ -1420,7 +1420,7 @@ function SettingsPanel({ workspaceName }: { workspaceName?: string }) {
 
         <Heading level={2}>空间能力</Heading>
         <Grid columns={{ minWidth: 240, max: 2 }} gap={0} className="cn-settings-capabilities">
-          <SettingsLink href="/files" icon={<Upload />} title="旧版附件管理" desc="查看此前上传的附件和公开链接" />
+          <SettingsLink href="/files" icon={<Upload />} title="文件管理" desc="上传附件并复制链接" />
           <SettingsCard icon={<Share2 />} title="发布与分享" desc="公开链接、只读发布、链接过期和密码访问。" />
           <SettingsCard icon={<ShieldCheck />} title="权限模型" desc="workspace / page / database / view 五层权限。" />
           <SettingsCard icon={<Database />} title="数据库" desc="表格 / 看板 / 画册 / 日历 / 甘特 视图。" />

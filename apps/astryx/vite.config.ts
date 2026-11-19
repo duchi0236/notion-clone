@@ -12,7 +12,7 @@ export default defineConfig({
  })}}],
  resolve:{alias:{'@':path.resolve(__dirname,'src'),'next/link':path.resolve(__dirname,'src/platform/Link.tsx')}},
  define:{'process.env.NEXT_PUBLIC_COLLAB':JSON.stringify(process.env.NEXT_PUBLIC_COLLAB||''),'process.env.NEXT_PUBLIC_COLLAB_WS':JSON.stringify(process.env.NEXT_PUBLIC_COLLAB_WS||''),'process.env.NEXT_PUBLIC_COLLAB_WS_URL':JSON.stringify(process.env.NEXT_PUBLIC_COLLAB_WS_URL||''),'process.env.NEXT_PUBLIC_DRAWIO_URL':JSON.stringify(process.env.NEXT_PUBLIC_DRAWIO_URL||'')},
- server:{proxy:Object.fromEntries(['/api','/uploads','/_next','/account','/login','/tokens','/files','/settings','/share','/s/','/public/docs','/database'].map(key=>[key,{target,changeOrigin:true,timeout:0,proxyTimeout:0,configure(proxy){proxy.on('proxyReq',(upstream,req)=>{
+ server:{proxy:Object.fromEntries(['/api','/uploads','/_next','/account','/login','/settings','/share','/s/','/public/docs','/database'].map(key=>[key,{target,changeOrigin:true,timeout:0,proxyTimeout:0,configure(proxy){proxy.on('proxyReq',(upstream,req)=>{
    // Incoming mutations are validated by the origin guard above. Translate
    // that trusted origin to the backend origin; preserve cookies and auth.
    if(req.headers.origin&&['http://127.0.0.1:4188','http://localhost:4188','http://127.0.0.1:4190','http://localhost:4190'].includes(req.headers.origin))upstream.setHeader('origin',target);

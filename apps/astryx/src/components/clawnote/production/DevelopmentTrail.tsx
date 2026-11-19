@@ -188,7 +188,12 @@ function Step({ done, title, line, children }: { done: boolean; title: string; l
       <span className="cn-devtrail-mark" aria-hidden="true">{done && <Check size={11} strokeWidth={2.5} />}</span>
       <h3>{title}<span className="cn-devtrail-sr">{done ? "，已完成" : "，未完成"}</span></h3>
       <p>{line}</p>
-      {children && <details className="cn-devtrail-fold"><summary>展开</summary>{children}</details>}
+      {children && (
+        <Collapsible defaultIsOpen={false} className="cn-devtrail-more cn-devtrail-fold"
+          trigger={<span className="cn-disclosure-label">展开{title}</span>}>
+          {children}
+        </Collapsible>
+      )}
     </li>
   );
 }
@@ -321,6 +326,8 @@ export function DevelopmentTrail({ project }: { project: Pick<ProductionProject,
   const visible = hidden ? filtered.slice(-12) : filtered;
   const index = Math.max(0, visible.findIndex(round => round.id === selectedId));
   const selected = visible.find(round => round.id === selectedId) ?? visible[visible.length - 1];
+  const selectedRoundId = selected?.id;
+  const visibleRoundCount = visible.length;
   const round = detail && detail.round.id === selected?.id ? detail : null;
 
   useEffect(() => {
@@ -332,12 +339,19 @@ export function DevelopmentTrail({ project }: { project: Pick<ProductionProject,
 
   useEffect(() => {
     const strip = route.current;
-    const stop = selected ? stops.current.get(selected.id)?.closest("li") : null;
-    if (!strip || !stop || strip.scrollWidth <= strip.clientWidth) return;
-    const start = (stop as HTMLElement).offsetLeft;
-    if (selected && selected.id === visible[visible.length - 1]?.id) strip.scrollLeft = strip.scrollWidth;
-    else if (start < strip.scrollLeft || start > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = start - strip.clientWidth / 2;
-  }, [selected, visible]);
+    const stop = selectedRoundId ? stops.current.get(selectedRoundId)?.closest("li") : null;
+    if (!strip || !stop) return;
+    const revealSelected = () => {
+      const viewport = strip.getBoundingClientRect();
+      const item = stop.getBoundingClientRect();
+      if (item.left < viewport.left) strip.scrollLeft += item.left - viewport.left;
+      else if (item.right > viewport.right) strip.scrollLeft += item.right - viewport.right;
+    };
+    revealSelected();
+    const observer = new ResizeObserver(revealSelected);
+    observer.observe(strip);
+    return () => observer.disconnect();
+  }, [selectedRoundId, visibleRoundCount]);
 
   function onRouteKey(event: KeyboardEvent<HTMLElement>) {
     const next = event.key === "ArrowRight" ? index + 1 : event.key === "ArrowLeft" ? index - 1 : event.key === "Home" ? 0 : event.key === "End" ? visible.length - 1 : -1;

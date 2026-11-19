@@ -178,6 +178,8 @@ html.dark .claw-product[data-view="docs"] { --cn-ink: #f0efed; --cn-surface: #19
 }
 .claw-product .cn-document-location > span:last-child > span { color: var(--cn-ink); }
 .claw-product .cn-document-toolbar .cn-document-share { color: var(--cn-ink); }
+.claw-product .cn-document-share-icon { display: none; }
+.claw-product .cn-document-tags-label { flex: none; white-space: nowrap; }
 html.dark .claw-product .cn-document-tags-row > .cn-document-tags-label { background: transparent; }
 html.dark .claw-product .cn-brand-name { color: var(--cn-ink); }
 html.dark .claw-product .cn-tree-row > button { color: var(--cn-secondary); }
@@ -202,6 +204,8 @@ html.dark .claw-product .cn-tree-row > button > span:first-child { color: var(--
     padding: 0 6px;
     white-space: nowrap;
   }
+  .claw-product .cn-document-share-icon { display: block; }
+  .claw-product .cn-document-share-text { display: none; }
   .claw-product .cn-document-page { padding: 40px 24px 100px; }
   .claw-product .cn-document-title { font-size: 32px; line-height: 40px; }
   .claw-product .cn-document-property { grid-template-columns: 16px 88px minmax(0, 1fr); font-size: 14px; }

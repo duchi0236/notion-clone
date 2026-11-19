@@ -209,12 +209,8 @@ export function TimeGridView({
         {days.map((day) => (
           <div key={day.getTime()} className="flex-1 py-2 text-center">
             <div className="text-xs text-slate-500">{WEEKDAYS[day.getDay()]}</div>
-            <div
-              className={cn(
-                "mx-auto mt-0.5 inline-flex h-7 w-7 items-center justify-center rounded-full text-sm",
-                isToday(day) ? "bg-red-500 font-semibold text-white" : "text-slate-800",
-              )}
-            >
+            <div aria-current={isToday(day) ? "date" : undefined}
+              className="cn-time-day mx-auto mt-0.5 inline-flex h-7 w-7 items-center justify-center rounded-full text-sm text-slate-800">
               {day.getDate()}
             </div>
           </div>

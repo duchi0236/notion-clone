@@ -526,7 +526,6 @@ html.dark .claw-product .cn-document-tags-row > span { background: #303030; }
   .cn-gantt-name { padding: 8px 10px; gap: 6px; font-size: 12px; }
   .cn-gantt-footer { line-height: 18px; }
   .cn-bitable:has(.cn-gantt) { flex-direction: column; }
-  .claw-product .cn-bitable:has(.cn-gantt) .cn-bitable-sidebar { width: 100%; max-height: 112px; overflow-y: auto; border-right: 0; border-bottom: 1px solid var(--cn-line); }
   .claw-product .cn-bitable:has(.cn-gantt) .cn-bitable-main { min-height: 0; }
   .claw-product .cn-calendar-toolbar button { min-height: 36px; }
   .claw-product .cn-calendar-quickbar { flex-wrap: wrap; }
