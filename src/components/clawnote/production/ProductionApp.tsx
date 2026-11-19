@@ -90,12 +90,13 @@ export function ProductionApp({ onOpenDocument, onDocumentsChanged, glassAppeara
 
  return (
    <section className="cn-production" aria-label="生产记录中心">
+     <header className="cn-production-topbar">
+       <ListChecks size={16} aria-hidden="true" />
+       <span>生产记录</span>
+     </header>
      <div className="cn-production-frame">
        <header className="cn-production-header">
-         <div>
-           <p className="cn-production-kicker"><ListChecks size={15} aria-hidden="true" /> 生产记录</p>
-           <h1>{data?.project.name ?? "生产记录"}</h1>
-         </div>
+         <h1>{data?.project.name ?? "生产记录"}</h1>
          <div className="cn-production-toolbar">
            {glassAppearance && <button type="button" className="cn-production-button cn-production-glass-toggle"
              aria-label="玻璃质感" aria-pressed={glassAppearance.enabled} title={glassAppearance.enabled ? "关闭玻璃质感" : "开启玻璃质感"}

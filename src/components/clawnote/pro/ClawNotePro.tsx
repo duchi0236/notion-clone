@@ -230,6 +230,10 @@ export default function ClawNotePro() {
             <span className="cn-brand-mark"><BookOpen size={19} strokeWidth={1.8} /></span>
             <span className="cn-brand-name">ClawNote<span title={store.workspace?.name}>{store.workspace?.name || "文档工作区"}</span></span>
           </button>
+          {view === "production" && <button type="button" className="cn-icon-button cn-production-search"
+            onClick={() => setPaletteOpen(true)} aria-label="搜索工作空间" title="搜索工作空间 · ⌘ K">
+            <Search size={16} aria-hidden="true" />
+          </button>}
           <button className="cn-icon-button cn-collapse" onClick={() => setSidebarCollapsed(!sidebarCollapsed)} aria-label={sidebarCollapsed ? "展开侧栏" : "收起侧栏"} title={sidebarCollapsed ? "展开侧栏" : "收起侧栏"}>
             {sidebarCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
           </button>
@@ -241,9 +245,9 @@ export default function ClawNotePro() {
           <span>{store.loadState === "ready" ? `${activeDocs.length} 篇文档${store.canWrite ? "" : " · 只读"}` : store.loadState === "loading" ? "正在加载目录…" : "目录未确认"}</span>
           {store.workspaceNotice && <p role="alert">{store.workspaceNotice}</p>}
         </div>
-        <button className="cn-sidebar-search" onClick={() => setPaletteOpen(true)} aria-label="搜索工作空间">
+        {view !== "production" && <button className="cn-sidebar-search" onClick={() => setPaletteOpen(true)} aria-label="搜索工作空间">
           <Search size={16} /><span>搜索工作空间</span><kbd>⌘ K</kbd>
-        </button>
+        </button>}
         <nav className="cn-primary-nav" aria-label="主要功能">
           {([
             { key: "home", label: "主页", icon: <Home />, count: undefined },
