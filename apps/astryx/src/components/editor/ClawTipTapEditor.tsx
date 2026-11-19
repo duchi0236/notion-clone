@@ -2,7 +2,12 @@
 
 
 import {UIInput,UIButton} from '@/components/clawnote/ui/controls';
+import {CommandRows} from '@/components/clawnote/ui/CommandRows';
 import {Dialog} from "@astryxdesign/core/Dialog";
+import {List as AstryxList,ListItem} from "@astryxdesign/core/List";
+import {HStack,VStack} from "@astryxdesign/core/Stack";
+import {Heading,Text} from "@astryxdesign/core/Text";
+import {Button as AstryxButton} from "@astryxdesign/core/Button";
 import { BubbleMenu, EditorContent, useEditor, ReactNodeViewRenderer } from "@tiptap/react";
 import { createPortal } from "react-dom";
 import { AssetPicker, ExistingAssetChooser } from "@/components/clawnote/assets/AssetLibrary";
@@ -10,7 +15,7 @@ import { useModalA11y } from "@/hooks/useModalA11y";
 import type { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { NodeSelection } from "@tiptap/pm/state";
-import type { Node as PMNode } from "@tiptap/pm/model";
+import { DOMSerializer, type Node as PMNode } from "@tiptap/pm/model";
 import Placeholder from "@tiptap/extension-placeholder";
 import Link from "@tiptap/extension-link";
 import { handleEditorLinkClick } from "./link-navigation";
@@ -42,8 +47,18 @@ import { HtmlBlock } from "./extensions/HtmlBlock";
 import { SvgBlock } from "./extensions/SvgBlock";
 import { MediaBlock } from "./extensions/MediaBlock";
 import { MathBlock, InlineMath, Footnote, FootnoteReference, Columns, Column, Subpage, CodeBlockView } from "./extensions/DocumentElements";
+import { BlockAnchor, Bookmark, Embed, SyncedBlock, TextColor } from "./extensions/NotionBlocks";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+const cellColor = {
+  backgroundColor: {
+    default: null,
+    parseHTML: (element: HTMLElement) => element.style.backgroundColor || null,
+    renderHTML: (attributes: { backgroundColor?: string | null }) => attributes.backgroundColor ? { style: `background-color: ${attributes.backgroundColor}` } : {},
+  },
+};
+const ColoredTableCell = TableCell.extend({ addAttributes() { return { ...this.parent?.(), ...cellColor }; } });
+const ColoredTableHeader = TableHeader.extend({ addAttributes() { return { ...this.parent?.(), ...cellColor }; } });
 const lowlight = createLowlight(common);
 const PreviewCodeBlock = CodeBlockLowlight.extend({
   addNodeView() { return ReactNodeViewRenderer(CodeBlockView); },
@@ -91,6 +106,8 @@ import {
   Keyboard,
   Link2,
   Loader2,
+  MessageSquare,
+  Search,
   List,
   ListOrdered,
   ListTree,
@@ -135,11 +152,22 @@ type CommandItem = {
   replaceSlash?: boolean;
 };
 
+const TEXT_COLORS = ["#272b30", "#b42318", "#88531b", "#346b55", "#2269b9", "#6941c6"];
+const BACKGROUND_COLORS = ["#fef3f2", "#fbf0df", "#eaf3ef", "#eaf1fa", "#f4ebff", "#f2f2f2"];
+
 function getSlashQuery(editor: Editor | null) {
   if (!editor) return null;
   const { from } = editor.state.selection;
   const text = editor.state.doc.textBetween(Math.max(0, from - 40), from, "\n", "\n");
   const match = text.match(/(?:^|\s)\/([^\s/]*)$/);
+  return match ? match[1] : null;
+}
+
+function getMentionQuery(editor: Editor | null) {
+  if (!editor) return null;
+  const { from } = editor.state.selection;
+  const text = editor.state.doc.textBetween(Math.max(0, from - 40), from, "\n", "\n");
+  const match = text.match(/(?:^|\s)@([^\s@]*)$/);
   return match ? match[1] : null;
 }
 
@@ -151,6 +179,9 @@ export function ClawTipTapEditor({
   docId,
   workspaceId,
   onOpenGalleryPage,
+  pages = [],
+  readOnly = false,
+  onCommented,
 }: {
   content: string;
   onChange: (html: string) => void;
@@ -159,6 +190,9 @@ export function ClawTipTapEditor({
   docId?: string;
   workspaceId?: string;
   onOpenGalleryPage?: (id: string) => void | Promise<void>;
+  pages?: { id: string; title: string }[];
+  readOnly?: boolean;
+  onCommented?: () => void;
 }) {
   const galleryOpenHandler = useRef(onOpenGalleryPage);
   galleryOpenHandler.current = onOpenGalleryPage;
@@ -210,7 +244,7 @@ export function ClawTipTapEditor({
   const selectedIndexRef = useRef(0);
   const showMenuRef = useRef(false);
   const activeBlockRef = useRef<HTMLElement | null>(null);
-  const slashHighlightRef = useRef<HTMLButtonElement | null>(null);
+  const slashHighlightRef = useRef<HTMLLIElement | null>(null);
   const blockMenuRef = useRef<HTMLDivElement | null>(null);
   const draggedBlockRef = useRef<HTMLElement | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -221,7 +255,7 @@ export function ClawTipTapEditor({
   const [slashQuery, setSlashQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [railTop, setRailTop] = useState(12);
-  const [menuPos, setMenuPos] = useState<{ top: number; left: number }>({ top: 36, left: 0 });
+  const [menuPos, setMenuPos] = useState<{ top: number; left: number; above: boolean }>({ top: 36, left: 0, above: false });
   const [blockMenu, setBlockMenu] = useState(false);
   const [imageDialogOpen, setImageDialogOpen] = useState(false);
   const [fileDialogOpen, setFileDialogOpen] = useState(false);
@@ -231,6 +265,19 @@ export function ClawTipTapEditor({
   const [subpageDialogOpen, setSubpageDialogOpen] = useState(false);
   const [subpageTitle, setSubpageTitle] = useState("新子页面");
   const [creatingSubpage, setCreatingSubpage] = useState(false);
+  const [findOpen, setFindOpen] = useState(false);
+  const [findQuery, setFindQuery] = useState("");
+  const [replaceQuery, setReplaceQuery] = useState("");
+  const [findStatus, setFindStatus] = useState("");
+  const [mentionQuery, setMentionQuery] = useState<string | null>(null);
+  const [mentionIndex, setMentionIndex] = useState(0);
+  const [commentOpen, setCommentOpen] = useState(false);
+  const [commentText, setCommentText] = useState("");
+  const [moveOpen, setMoveOpen] = useState(false);
+  const [moveError, setMoveError] = useState("");
+  const [moving, setMoving] = useState(false);
+  const mentionRef = useRef(false);
+  const mentionKeyRef = useRef<(key: string) => void>(() => {});
 
   function findBlockElement(target: EventTarget | Node | null) {
     if (!target || !(target instanceof Node)) return null;
@@ -309,9 +356,12 @@ export function ClawTipTapEditor({
       const { from } = ed.state.selection;
       const caret = ed.view.coordsAtPos(from);
       const rootRect = root.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - caret.bottom;
+      const above = spaceBelow < 280 && caret.top > spaceBelow;
       setMenuPos({
-        top: Math.round(caret.bottom - rootRect.top + 8),
+        top: Math.round((above ? caret.top - 8 : caret.bottom + 8) - rootRect.top),
         left: Math.max(0, Math.round(caret.left - rootRect.left)),
+        above,
       });
     } catch {
       /* keep previous position */
@@ -353,7 +403,9 @@ export function ClawTipTapEditor({
         },
       }),
       Underline,
-      Highlight.configure({ multicolor: false }),
+      Highlight.configure({ multicolor: true }),
+      TextColor,
+      BlockAnchor,
       TextAlign.configure({ types: ["heading", "paragraph"] }),
       PreviewCodeBlock.configure({ lowlight }),
       Link.configure({ openOnClick: false, HTMLAttributes: { target: "_blank", rel: "noopener noreferrer nofollow", title: "点击打开链接；按住 Option 点击编辑，拖选可选择文字" } }),
@@ -364,8 +416,8 @@ export function ClawTipTapEditor({
       TaskItem.configure({ nested: true }),
       Table.configure({ resizable: true, handleWidth: 8, cellMinWidth: 64, allowTableNodeSelection: true }),
       TableRow,
-      TableCell,
-      TableHeader,
+      ColoredTableCell,
+      ColoredTableHeader,
       Callout,
       Toggle,
       TableOfContents,
@@ -374,6 +426,7 @@ export function ClawTipTapEditor({
       SvgBlock,
       MediaBlock,
       MathBlock, InlineMath, Footnote, FootnoteReference, Columns, Column, Subpage,
+      SyncedBlock, Bookmark, Embed,
       EditorShortcuts,
       ...(collab && yState
         ? [
@@ -389,6 +442,10 @@ export function ClawTipTapEditor({
       onJsonChange?.(editor.getJSON());
       // Input transactions include IME composition and paste, not only keydown.
       if (showMenuRef.current) refreshSlashQuery();
+      const nextMention = getMentionQuery(editor);
+      mentionRef.current = nextMention !== null;
+      if (nextMention !== null) syncMenuToCaret();
+      setMentionQuery(nextMention);
     },
     onSelectionUpdate: () => {
       window.setTimeout(syncRailToSelection, 0);
@@ -402,6 +459,24 @@ export function ClawTipTapEditor({
         class: "clawnote-editor min-h-[360px] bg-transparent px-0 py-1 text-[16.5px] leading-8 outline-none",
       },
       handleKeyDown: (_view, event) => {
+        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f") {
+          event.preventDefault();
+          setFindOpen(true);
+          return true;
+        }
+        if (mentionRef.current && !showMenuRef.current) {
+          if (event.key === "Escape") {
+            event.preventDefault();
+            mentionRef.current = false;
+            setMentionQuery(null);
+            return true;
+          }
+          if (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Enter" || event.key === "Tab") {
+            event.preventDefault();
+            mentionKeyRef.current(event.key);
+            return true;
+          }
+        }
         if (showMenuRef.current) {
           if (event.key === "Escape") {
             event.preventDefault();
@@ -460,8 +535,25 @@ export function ClawTipTapEditor({
   useEffect(() => {
     if (!editor || !collabError) return;
     editor.commands.setContent(content, false);
-    editor.setEditable(false);
   }, [editor, collabError, content]);
+
+  useEffect(() => {
+    if (!editor) return;
+    editor.setEditable(!readOnly && !collabError);
+  }, [editor, readOnly, collabError]);
+
+  useEffect(() => {
+    const id = window.location.hash.replace(/^#b-/, "");
+    if (!id || !editor) return;
+    const target = editor.view.dom.querySelector(`[data-block-id="${CSS.escape(id)}"]`);
+    target?.scrollIntoView({ block: "center" });
+  }, [editor]);
+
+  useEffect(() => {
+    function openFind() { setFindOpen(true); }
+    window.addEventListener("clawnote:find", openFind);
+    return () => window.removeEventListener("clawnote:find", openFind);
+  }, []);
 
   useEffect(() => {
     if (!editor) return;
@@ -712,9 +804,180 @@ export function ClawTipTapEditor({
     else if (kind === "h2") c.setNode("heading", { level: 2 }).run();
     else if (kind === "h3") c.setNode("heading", { level: 3 }).run();
     else if (kind === "bullet") c.toggleBulletList().run();
+    else if (kind === "ordered") c.toggleOrderedList().run();
     else if (kind === "todo") c.toggleTaskList().run();
     else if (kind === "quote") c.toggleBlockquote().run();
+    else if (kind === "code") c.toggleCodeBlock().run();
+    else if (kind === "callout") c.setCallout().run();
     setBlockMenu(false);
+  }
+  function insertAfterActive(content: Record<string, unknown>) {
+    const ed = editorRef.current;
+    const info = activeNode();
+    if (!ed || !info) return;
+    ed.chain().focus().insertContentAt(info.pos + info.node.nodeSize, content).run();
+    setBlockMenu(false);
+  }
+  function prepareInsert() {
+    const ed = editorRef.current;
+    const info = activeNode();
+    if (!ed || !info) return false;
+    const after = info.pos + info.node.nodeSize;
+    ed.chain().insertContentAt(after, { type: "paragraph" }).focus(after + 1).run();
+    setBlockMenu(false);
+    return true;
+  }
+  function copyBlockLink() {
+    const ed = editorRef.current;
+    const info = activeNode();
+    if (!ed || !info) return;
+    let id = info.node.attrs.blockId as string | null;
+    if (!id && info.node.type.spec.attrs?.blockId) {
+      id = crypto.randomUUID();
+      ed.view.dispatch(ed.state.tr.setNodeMarkup(info.pos, undefined, { ...info.node.attrs, blockId: id }));
+    }
+    const url = id
+      ? `${window.location.origin}${window.location.pathname}${window.location.search}#b-${id}`
+      : `${window.location.origin}${window.location.pathname}${window.location.search}`;
+    void navigator.clipboard.writeText(url);
+    setBlockMenu(false);
+  }
+  function blockHtml() {
+    const ed = editorRef.current;
+    const info = activeNode();
+    if (!ed || !info) return "";
+    const holder = document.createElement("div");
+    holder.appendChild(DOMSerializer.fromSchema(ed.schema).serializeNode(info.node));
+    return holder.innerHTML;
+  }
+  async function moveBlockTo(pageId: string) {
+    const ed = editorRef.current;
+    const info = activeNode();
+    const html = blockHtml();
+    if (!ed || !info || !html || pageId === docId) return;
+    setMoving(true);
+    setMoveError("");
+    try {
+      const loaded = await fetch(`/api/documents/${encodeURIComponent(pageId)}?view=editor`).then(response => response.ok ? response.json() : null);
+      const target = loaded?.document;
+      if (!target || typeof target.contentHtml !== "string") {
+        setMoveError("目标页面正文还没有载入");
+        return;
+      }
+      const saved = await fetch(`/api/documents/${encodeURIComponent(pageId)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: target.title,
+          icon: target.icon,
+          coverImage: target.coverImage,
+          parentId: target.parentId,
+          contentHtml: `${target.contentHtml}${html}`,
+          contentText: target.contentText,
+          summary: target.summary,
+          tags: target.tags,
+          reason: "move-block",
+          expectedUpdatedAt: target.updatedAt,
+        }),
+      });
+      if (!saved.ok) {
+        setMoveError("移动失败，目标页面可能刚刚被改过");
+        return;
+      }
+      ed.view.dispatch(ed.state.tr.delete(info.pos, info.pos + info.node.nodeSize));
+      setMoveOpen(false);
+    } catch {
+      setMoveError("移动失败");
+    } finally {
+      setMoving(false);
+    }
+  }
+  function findRanges(query: string) {
+    const ed = editorRef.current;
+    const ranges: { from: number; to: number }[] = [];
+    if (!ed || !query) return ranges;
+    const needle = query.toLowerCase();
+    ed.state.doc.descendants((node, pos) => {
+      if (!node.isText || !node.text) return;
+      const text = node.text.toLowerCase();
+      let start = 0;
+      while (start < text.length) {
+        const index = text.indexOf(needle, start);
+        if (index < 0) break;
+        ranges.push({ from: pos + index, to: pos + index + query.length });
+        start = index + query.length;
+      }
+    });
+    return ranges;
+  }
+  function findNext() {
+    const ed = editorRef.current;
+    if (!ed) return;
+    const ranges = findRanges(findQuery);
+    const cursor = ed.state.selection.to;
+    const next = ranges.find(range => range.from >= cursor) ?? ranges[0];
+    if (!next) {
+      setFindStatus("没有匹配");
+      return;
+    }
+    ed.chain().focus().setTextSelection(next).scrollIntoView().run();
+    setFindStatus(`${ranges.indexOf(next) + 1} / ${ranges.length}`);
+  }
+  function replaceCurrent() {
+    const ed = editorRef.current;
+    if (!ed || !findQuery) return;
+    const selected = ed.state.doc.textBetween(ed.state.selection.from, ed.state.selection.to, "");
+    if (selected.toLowerCase() === findQuery.toLowerCase()) {
+      ed.chain().focus().insertContent(replaceQuery).run();
+    }
+    findNext();
+  }
+  function mentionItems() {
+    const query = (mentionQuery ?? "").trim().toLowerCase();
+    const today = new Date();
+    const dateLabel = `${today.getFullYear()}年${today.getMonth() + 1}月${today.getDate()}日`;
+    const dates = [{ kind: "date" as const, title: dateLabel }, { kind: "date" as const, title: "今天" }];
+    const pageItems = pages
+      .filter(page => page.id !== docId && (!query || page.title.toLowerCase().includes(query)))
+      .slice(0, 6)
+      .map(page => ({ kind: "page" as const, id: page.id, title: page.title || "无标题" }));
+    return [...dates.filter(item => !query || item.title.toLowerCase().includes(query) || (query === "date")), ...pageItems];
+  }
+  function insertMention(item: { kind: "page" | "date"; id?: string; title: string }) {
+    const ed = editorRef.current;
+    if (!ed) return;
+    const from = ed.state.selection.from;
+    const text = ed.state.doc.textBetween(Math.max(0, from - 40), from, "\n", "\n");
+    const match = text.match(/@([^\s@]*)$/);
+    if (!match) return;
+    const start = from - match[0].length;
+    const content = item.kind === "page"
+      ? { type: "text", text: `@${item.title}`, marks: [{ type: "link", attrs: { href: `/clawnote?doc=${encodeURIComponent(item.id ?? "")}` } }] }
+      : `${item.title} `;
+    ed.chain().focus().deleteRange({ from: start, to: from }).insertContent(content).run();
+    mentionRef.current = false;
+    setMentionQuery(null);
+  }
+  mentionKeyRef.current = (key: string) => {
+    const items = mentionItems();
+    if (key === "ArrowDown") setMentionIndex(index => Math.min(index + 1, Math.max(0, items.length - 1)));
+    if (key === "ArrowUp") setMentionIndex(index => Math.max(index - 1, 0));
+    if ((key === "Enter" || key === "Tab") && items[mentionIndex]) insertMention(items[mentionIndex]);
+  };
+  async function submitInlineComment() {
+    if (!docId || !commentText.trim()) return;
+    const ed = editorRef.current;
+    const quote = ed ? ed.state.doc.textBetween(ed.state.selection.from, ed.state.selection.to, " ").slice(0, 120) : "";
+    const content = quote ? `「${quote}」\n${commentText.trim()}` : commentText.trim();
+    const response = await fetch(`/api/documents/${encodeURIComponent(docId)}/comments`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ content }),
+    });
+    if (!response.ok) return;
+    setCommentText("");
+    setCommentOpen(false);
+    onCommented?.();
   }
   function onGripDragStart(event: React.DragEvent) {
     const ed = editorRef.current;
@@ -785,10 +1048,10 @@ export function ClawTipTapEditor({
     if (!editor) return;
     editor.chain().focus().insertContent({
       type: "table",
-      content: Array.from({ length: rows }, () => ({
+      content: Array.from({ length: rows }, (_, row) => ({
         type: "tableRow",
         content: Array.from({ length: cols }, () => ({
-          type: "tableCell",
+          type: row === 0 ? "tableHeader" : "tableCell",
           attrs: { colspan: 1, rowspan: 1, colwidth: [columnWidth] },
           content: [{ type: "paragraph" }],
         })),
@@ -1027,6 +1290,30 @@ export function ClawTipTapEditor({
       action: () => workspaceId ? setFileDialogOpen(true) : fileInputRef.current?.click(),
     },
     {
+      label: "网页书签",
+      hint: "把链接收成一张可点击的卡片",
+      group: "媒体",
+      icon: <Link2 className="h-4 w-4" />,
+      keywords: ["bookmark", "书签", "链接", "预览"],
+      action: () => editor.chain().focus().setBookmark().run(),
+    },
+    {
+      label: "嵌入",
+      hint: "用地址嵌入一个网页",
+      group: "媒体",
+      icon: <Link2 className="h-4 w-4" />,
+      keywords: ["embed", "嵌入", "iframe", "网页"],
+      action: () => editor.chain().focus().setEmbed().run(),
+    },
+    {
+      label: "同步块",
+      hint: "复制后，几处内容保持一致",
+      group: "结构",
+      icon: <Copy className="h-4 w-4" />,
+      keywords: ["sync", "同步", "synced"],
+      action: () => editor.chain().focus().setSyncedBlock().run(),
+    },
+    {
       label: "快捷键",
       hint: "查看所有键盘快捷键与 Markdown 语法",
       group: "媒体",
@@ -1075,7 +1362,19 @@ export function ClawTipTapEditor({
       className="group/editor relative"
       onMouseMove={(event) => syncRailToBlock(findBlockAtPoint(event.clientX, event.clientY) ?? findBlockElement(event.target))}
     >
+      {readOnly && <p className="cn-page-lock" role="status">页面已锁定，正文只读。可在右上角更多操作里解除。</p>}
       {collabError && <p role="alert" className="mb-3 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{collabError}</p>}
+      {findOpen && (
+        <form className="cn-find-bar" onSubmit={event => { event.preventDefault(); findNext(); }}>
+          <Search size={16} />
+          <UIInput aria-label="查找" value={findQuery} autoFocus placeholder="查找" onChange={event => setFindQuery(event.target.value)} />
+          <UIInput aria-label="替换为" value={replaceQuery} placeholder="替换为" onChange={event => setReplaceQuery(event.target.value)} />
+          <UIButton type="submit">下一个</UIButton>
+          <UIButton type="button" onClick={replaceCurrent}>替换</UIButton>
+          <span>{findStatus}</span>
+          <UIButton type="button" aria-label="关闭查找" onClick={() => setFindOpen(false)}><X size={14} /></UIButton>
+        </form>
+      )}
       <UIInput ref={fileInputRef} type="file" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadFile(file); }} />
       {subpageDialogOpen && <Dialog isOpen onOpenChange={open=>{if(!open)setSubpageDialogOpen(false)}} width={460} padding={6} aria-label="创建子页面">
         <form className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl" onSubmit={event => { event.preventDefault(); void createSubpage(); }}>
@@ -1129,28 +1428,53 @@ export function ClawTipTapEditor({
             ref={blockMenuRef}
             role="menu"
             aria-label="块操作"
-            className="fixed z-[56] w-48 origin-top animate-in fade-in zoom-in-95 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-2xl duration-[120ms]"
+            className="cn-block-menu fixed z-[56]"
             style={{
               top: rootRef.current.getBoundingClientRect().top + railTop + 28,
               left: Math.max(12, rootRef.current.getBoundingClientRect().left - 18),
             }}
           >
-            <BlockMenuItem icon={<Plus className="h-3.5 w-3.5" />} label="下方插入" onClick={blockInsertBelow} />
-            <BlockMenuItem icon={<Copy className="h-3.5 w-3.5" />} label="复制块" onClick={blockDuplicate} />
-            <BlockMenuItem icon={<MoveUp className="h-3.5 w-3.5" />} label="上移" onClick={() => blockMove(-1)} />
-            <BlockMenuItem icon={<MoveDown className="h-3.5 w-3.5" />} label="下移" onClick={() => blockMove(1)} />
-            <BlockMenuItem icon={<Trash2 className="h-3.5 w-3.5" />} label="删除块" tone="danger" onClick={blockDelete} />
-            <div className="my-1 border-t border-slate-100" />
-            <div className="px-2 pb-0.5 pt-1 text-[10px] font-semibold uppercase text-slate-400">转换为</div>
-            <div className="flex flex-wrap gap-1 px-1.5 pb-1">
-              <TurnIntoChip label="正文" icon={<Type className="h-3 w-3" />} onClick={() => blockTurnInto("paragraph")} />
-              <TurnIntoChip label="H1" icon={<Heading1 className="h-3 w-3" />} onClick={() => blockTurnInto("h1")} />
-              <TurnIntoChip label="H2" icon={<Heading2 className="h-3 w-3" />} onClick={() => blockTurnInto("h2")} />
-              <TurnIntoChip label="H3" icon={<Heading3 className="h-3 w-3" />} onClick={() => blockTurnInto("h3")} />
-              <TurnIntoChip label="列表" icon={<List className="h-3 w-3" />} onClick={() => blockTurnInto("bullet")} />
-              <TurnIntoChip label="待办" icon={<CheckSquare className="h-3 w-3" />} onClick={() => blockTurnInto("todo")} />
-              <TurnIntoChip label="引用" icon={<Quote className="h-3 w-3" />} onClick={() => blockTurnInto("quote")} />
-            </div>
+            <AstryxList density="compact" edge="flush">
+              <ListItem label="下方插入" startContent={<Plus size={16} strokeWidth={1.5} />} onClick={blockInsertBelow} />
+              <ListItem label="复制块" startContent={<Copy size={16} strokeWidth={1.5} />} onClick={blockDuplicate} />
+              <ListItem label="上移" startContent={<MoveUp size={16} strokeWidth={1.5} />} onClick={() => blockMove(-1)} />
+              <ListItem label="下移" startContent={<MoveDown size={16} strokeWidth={1.5} />} onClick={() => blockMove(1)} />
+              <ListItem label="删除块" startContent={<Trash2 size={16} strokeWidth={1.5} />} data-tone="danger" onClick={blockDelete} />
+            </AstryxList>
+            <Text type="supporting">转换为</Text>
+            <AstryxList density="compact" edge="flush">
+              <ListItem label="正文" startContent={<Type size={16} strokeWidth={1.5} />} onClick={() => blockTurnInto("paragraph")} />
+              <ListItem label="标题 1" startContent={<Heading1 size={16} strokeWidth={1.5} />} onClick={() => blockTurnInto("h1")} />
+              <ListItem label="标题 2" startContent={<Heading2 size={16} strokeWidth={1.5} />} onClick={() => blockTurnInto("h2")} />
+              <ListItem label="标题 3" startContent={<Heading3 size={16} strokeWidth={1.5} />} onClick={() => blockTurnInto("h3")} />
+              <ListItem label="列表" startContent={<List size={16} strokeWidth={1.5} />} onClick={() => blockTurnInto("bullet")} />
+              <ListItem label="编号" startContent={<ListOrdered size={16} strokeWidth={1.5} />} onClick={() => blockTurnInto("ordered")} />
+              <ListItem label="待办" startContent={<CheckSquare size={16} strokeWidth={1.5} />} onClick={() => blockTurnInto("todo")} />
+              <ListItem label="引用" startContent={<Quote size={16} strokeWidth={1.5} />} onClick={() => blockTurnInto("quote")} />
+              <ListItem label="代码" startContent={<Code size={16} strokeWidth={1.5} />} onClick={() => blockTurnInto("code")} />
+              <ListItem label="高亮块" startContent={<Info size={16} strokeWidth={1.5} />} onClick={() => blockTurnInto("callout")} />
+            </AstryxList>
+            <Text type="supporting">插入</Text>
+            <AstryxList density="compact" edge="flush">
+              <ListItem label="分割线" startContent={<Minus size={16} strokeWidth={1.5} />} onClick={() => insertAfterActive({ type: "horizontalRule" })} />
+              <ListItem label="折叠" startContent={<ChevronDown size={16} strokeWidth={1.5} />} onClick={() => { if (prepareInsert()) editor.chain().focus().setToggle().run(); }} />
+              <ListItem label="目录" startContent={<ListTree size={16} strokeWidth={1.5} />} onClick={() => { if (prepareInsert()) editor.chain().focus().setTableOfContents().run(); }} />
+              <ListItem label="表格" startContent={<TableIcon size={16} strokeWidth={1.5} />} onClick={() => { if (prepareInsert()) insertCompactTable(); }} />
+              <ListItem label="分栏" startContent={<Columns3 size={16} strokeWidth={1.5} />} onClick={() => { if (!editor.chain().focus().addColumn().run() && prepareInsert()) editor.chain().focus().setColumns().run(); }} />
+              <ListItem label="公式" startContent={<Code size={16} strokeWidth={1.5} />} onClick={() => { if (prepareInsert()) editor.chain().focus().setMath().run(); }} />
+              <ListItem label="图片" startContent={<ImageIcon size={16} strokeWidth={1.5} />} onClick={() => { if (prepareInsert()) setImageDialogOpen(true); }} />
+              <ListItem label="文件" startContent={<Paperclip size={16} strokeWidth={1.5} />} onClick={() => { if (prepareInsert()) workspaceId ? setFileDialogOpen(true) : fileInputRef.current?.click(); }} />
+              <ListItem label="子页面" startContent={<CornerDownRight size={16} strokeWidth={1.5} />} onClick={() => { if (prepareInsert()) setSubpageDialogOpen(true); }} />
+              <ListItem label="书签" startContent={<Link2 size={16} strokeWidth={1.5} />} onClick={() => insertAfterActive({ type: "bookmark", attrs: { url: "https://" } })} />
+              <ListItem label="嵌入" startContent={<Link2 size={16} strokeWidth={1.5} />} onClick={() => insertAfterActive({ type: "embed", attrs: { url: "https://" } })} />
+              <ListItem label="同步块" startContent={<Copy size={16} strokeWidth={1.5} />} onClick={() => insertAfterActive({ type: "syncedBlock", attrs: { syncId: crypto.randomUUID() }, content: [{ type: "paragraph", content: [{ type: "text", text: "这里的修改会同步到同一份内容" }] }] })} />
+            </AstryxList>
+            <Text type="supporting">页面</Text>
+            <AstryxList density="compact" edge="flush">
+              <ListItem label="复制块链接" startContent={<Link2 size={16} strokeWidth={1.5} />} onClick={copyBlockLink} />
+              <ListItem label="查找替换" startContent={<Search size={16} strokeWidth={1.5} />} onClick={() => { setBlockMenu(false); setFindOpen(true); }} />
+              <ListItem label="移到其他页面" startContent={<CornerDownRight size={16} strokeWidth={1.5} />} onClick={() => { setBlockMenu(false); setMoveError(""); setMoveOpen(true); }} />
+            </AstryxList>
           </div>
         </>,
         document.body,
@@ -1169,6 +1493,9 @@ export function ClawTipTapEditor({
         <Button onClick={() => editor.chain().focus().toggleStrike().run()} active={editor.isActive("strike")} title="删除线"><Strikethrough className="h-4 w-4" /></Button>
         <Button onClick={() => editor.chain().focus().toggleCode().run()} active={editor.isActive("code")} title="行内代码"><Code className="h-4 w-4" /></Button>
         <Button onClick={() => editor.chain().focus().toggleHighlight().run()} active={editor.isActive("highlight")} title="高亮"><Highlighter className="h-4 w-4" /></Button>
+        <span className="cn-color-dots" aria-label="文字颜色">{TEXT_COLORS.map(color => <AstryxButton key={color} type="button" variant="ghost" className="cn-color-swatch" label={`文字颜色 ${color}`} isIconOnly icon={<span aria-hidden="true" />} tooltip="文字颜色" style={{ background: color }} onMouseDown={event => event.preventDefault()} onClick={() => editor.chain().focus().setTextColor(color).run()} />)}</span>
+        <span className="cn-color-dots" aria-label="背景颜色">{BACKGROUND_COLORS.map(color => <AstryxButton key={color} type="button" variant="ghost" className="cn-color-swatch" label={`背景颜色 ${color}`} isIconOnly icon={<span aria-hidden="true" />} tooltip="背景颜色" style={{ background: color }} onMouseDown={event => event.preventDefault()} onClick={() => editor.chain().focus().setHighlight({ color }).run()} />)}</span>
+        <Button onClick={() => setCommentOpen(true)} title="评论这段文字"><MessageSquare className="h-4 w-4" /></Button>
         <span className="mx-0.5 h-5 w-px bg-slate-200" />
         <Button onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()} active={editor.isActive("heading", { level: 1 })} title="标题 1">H1</Button>
         <Button onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} active={editor.isActive("heading", { level: 2 })} title="标题 2">H2</Button>
@@ -1188,6 +1515,8 @@ export function ClawTipTapEditor({
         shouldShow={({ editor }) => editor.isActive("table")}
         className="claw-solid flex w-max max-w-[calc(100vw-2rem)] flex-nowrap items-center gap-1 overflow-x-auto whitespace-nowrap rounded-xl border border-slate-200 bg-white p-1 shadow-xl"
       >
+        <TableButton title="表头行" onClick={() => editor.chain().focus().toggleHeaderRow().run()}>表头</TableButton>
+        <span className="cn-color-dots" aria-label="单元格颜色">{BACKGROUND_COLORS.map(color => <AstryxButton key={color} type="button" variant="ghost" className="cn-color-swatch" label={`单元格颜色 ${color}`} isIconOnly icon={<span aria-hidden="true" />} tooltip="单元格颜色" style={{ background: color }} onMouseDown={event => event.preventDefault()} onClick={() => editor.chain().focus().setCellAttribute("backgroundColor", color).run()} />)}</span>
         <TableButton title="紧凑宽度" onClick={() => resizeActiveTable(104)}><Minimize2 className="h-3.5 w-3.5" />紧凑</TableButton>
         <TableButton title="放宽列宽" onClick={() => resizeActiveTable(164)}><Maximize2 className="h-3.5 w-3.5" />放宽</TableButton>
         <span className="mx-0.5 h-5 w-px shrink-0 bg-slate-200" />
@@ -1204,66 +1533,94 @@ export function ClawTipTapEditor({
           role="listbox"
           aria-label="快速插入块"
           aria-activedescendant={filteredActions[selectedIndex] ? `slash-option-${selectedIndex}` : undefined}
-          style={{ top: menuPos.top, left: menuPos.left }}
-          className="absolute z-30 w-[316px] origin-top-left animate-in fade-in zoom-in-95 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl duration-[120ms]"
+          style={{ top: menuPos.top, left: menuPos.left, transform: menuPos.above ? "translateY(-100%)" : undefined }}
+          className="cn-caret-menu"
         >
-          <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2">
-            <div>
-              <div className="text-xs font-medium text-slate-500">快速插入</div>
-              {slashQuery && <div className="mt-0.5 text-[11px] text-slate-400">搜索：{slashQuery}</div>}
-            </div>
-            <kbd className="rounded-md bg-slate-100 px-2 py-1 text-[11px] text-slate-400">ESC</kbd>
-          </div>
-          <div className="max-h-[390px] overflow-y-auto p-2">
-            {filteredActions.length === 0 && (
-              <div className="rounded-lg px-3 py-6 text-center text-sm text-slate-400">没有找到这个块，试试“标题”“表格”或“上传”。</div>
-            )}
-            {(["基础", "结构", "媒体"] as CommandGroup[]).map((group) => (
-              groupedActions[group].length > 0 && (
-                <div key={group} className="mb-2 last:mb-0">
-                  <div className="px-2 py-1 text-[11px] font-semibold uppercase text-slate-400">{group}</div>
-                  {groupedActions[group].map((item) => {
+          <VStack gap={2}>
+            <HStack vAlign="center" justify="between">
+              <VStack gap={0}>
+                <Text type="label" weight="medium">快速插入</Text>
+                {slashQuery ? <Text type="supporting">搜索：{slashQuery}</Text> : null}
+              </VStack>
+              <Text type="supporting">ESC</Text>
+            </HStack>
+            <div className="cn-caret-scroll">
+              {filteredActions.length === 0 && <Text type="supporting">没有找到这个块，试试“标题”“表格”或“上传”。</Text>}
+              {(["基础", "结构", "媒体"] as CommandGroup[]).map((group) => (
+                <CommandRows
+                  key={group}
+                  title={group}
+                  rows={groupedActions[group].map((item) => {
                     const index = currentIndexOf(item);
-                    return (
-                      <UIButton
-                        key={item.label}
-                        id={`slash-option-${index}`}
-                        role="option"
-                        aria-selected={index === selectedIndex}
-                        ref={index === selectedIndex ? slashHighlightRef : undefined}
-                        type="button"
-                        onMouseEnter={() => {
-                          selectedIndexRef.current = index;
-                          setSelectedIndex(index);
-                        }}
-                        onMouseDown={(event) => {
-                          event.preventDefault();
-                          run(item);
-                        }}
-                        className={cn(
-                          "flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-sm",
-                          index === selectedIndex ? "bg-slate-100 text-slate-950" : "hover:bg-slate-50"
-                        )}
-                      >
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-slate-100 text-slate-600">{item.icon}</span>
-                        <span className="min-w-0">
-                          <span className="block font-medium">{item.label}</span>
-                          <span className="block truncate text-xs text-slate-500">{item.hint}</span>
-                        </span>
-                      </UIButton>
-                    );
+                    return {
+                      id: `slash-option-${index}`,
+                      label: item.label,
+                      description: item.hint,
+                      icon: item.icon,
+                      selected: index === selectedIndex,
+                      itemRef: index === selectedIndex ? slashHighlightRef : undefined,
+                      onMouseEnter: () => {
+                        selectedIndexRef.current = index;
+                        setSelectedIndex(index);
+                      },
+                      onMouseDown: (event) => {
+                        event.preventDefault();
+                        run(item);
+                      },
+                    };
                   })}
-                </div>
-              )
+                />
+              ))}
+            </div>
+            <HStack vAlign="center" justify="between">
+              <Text type="supporting">↑↓ 选择 · Enter 插入</Text>
+              <Text type="supporting">只保留文档块</Text>
+            </HStack>
+          </VStack>
+        </div>
+      )}
+      {mentionQuery !== null && (
+        <div role="listbox" aria-label="提及" className="cn-mention-menu" style={{ top: menuPos.top, left: menuPos.left }}>
+          {mentionItems().length === 0 && <Text type="supporting">没有匹配的页面或日期</Text>}
+          <AstryxList density="compact" edge="flush">
+            {mentionItems().map((item, index) => (
+              <ListItem
+                key={`${item.kind}-${item.title}`}
+                role="option"
+                aria-selected={index === mentionIndex}
+                label={item.title}
+                description={item.kind === "page" ? "页面" : "日期"}
+                isSelected={index === mentionIndex}
+                onMouseDown={event => { event.preventDefault(); insertMention(item); }}
+              />
             ))}
-          </div>
-          <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50 px-3 py-2 text-[11px] text-slate-400">
-            <span>↑↓ 选择 · Enter 插入</span>
-            <span>只保留文档块</span>
-          </div>
+          </AstryxList>
         </div>
       )}
       <EditorContent editor={editor} />
+      {commentOpen && <Dialog isOpen onOpenChange={open => { if (!open) setCommentOpen(false); }} width={420} padding={6} aria-label="评论选区">
+        <form onSubmit={event => { event.preventDefault(); void submitInlineComment(); }}>
+          <VStack gap={3}>
+            <Heading level={2}>评论这段文字</Heading>
+            <UIInput aria-label="评论内容" value={commentText} autoFocus placeholder="写下评论" onChange={event => setCommentText(event.target.value)} />
+            <HStack gap={2} justify="end">
+              <AstryxButton type="button" label="取消" variant="ghost" onClick={() => setCommentOpen(false)} />
+              <AstryxButton type="submit" label="发送" variant="primary" isDisabled={!commentText.trim()} />
+            </HStack>
+          </VStack>
+        </form>
+      </Dialog>}
+      {moveOpen && <Dialog isOpen onOpenChange={open => { if (!open) setMoveOpen(false); }} width={420} padding={6} aria-label="移到其他页面">
+        <VStack gap={3}>
+          <Heading level={2}>移到其他页面</Heading>
+          <AstryxList density="compact" edge="flush">
+            {pages.filter(page => page.id !== docId).map(page => (
+              <ListItem key={page.id} label={page.title || "无标题"} isDisabled={moving} onClick={() => void moveBlockTo(page.id)} />
+            ))}
+          </AstryxList>
+          {moveError && <Text role="alert">{moveError}</Text>}
+        </VStack>
+      </Dialog>}
 
       {galleryInsertion && workspaceId && createPortal(
         <DatabaseGalleryPicker
@@ -1642,35 +1999,6 @@ function Button({ children, onClick, active, title }: { children: React.ReactNod
       className={cn("inline-flex h-8 min-w-8 items-center justify-center rounded-md px-2 text-sm text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-950", active && "bg-slate-100 text-slate-950")}
     >
       {children}
-    </UIButton>
-  );
-}
-
-function BlockMenuItem({ icon, label, onClick, tone = "default" }: { icon: React.ReactNode; label: string; onClick: () => void; tone?: "default" | "danger" }) {
-  return (
-    <UIButton
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm text-slate-600 hover:bg-slate-100",
-        tone === "danger" && "text-red-500 hover:bg-red-50",
-      )}
-    >
-      {icon}
-      {label}
-    </UIButton>
-  );
-}
-
-function TurnIntoChip({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick: () => void }) {
-  return (
-    <UIButton
-      type="button"
-      onClick={onClick}
-      className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-1.5 py-1 text-xs text-slate-600 hover:bg-slate-100"
-    >
-      {icon}
-      {label}
     </UIButton>
   );
 }

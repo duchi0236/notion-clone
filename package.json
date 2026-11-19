@@ -4,9 +4,10 @@
   "private": true,
   "main": "desktop/main.cjs",
   "scripts": {
-    "dev": "next dev",
+    "dev": "npm run dev:preview",
+    "dev:next": "next dev",
     "dev:preview": "node scripts/local-preview.cjs",
-    "dev:all": "concurrently \"npm run dev\" \"npm run collab\"",
+    "dev:all": "concurrently \"npm run dev:next\" \"npm run collab\"",
     "build": "next build",
     "start": "next start",
     "worker": "node --env-file-if-exists=.env --import tsx worker/index.ts",

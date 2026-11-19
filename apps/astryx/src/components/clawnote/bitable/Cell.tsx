@@ -250,6 +250,7 @@ export function CellInput({
   onCommit,
   onPickLink,
   autoFocus,
+  labeled = false,
 }: {
   field: Field;
   value: unknown;
@@ -257,6 +258,8 @@ export function CellInput({
   onCommit?: () => void;
   onPickLink?: () => void;
   autoFocus?: boolean;
+  /** Show the Astryx field label. Grid cells keep the label hidden. */
+  labeled?: boolean;
 }) {
   const [hoverStar, setHoverStar] = useState<number | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -314,7 +317,9 @@ export function CellInput({
           onChange={(e) => onChange(e.target.value)}
           onBlur={() => onCommit?.()}
           rows={3}
-          className={cn(base, "resize-none")}
+          aria-label={labeled ? field.name : undefined}
+          isLabelHidden={!labeled}
+          className={labeled ? "resize-none" : cn(base, "resize-none")}
         />
       );
     case "number":
@@ -326,10 +331,26 @@ export function CellInput({
           value={value === null || value === undefined ? "" : String(value)}
           onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
           onBlur={() => onCommit?.()}
-          className={base}
+          aria-label={labeled ? field.name : undefined}
+          isLabelHidden={!labeled}
+          className={labeled ? undefined : base}
         />
       );
     case "date":
+      if (labeled) {
+        return (
+          <UIInput
+            type="date"
+            aria-label={field.name}
+            isLabelHidden={false}
+            value={String(value ?? "").slice(0, 10)}
+            onChange={(e) => {
+              onChange(e.target.value);
+              onCommit?.();
+            }}
+          />
+        );
+      }
       return (
         <DatePicker
           value={String(value ?? "")}
@@ -396,8 +417,12 @@ export function CellInput({
     case "select":
     case "multiSelect": {
       const options=(field.options??[]).map(option=>({value:option.id,label:option.name,icon:<span className={cn("inline-block h-2.5 w-2.5 rounded-full",optionColor(option.color).chip)}/>}));
-      if(field.type === "multiSelect") return <div className="w-full"><MultiSelector placeholder="选择…" formatValue={items=>items.map(item=>item.label).join("、")} label={field.name} isLabelHidden options={options} value={Array.isArray(value)?value.map(String):[]} onChange={onChange} onOpenChange={open=>{if(!open)onCommit?.()}} hasClear hasSearch containerClassName="cn-ui-select-field"/>{onCommit && <UIButton onClick={onCommit} className="w-full text-xs">完成</UIButton>}</div>;
-      return <Selector label={field.name} isLabelHidden options={options} value={String(value??'')} hasClear onChange={next=>{onChange(next);onCommit?.()}} containerClassName="cn-ui-select-field"/>;
+      if(field.type === "multiSelect") {
+        const selector = <MultiSelector placeholder="选择…" formatValue={items=>items.map(item=>item.label).join("、")} label={field.name} isLabelHidden={!labeled} options={options} value={Array.isArray(value)?value.map(String):[]} onChange={onChange} onOpenChange={open=>{if(!open)onCommit?.()}} hasClear hasSearch containerClassName="cn-ui-select-field"/>;
+        if (labeled) return selector;
+        return <div className="w-full">{selector}{onCommit && <UIButton onClick={onCommit} className="w-full text-xs">完成</UIButton>}</div>;
+      }
+      return <Selector label={field.name} isLabelHidden={!labeled} options={options} value={String(value??'')} hasClear onChange={next=>{onChange(next);onCommit?.()}} containerClassName="cn-ui-select-field"/>;
     }
     case "link": {
       const ids = Array.isArray(value) ? value : [];
@@ -462,7 +487,9 @@ export function CellInput({
           value={String(value ?? "")}
           onChange={(e) => onChange(e.target.value)}
           onBlur={() => onCommit?.()}
-          className={base}
+          aria-label={labeled ? field.name : undefined}
+          isLabelHidden={!labeled}
+          className={labeled ? undefined : base}
         />
       );
   }

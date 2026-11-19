@@ -39,13 +39,11 @@ AI 选择理由使用可公开审阅的决策说明。测试结论和走查结�
 
 ```sh
 export WORKFLOW_PROJECTS_FILE=/absolute/path/workflow-projects.json
-npm run dev:preview
+npm run dev:next -- --hostname 127.0.0.1 --port 32194
 npm run worker
 ```
 
-[本地预览](http://localhost:4188/clawnote) 是统一入口。启动器从当前检出目录启动一个 Next 开发服务，并把页面、接口和 Fast Refresh 统一接到 4188。浏览器打开此入口即可读取当前代码。已经在同一目录跑着 32194 的开发服务时，可用 `npm run dev:preview -- --relay-only` 复用它。
-
-`/dsh-direction-comparison` 保留设计评审原型。`/__clawnote-preview` 返回本地预览所在工作树的 Git 提交号，便于核对入口。ClawNote 页面和生产记录接口由现有中间件禁止缓存。
+[32194 工作流实例](http://localhost:32194/clawnote?view=production&production-tab=workflows) 用于回看本页所述的独立运行。设计评审原型留在 `evidence/workflows/dsh-direction-comparison.html`。新版日常入口是 [4190 ClawNote](http://127.0.0.1:4190/clawnote)，原来指向 4188 的工作区、文档和工作流 ID 仍对应 32194 的数据。
 
 本机演示环境采用单独数据库及 CLAWNOTE_LOCAL_MODE=1。正式实例沿用已有认证设置。
 

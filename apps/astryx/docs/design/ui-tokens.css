@@ -140,6 +140,37 @@
 }
 /* Portal layers must inherit theme tokens. Popovers opened inside a modal
  * belong to that modal's stacking context, above its content. */
+/* v1.4: user-approved white dimensional reference, 2026-11-17.
+ * Only material roles change; table/date geometry and reading widths stay put. */
+.claw-product[data-design="soft-white"] {
+  --cn-workbench-base: #f4f4f6;
+  --cn-surface-raised: #fff;
+  --cn-surface-inset: #eff0f3;
+  --cn-content: var(--cn-workbench-base);
+  --cn-desktop-background: var(--cn-workbench-base);
+  --cn-glass-panel: rgba(248, 248, 250, var(--cn-user-glass-alpha, .58));
+  --cn-glass-topbar: rgba(248, 248, 250, var(--cn-user-glass-alpha, .58));
+  --cn-glass-selected: rgba(255, 255, 255, .94);
+  --cn-shadow-near: 0 1px 2px rgba(32, 36, 48, .035), 0 4px 10px rgba(32, 36, 48, .065), inset 0 1px 0 rgba(255, 255, 255, .95);
+  --cn-shadow-raised: 0 2px 4px rgba(32, 36, 48, .025), 0 14px 36px -12px rgba(32, 36, 48, .17), inset 0 1px 0 rgba(255, 255, 255, .95);
+  --cn-shadow-inset: inset 0 1px 3px rgba(32, 36, 48, .07), 0 1px 0 rgba(255, 255, 255, .9);
+  --cn-shadow-panel: 8px 0 28px -18px rgba(32, 36, 48, .2), inset -1px 0 0 rgba(255, 255, 255, .9);
+  --cn-shadow-topbar: 0 1px 0 rgba(32, 36, 48, .035), inset 0 1px 0 rgba(255, 255, 255, .7);
+  --cn-raised-radius: 16px;
+}
+html.dark .claw-product[data-design="soft-white"] {
+  --cn-workbench-base: #202124;
+  --cn-surface-raised: #292b2f;
+  --cn-surface-inset: #232529;
+  --cn-glass-panel: rgba(35, 37, 41, var(--cn-user-glass-alpha, .58));
+  --cn-glass-topbar: rgba(35, 37, 41, var(--cn-user-glass-alpha, .58));
+  --cn-glass-selected: #34373d;
+  --cn-shadow-near: 0 1px 4px #0003, inset 0 1px 0 #ffffff0d;
+  --cn-shadow-raised: 0 12px 32px -16px #0008, inset 0 0 0 1px #ffffff0c;
+  --cn-shadow-inset: inset 0 1px 3px #0005;
+  --cn-shadow-panel: inset -1px 0 0 #ffffff0c;
+  --cn-shadow-topbar: inset 0 -1px 0 #ffffff0c;
+}
 @media (min-width: 760px) and (max-width: 999px) {
   [data-clawnote-ui="glass-v1"] { --cn-window-inset: 0px; }
 }

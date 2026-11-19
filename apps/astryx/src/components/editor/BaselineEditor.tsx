@@ -2,6 +2,9 @@
 
 
 import {UIInput,UIButton} from '@/components/clawnote/ui/controls';
+import {CommandRows} from '@/components/clawnote/ui/CommandRows';
+import {HStack,VStack} from '@astryxdesign/core/Stack';
+import {Text} from '@astryxdesign/core/Text';
 import { BubbleMenu, EditorContent, useEditor } from "@tiptap/react";
 import { createPortal } from "react-dom";
 import type { Editor } from "@tiptap/core";
@@ -184,7 +187,7 @@ export function BaselineEditor({
   const selectedIndexRef = useRef(0);
   const showMenuRef = useRef(false);
   const activeBlockRef = useRef<HTMLElement | null>(null);
-  const slashHighlightRef = useRef<HTMLButtonElement | null>(null);
+  const slashHighlightRef = useRef<HTMLLIElement | null>(null);
   const blockMenuRef = useRef<HTMLDivElement | null>(null);
   const draggedBlockRef = useRef<HTMLElement | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -1121,62 +1124,49 @@ export function BaselineEditor({
           aria-label="快速插入块"
           aria-activedescendant={filteredActions[selectedIndex] ? `slash-option-${selectedIndex}` : undefined}
           style={{ top: menuPos.top, left: menuPos.left }}
-          className="absolute z-30 w-[316px] origin-top-left animate-in fade-in zoom-in-95 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl duration-[120ms]"
+          className="cn-caret-menu"
         >
-          <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2">
-            <div>
-              <div className="text-xs font-medium text-slate-500">快速插入</div>
-              {slashQuery && <div className="mt-0.5 text-[11px] text-slate-400">搜索：{slashQuery}</div>}
-            </div>
-            <kbd className="rounded-md bg-slate-100 px-2 py-1 text-[11px] text-slate-400">ESC</kbd>
-          </div>
-          <div className="max-h-[390px] overflow-y-auto p-2">
-            {filteredActions.length === 0 && (
-              <div className="rounded-lg px-3 py-6 text-center text-sm text-slate-400">没有找到这个块，试试“标题”“表格”或“上传”。</div>
-            )}
-            {(["基础", "结构", "媒体"] as CommandGroup[]).map((group) => (
-              groupedActions[group].length > 0 && (
-                <div key={group} className="mb-2 last:mb-0">
-                  <div className="px-2 py-1 text-[11px] font-semibold uppercase text-slate-400">{group}</div>
-                  {groupedActions[group].map((item) => {
+          <VStack gap={2}>
+            <HStack vAlign="center" justify="between">
+              <VStack gap={0}>
+                <Text type="label" weight="medium">快速插入</Text>
+                {slashQuery ? <Text type="supporting">搜索：{slashQuery}</Text> : null}
+              </VStack>
+              <Text type="supporting">ESC</Text>
+            </HStack>
+            <div className="cn-caret-scroll">
+              {filteredActions.length === 0 && <Text type="supporting">没有找到这个块，试试“标题”“表格”或“上传”。</Text>}
+              {(["基础", "结构", "媒体"] as CommandGroup[]).map((group) => (
+                <CommandRows
+                  key={group}
+                  title={group}
+                  rows={groupedActions[group].map((item) => {
                     const index = currentIndexOf(item);
-                    return (
-                      <UIButton
-                        key={item.label}
-                        id={`slash-option-${index}`}
-                        role="option"
-                        aria-selected={index === selectedIndex}
-                        ref={index === selectedIndex ? slashHighlightRef : undefined}
-                        type="button"
-                        onMouseEnter={() => {
-                          selectedIndexRef.current = index;
-                          setSelectedIndex(index);
-                        }}
-                        onMouseDown={(event) => {
-                          event.preventDefault();
-                          run(item.action);
-                        }}
-                        className={cn(
-                          "flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-sm",
-                          index === selectedIndex ? "bg-slate-100 text-slate-950" : "hover:bg-slate-50"
-                        )}
-                      >
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-slate-100 text-slate-600">{item.icon}</span>
-                        <span className="min-w-0">
-                          <span className="block font-medium">{item.label}</span>
-                          <span className="block truncate text-xs text-slate-500">{item.hint}</span>
-                        </span>
-                      </UIButton>
-                    );
+                    return {
+                      id: `slash-option-${index}`,
+                      label: item.label,
+                      description: item.hint,
+                      icon: item.icon,
+                      selected: index === selectedIndex,
+                      itemRef: index === selectedIndex ? slashHighlightRef : undefined,
+                      onMouseEnter: () => {
+                        selectedIndexRef.current = index;
+                        setSelectedIndex(index);
+                      },
+                      onMouseDown: (event) => {
+                        event.preventDefault();
+                        run(item.action);
+                      },
+                    };
                   })}
-                </div>
-              )
-            ))}
-          </div>
-          <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50 px-3 py-2 text-[11px] text-slate-400">
-            <span>↑↓ 选择 · Enter 插入</span>
-            <span>只保留文档块</span>
-          </div>
+                />
+              ))}
+            </div>
+            <HStack vAlign="center" justify="between">
+              <Text type="supporting">↑↓ 选择 · Enter 插入</Text>
+              <Text type="supporting">只保留文档块</Text>
+            </HStack>
+          </VStack>
         </div>
       )}
       <EditorContent editor={editor} />

@@ -1,7 +1,10 @@
 "use client";
 
 
-import {UIInput,UIButton} from '@/components/clawnote/ui/controls';
+import {UIInput} from '@/components/clawnote/ui/controls';
+import {CommandRows} from '@/components/clawnote/ui/CommandRows';
+import {HStack,VStack} from '@astryxdesign/core/Stack';
+import {Text} from '@astryxdesign/core/Text';
 import { Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { SlashCommand, SlashCommandCategory } from "./types";
@@ -93,55 +96,46 @@ export function SlashMenu({ open, query, setQuery, commands, onRun }: { open: bo
   let cursor = -1;
 
   return (
-    <div className="absolute left-0 top-12 z-50 w-[460px] overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl ring-1 ring-slate-950/5">
-      <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-3">
-        <Search className="h-4 w-4 text-slate-400" />
-        <UIInput value={query} onChange={(event) => setQuery(normalizeQuery(event.target.value))} autoFocus className="min-w-0 flex-1 bg-transparent text-sm outline-none" placeholder="输入命令：标题、待办、表格、附件、AI..." />
-        <span className="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-400">↑↓</span>
-      </div>
-
-      <div className="max-h-[480px] overflow-auto p-2">
-        {commands.length === 0 && <div className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-500">没有匹配的命令</div>}
-        {visibleCategories.map((category) => (
-          <div key={category} className="mb-2">
-            <div className="flex items-center justify-between px-3 py-2">
-              <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">{category}</span>
-              {category === "常用" && <span className="text-[11px] text-slate-300">最近使用</span>}
-            </div>
-            {grouped[category].map((command) => {
-              cursor += 1;
-              const active = cursor === selectedIndex;
-              const Icon = slashCommandIconMap[command.id as keyof typeof slashCommandIconMap];
-              return (
-                <UIButton
-                  key={command.id}
-                  type="button"
-                  onMouseEnter={() => setSelectedIndex(cursor)}
-                  onMouseDown={(event) => {
+    <div className="cn-caret-menu" style={{ top: 48, left: 0, width: 460 }}>
+      <VStack gap={2}>
+        <HStack vAlign="center" gap={2}>
+          <Search size={16} />
+          <UIInput value={query} onChange={(event) => setQuery(normalizeQuery(event.target.value))} autoFocus placeholder="输入命令：标题、待办、表格、附件、AI..." />
+          <Text type="supporting">↑↓</Text>
+        </HStack>
+        <div className="cn-caret-scroll">
+          {commands.length === 0 && <Text type="supporting">没有匹配的命令</Text>}
+          {visibleCategories.map((category) => (
+            <CommandRows
+              key={category}
+              title={category}
+              hint={category === "常用" ? "最近使用" : undefined}
+              rows={grouped[category].map((command) => {
+                cursor += 1;
+                const index = cursor;
+                const Icon = slashCommandIconMap[command.id as keyof typeof slashCommandIconMap];
+                return {
+                  id: command.id,
+                  label: command.title,
+                  description: command.description,
+                  icon: Icon ? <Icon size={16} /> : <Text type="label">T</Text>,
+                  end: command.shortcut ? <Text type="supporting">{command.shortcut}</Text> : undefined,
+                  selected: index === selectedIndex,
+                  onMouseEnter: () => setSelectedIndex(index),
+                  onMouseDown: (event) => {
                     event.preventDefault();
                     execute(command);
-                  }}
-                  className={`group flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition ${active ? "bg-blue-50" : "hover:bg-blue-50"}`}
-                >
-                  <span className={`flex h-10 w-10 items-center justify-center rounded-2xl transition ${active ? "bg-white text-blue-600" : "bg-slate-100 text-slate-600"}`}>
-                    {Icon ? <Icon className="h-4 w-4" /> : <span className="text-xs font-bold">T</span>}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold text-slate-900">{command.title}</span>
-                    <span className="block truncate text-xs leading-5 text-slate-500">{command.description}</span>
-                  </span>
-                  {command.shortcut && <span className="rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-400">{command.shortcut}</span>}
-                </UIButton>
-              );
-            })}
-          </div>
-        ))}
-      </div>
-
-      <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50 px-4 py-2 text-[11px] text-slate-400">
-        <span>/ 打开命令 · @ 引用文档</span>
-        <span>Enter 执行 · ESC 关闭</span>
-      </div>
+                  },
+                };
+              })}
+            />
+          ))}
+        </div>
+        <HStack vAlign="center" justify="between">
+          <Text type="supporting">/ 打开命令 · @ 引用文档</Text>
+          <Text type="supporting">Enter 执行 · ESC 关闭</Text>
+        </HStack>
+      </VStack>
     </div>
   );
 }

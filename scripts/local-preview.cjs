@@ -1,132 +1,64 @@
-const { createServer, request } = require("node:http");
-const { spawn, execFile } = require("node:child_process");
-const { readFile } = require("node:fs/promises");
-const { resolve, join } = require("node:path");
-const { promisify } = require("node:util");
+const { spawn } = require("node:child_process");
+const { createServer } = require("node:http");
+const { join, resolve } = require("node:path");
 
-const git = promisify(execFile);
-const root = resolve(__dirname, "..");
+const app = resolve(__dirname, "../apps/astryx");
 const host = "127.0.0.1";
-const previewPort = 4188;
-const devPort = 32194;
-const relayOnly = process.argv.includes("--relay-only");
-const previewUrl = `http://localhost:${previewPort}`;
-const comparison = join(root, "evidence/workflows/dsh-direction-comparison.html");
-const sockets = new Set();
-let dev;
+const port = 4190;
+const previousPort = 4188;
+const preview = `http://${host}:${port}`;
+const modules = new Set(["home", "docs", "bitable", "production", "calendar", "ai", "settings"]);
+const linkedPages = new Set(["/account", "/login", "/tokens", "/files", "/settings"]);
 
-function send(res, status, type, body) {
-  res.writeHead(status, { "Content-Type": type, "Cache-Control": "no-store" });
-  res.end(body);
-}
-
-async function revision(res) {
-  try {
-    const { stdout } = await git("git", ["rev-parse", "HEAD"], { cwd: root });
-    send(res, 200, "application/json; charset=utf-8", JSON.stringify({ revision: stdout.trim() }));
-  } catch {
-    send(res, 503, "text/plain; charset=utf-8", "无法读取本机预览的 Git 版本。");
-  }
-}
-
-function forward(req, res) {
-  const upstream = request({
-    hostname: host,
-    port: devPort,
-    method: req.method,
-    path: req.url,
-    headers: { ...req.headers, "x-forwarded-host": req.headers.host, "x-forwarded-proto": "http" },
-  }, incoming => {
-    res.writeHead(incoming.statusCode, incoming.headers);
-    incoming.on("error", () => res.destroy());
-    incoming.pipe(res);
-  });
-  upstream.on("error", () => {
-    if (res.headersSent) {
-      res.destroy();
-      return;
-    }
-    send(res, 502, "text/plain; charset=utf-8", "ClawNote 开发服务正在启动或暂不可用。");
-  });
-  res.on("close", () => {
-    if (!res.writableFinished) upstream.destroy();
-  });
-  req.pipe(upstream);
-}
-
-const server = createServer(async (req, res) => {
-  const pathname = (req.url ?? "/").split("?")[0];
-  if (req.method === "GET" && pathname === "/__clawnote-preview") {
-    await revision(res);
+// Links from the previous preview use a different database. Carry over the
+// module, leaving the current instance to resolve its own workspace and records.
+const redirects = createServer((req, res) => {
+  const previous = new URL(preview + (req.url?.startsWith("/") ? req.url : "/"));
+  if (!["GET", "HEAD"].includes(req.method) || /^\/api(?:\/|$)/.test(previous.pathname)) {
+    res.writeHead(410, { "Cache-Control": "no-store", "Content-Type": "text/plain; charset=utf-8" });
+    res.end(`请使用 ClawNote 当前入口 ${preview}/clawnote\n`);
     return;
   }
-  if (req.method === "GET" && pathname === "/dsh-direction-comparison") {
-    try {
-      const html = await readFile(comparison, "utf8");
-      send(res, 200, "text/html; charset=utf-8", html.replaceAll("http://localhost:32194", previewUrl));
-    } catch (error) {
-      send(res, error.code === "ENOENT" ? 404 : 500, "text/plain; charset=utf-8", "样式对比文件暂不可用。");
-    }
-    return;
+
+  const destination = new URL(linkedPages.has(previous.pathname) ? previous.pathname : "/clawnote", preview);
+  const view = previous.searchParams.get("view");
+  if (previous.pathname === "/clawnote" && modules.has(view)) {
+    destination.searchParams.set("view", view);
   }
-  forward(req, res);
+  res.writeHead(302, { Location: destination.href, "Cache-Control": "no-store" });
+  res.end();
 });
 
-// Forward the Next.js Fast Refresh connection along with normal page requests.
-server.on("upgrade", (req, socket, head) => {
-  const upstream = request({ hostname: host, port: devPort, path: req.url, method: req.method, headers: req.headers });
-  socket.once("error", () => upstream.destroy());
-  socket.once("close", () => upstream.destroy());
-  upstream.once("response", () => socket.destroy());
-  upstream.once("error", () => socket.destroy());
-  upstream.once("upgrade", (incoming, devSocket, devHead) => {
-    const headers = [];
-    for (let i = 0; i < incoming.rawHeaders.length; i += 2) {
-      headers.push(`${incoming.rawHeaders[i]}: ${incoming.rawHeaders[i + 1]}`);
-    }
-    socket.write([`HTTP/1.1 ${incoming.statusCode} ${incoming.statusMessage}`, ...headers, "", ""].join("\r\n"));
-    if (devHead.length) socket.write(devHead);
-    if (head.length) devSocket.write(head);
-    devSocket.once("error", () => socket.destroy());
-    devSocket.once("close", () => socket.destroy());
-    socket.once("close", () => devSocket.destroy());
-    socket.pipe(devSocket).pipe(socket);
-  });
-  upstream.end();
-});
-
-server.on("connection", socket => {
-  sockets.add(socket);
-  socket.once("close", () => sockets.delete(socket));
-});
-
+let vite;
 function stop() {
-  server.close();
-  for (const socket of sockets) socket.destroy();
-  if (dev?.exitCode === null) dev.kill("SIGTERM");
+  redirects.close();
+  vite?.kill("SIGTERM");
 }
 
-server.once("error", error => {
-  console.error(`无法监听 ${previewUrl}：${error.message}`);
+redirects.once("error", error => {
+  console.error(`无法监听兼容入口 ${previousPort}：${error.message}`);
   process.exitCode = 1;
   stop();
 });
-process.on("SIGINT", stop);
-process.on("SIGTERM", stop);
+process.once("SIGINT", stop);
+process.once("SIGTERM", stop);
 
-server.listen(previewPort, host, () => {
-  console.log(`ClawNote 本地预览 ${previewUrl}/clawnote`);
-  if (relayOnly) return;
-  dev = spawn(process.execPath, [
-    require.resolve("next/dist/bin/next"), "dev", "--hostname", host, "--port", String(devPort),
-  ], { cwd: root, stdio: "inherit", env: { ...process.env, CLAWNOTE_USER_PREVIEW: "1" } });
-  dev.once("exit", code => {
-    if (code !== null && code !== 0) process.exitCode = code;
-    stop();
+redirects.listen(previousPort, host, () => {
+  console.log(`ClawNote 当前入口 ${preview}/clawnote（${previousPort} 自动跳转）`);
+  if (process.argv.includes("--redirect-only")) return;
+  vite = spawn(process.execPath, [
+    join(app, "node_modules/vite/bin/vite.js"), "--host", host, "--port", String(port), "--strictPort",
+  ], { cwd: app, stdio: "inherit" });
+  vite.once("exit", code => {
+    if (code) {
+      console.error("请先在 apps/astryx 安装依赖，并检查 4190 是否已被占用。");
+      process.exitCode = code;
+    }
+    redirects.close();
   });
-  dev.once("error", error => {
+  vite.once("error", error => {
     console.error(`无法启动 ClawNote：${error.message}`);
     process.exitCode = 1;
-    stop();
+    redirects.close();
   });
 });

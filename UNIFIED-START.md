@@ -3,7 +3,7 @@
 目录：`/Users/duchi/Desktop/code/clawnote-unified-20261116`  
 分支：`dev/clawnote-unified-20261116`
 
-不要用这个目录替换正在跑的 32182 或 4188。需要预览时，请另选端口，并使用本目录自己的环境文件，不要复制真实 `.env`、业务数据库或密钥。
+此页用于独立启动 Next 服务。日常 Web 预览由根目录 `npm run dev` 启动在 4190，4188 跳转到 4190。独立服务使用自己的环境配置和端口。
 
 ## 主应用（Next.js）
 
@@ -11,7 +11,7 @@
 2. 如需本地预览，复制 `.env.example` 为仅本目录使用的环境文件，填入隔离数据库连接；不要指向真实业务库。
 3. 默认需要登录。只有显式设置 `CLAWNOTE_LOCAL_MODE=1` 才允许匿名本地演示。
 4. 微信入口默认隐藏。只有配置了 `WECHAT_APP_ID`、`WECHAT_APP_SECRET` 和 HTTPS 的 `NEXTAUTH_URL`，或在非生产环境显式设置 `CLAWNOTE_WECHAT_MOCK=1` 时才会显示。即使入口出现，也不等于真实扫码已经验收。
-5. 建议用新端口启动，例如：`PORT=32190 npm run dev`。隔离生产构建可用：`CLAWNOTE_DIST_DIR=.next-unified npx next build`（`.next-*` 已被忽略）。
+5. 建议用新端口启动，例如 `PORT=32190 npm run dev:next`。隔离生产构建可用 `CLAWNOTE_DIST_DIR=.next-unified npx next build`（`.next-*` 已被忽略）。
 
 ## Astryx 预览前端（独立）
 
@@ -21,7 +21,7 @@
 cd apps/astryx
 npm install --legacy-peer-deps
 npm run typecheck
-npm run dev
+npm run dev:next
 ```
 
 它仍应代理到你指定的 API，而不是假定自己就是 32182 的替代界面。拆包后的 `vite.config.ts` 已包含在这个子工程里。

@@ -3,11 +3,14 @@ import { UIButton,UIInput,UISelect,UITextarea } from '@/components/clawnote/ui/c
 import type { ProductionEvent,ProductionEvidence,ProductionProject,ProductionStage } from "@/lib/production-records";
 import { formatDateTime } from "@/lib/utils";
 import { Collapsible } from "@astryxdesign/core/Collapsible";
+import { HStack,VStack } from "@astryxdesign/core/Stack";
 import { Tab,TabList } from "@astryxdesign/core/TabList";
-import { ArrowUpRight,CalendarDays,Check,FileText,History,ListChecks,Plus } from "lucide-react";
+import { Heading,Text } from "@astryxdesign/core/Text";
+import { ArrowUpRight,CalendarDays,Check,FileText,History,ListChecks,Plus,Route } from "lucide-react";
 import { useEffect,useRef,useState } from "react";
 import { parseLocalDay } from "../bitable/gantt-layout";
 import type { Row } from "../bitable/types";
+import { DevelopmentTrail } from "./DevelopmentTrail";
 import { ProductionGitPanel } from "./ProductionGitPanel";
 import { ProductionRevisionHistory } from "./ProductionRevisionHistory";
 import { ProductionSchedule } from "./ProductionSchedule";
@@ -17,6 +20,7 @@ const statusLabel:Record<string,string>={NOT_STARTED:"未开始",IN_PROGRESS:"�
 const evidenceLabel: Record<ProductionEvidence["result"], string> = { PASS: "通过", FAIL: "失败", BLOCKED: "阻塞", NOT_RUN: "未运行" };
 const evidenceStates = ["IN_PROGRESS", "AWAITING_REVIEW", "BLOCKED", "FAILED"];
 const viewTabs = [
+  { id: "trail", label: "开发过程", Icon: Route },
   { id: "stages", label: "阶段与证据", Icon: ListChecks },
   { id: "gantt", label: "计划甘特", Icon: CalendarDays },
   { id: "history", label: "修订历史", Icon: History },
@@ -24,7 +28,7 @@ const viewTabs = [
 const defaultStages=[['requirements','需求与范围'],['research','研究与证据'],['prd','PRD与行为契约'],['design','设计与实现准备'],['development','开发与Agent执行'],['verification','验证与人工验收'],['delivery','交付与回顾']];
 async function request<T>(url:string,body?:unknown,key?:string):Promise<T>{const r=await fetch(url,{method:body?"POST":"GET",headers:body?{"Content-Type":"application/json",...(key?{"Idempotency-Key":key}:{})}:undefined,body:body?JSON.stringify(body):undefined});const value=await r.json();if(!r.ok)throw Error(value.error||`请求失败(${r.status})`);return value;}
 export function ProductionApp({onOpenDocument,onDocumentsChanged}:{onOpenDocument:(id:string)=>void;onDocumentsChanged?:()=>Promise<void>}){
- const [projects,setProjects]=useState<ProductionProject[]>([]),[data,setData]=useState<Detail|null>(null),[selected,setSelected]=useState(""),[stageId,setStageId]=useState(""),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false),[creating,setCreating]=useState(false),[tab,setTab]=useState<'stages'|'gantt'|'history'>('stages');
+ const [projects,setProjects]=useState<ProductionProject[]>([]),[data,setData]=useState<Detail|null>(null),[selected,setSelected]=useState(""),[stageId,setStageId]=useState(""),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false),[creating,setCreating]=useState(false),[tab,setTab]=useState<'trail'|'stages'|'gantt'|'history'>('trail');
  const [name,setName]=useState(""),[projectKey,setProjectKey]=useState(""),[root,setRoot]=useState("");
  const [cases,setCases]=useState(""),[start,setStart]=useState(""),[end,setEnd]=useState(""),[caseId,setCaseId]=useState(""),[result,setResult]=useState("NOT_RUN"),[summary,setSummary]=useState(""),[reference,setReference]=useState(""),[environment,setEnvironment]=useState(""),[revision,setRevision]=useState(""),[reason,setReason]=useState(""),[jobId,setJobId]=useState("");
  const [loading, setLoading] = useState(true);
@@ -45,7 +49,9 @@ export function ProductionApp({onOpenDocument,onDocumentsChanged}:{onOpenDocumen
    request<{ projects: ProductionProject[] }>("/api/production/projects").then(async ({ projects }) => {
      if (!active) return;
      setProjects(projects);
-     if (projects[0]) await load(projects[0].id);
+     const saved = window.localStorage.getItem("clawnote:production-project");
+     const preferred = projects.find(item => item.id === saved) ?? projects.find(item => item.name === "ClawNote") ?? projects[0];
+     if (preferred) await load(preferred.id);
    }).catch(cause => { if (active) setError(cause.message); })
      .finally(() => { if (active) setLoading(false); });
    return () => { active = false; loadSequence.current++; };
@@ -83,66 +89,68 @@ export function ProductionApp({onOpenDocument,onDocumentsChanged}:{onOpenDocumen
 
  return (
    <section className="cn-production" aria-label="生产记录中心">
-     <header className="cn-module-topbar"><span><ListChecks size={16} /> 生产记录</span></header>
-     <div className="cn-production-frame">
-       <header className="cn-production-header">
-         <div>
-           <p className="cn-production-kicker"><ListChecks size={15} aria-hidden="true" /> 生产记录</p>
-           <h1>{data?.project.name ?? "生产记录"}</h1>
-         </div>
-         <div className="cn-production-toolbar">
-           <label className="cn-production-picker">
+    <HStack as="header" gap={2} vAlign="center" className="cn-module-topbar">
+      <HStack gap={2} vAlign="center" className="cn-module-heading"><ListChecks size={16} /><Text type="label" weight="medium">生产记录</Text></HStack>
+    </HStack>
+    <div className="cn-production-frame">
+      <HStack as="header" gap={4} vAlign="center" justify="between" wrap="wrap" className="cn-production-header">
+        <Heading level={1}>{data?.project.name ?? "生产记录"}</Heading>
+        <HStack gap={2} vAlign="center" wrap="wrap" className="cn-production-toolbar">
+           {projects.length > 1 && <label className="cn-production-picker">
              <span className="sr-only">选择生产项目</span>
              <UISelect aria-label="选择生产项目" value={selected} disabled={busy || loading || !projects.length}
                onChange={event => {
                  setError(""); setNotice(""); retry.current = null; setBusy(true);
+                 try { window.localStorage.setItem("clawnote:production-project", event.target.value); } catch { /* 记不住时，下次仍打开 ClawNote。 */ }
                  void load(event.target.value).catch(cause => setError(cause.message)).finally(() => setBusy(false));
                }}>
                {!projects.length && <option value="">{loading ? "加载项目…" : "尚无项目"}</option>}
                {projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
              </UISelect>
-           </label>
+           </label>}
            <UIButton type="button" className="cn-production-button" aria-expanded={creating} onClick={() => setCreating(!creating)} disabled={busy}>
              <Plus size={15} aria-hidden="true" /> 新建项目
-           </UIButton>
-         </div>
-       </header>
+          </UIButton>
+        </HStack>
+      </HStack>
 
-       {error && (
-         <div role="alert" className="cn-production-error">
-           <p>{error}</p>
-           <div className="cn-production-toolbar">
-             {retry.current && <UIButton className="cn-production-button" disabled={busy} onClick={() => void submit(retry.current!)}>重试同一事件</UIButton>}
-             <UIButton className="cn-production-button" disabled={busy} onClick={() => void refresh()}>刷新并核对</UIButton>
-           </div>
-           <small>输入仍保留。发生冲突时会等待核对。</small>
-         </div>
-       )}
-       {notice && <p className="cn-production-notice" role="status">{notice}</p>}
+      {error && (
+        <VStack role="alert" gap={2} className="cn-production-error">
+          <Text>{error}</Text>
+          <HStack gap={2} vAlign="center" wrap="wrap" className="cn-production-toolbar">
+            {retry.current && <UIButton className="cn-production-button" disabled={busy} onClick={() => void submit(retry.current!)}>重试同一事件</UIButton>}
+            <UIButton className="cn-production-button" disabled={busy} onClick={() => void refresh()}>刷新并核对</UIButton>
+          </HStack>
+          <Text type="supporting">输入仍保留。发生冲突时会等待核对。</Text>
+        </VStack>
+      )}
+      {notice && <Text className="cn-production-notice" role="status">{notice}</Text>}
        {creating && (
          <form className="cn-production-create cn-production-form" onSubmit={event => { event.preventDefault(); void create(); }}>
            <label>项目名称<UIInput required maxLength={200} value={name} onChange={event => setName(event.target.value)} /></label>
            <label>稳定项目标识<UIInput required maxLength={100} value={projectKey} onChange={event => setProjectKey(event.target.value)} placeholder="例如 clawnote-web" /></label>
            <label>项目根目录<UIInput required maxLength={1000} value={root} onChange={event => setRoot(event.target.value)} placeholder="例如 /repo/apps/web" /></label>
-           <p>创建七个未开始的阶段，之后可逐阶段声明用例和排期。</p>
+           <Text type="supporting">创建七个未开始的阶段，之后可逐阶段声明用例和排期。</Text>
            <UIButton className="cn-production-button" disabled={busy} type="submit">创建并回读</UIButton>
          </form>
        )}
 
        {!data ? (
-         <div className="cn-production-empty" aria-busy={loading}>
-           <h2>{loading ? "正在读取生产记录" : error ? "项目加载失败" : "从一个真实项目开始"}</h2>
-           {!loading && !error && <p>新建项目后，即可维护阶段、验收证据和计划日期。</p>}
-         </div>
+         <>
+           {!loading && <DevelopmentTrail project={null} />}
+          <VStack gap={2} className="cn-production-empty" aria-busy={loading}>
+            <Heading level={2}>{loading ? "正在读取生产记录" : error ? "项目加载失败" : "从一个真实项目开始"}</Heading>
+            {!loading && !error && <Text type="large" color="secondary">新建项目后，即可维护阶段、验收证据和计划日期。开发过程按项目分别记录。</Text>}
+          </VStack>
+         </>
        ) : (
          <>
-           <div className="cn-production-overview">
+           {tab !== "trail" && <div className="cn-production-overview">
              <div className="cn-production-progress">
-               <p><strong>{accepted}<span>/{data.stages.length}</span></strong> 阶段已验收</p>
+               <p><strong>{accepted}/{data.stages.length}</strong> 阶段已验收 <span>· {waiting} 待验收 · {scheduled} 已排期</span></p>
                <div className="cn-production-progress-track" aria-hidden="true">
                  {data.stages.map(item => <span key={item.id} data-state={item.status} title={`${item.title} · ${statusLabel[item.status]}`} />)}
                </div>
-               <small>{waiting} 待验收 <span>·</span> {scheduled} 已排期</small>
              </div>
              <div className="cn-production-artifacts">
                <span className="cn-production-revision"><History size={14} aria-hidden="true" /> 修订 {data.project.revision}</span>
@@ -152,13 +160,13 @@ export function ProductionApp({onOpenDocument,onDocumentsChanged}:{onOpenDocumen
                  </UIButton>
                ))}
              </div>
-           </div>
-           <ProductionGitPanel key={data.project.id} projectId={data.project.id} root={data.project.root} evidence={currentRound.at(-1)}
-             onUseCommit={commit => { setRevision(commit); showEvidenceForm("production-code-revision"); }} />
-
+           </div>}
            <TabList role="tablist" className="cn-production-tabs" aria-label="生产记录视图" value={tab} onChange={value=>setTab(value as typeof tab)}>
              {viewTabs.map(({id,label,Icon})=><Tab key={id} value={id} id={`production-${id}-tab`} panelId={`production-${id}-panel`} label={label} icon={<Icon size={16}/>} endContent={id === "history" ? <small>{data.events.length}</small> : undefined}/>)}
            </TabList>
+           <div id="production-trail-panel" role="tabpanel" aria-labelledby="production-trail-tab" hidden={tab !== "trail"}>
+             {tab === "trail" && <DevelopmentTrail key={data.project.id} project={data.project} />}
+           </div>
            <div id="production-history-panel" role="tabpanel" aria-labelledby="production-history-tab" hidden={tab !== "history"}>
              {tab === "history" && <ProductionRevisionHistory key={data.project.id} events={data.events} stages={data.stages} evidence={data.evidence} statusLabel={statusLabel} />}
            </div>
@@ -176,7 +184,7 @@ export function ProductionApp({onOpenDocument,onDocumentsChanged}:{onOpenDocumen
              {tab === "stages" && stage && (
                <div className="cn-production-columns">
                  <nav className="cn-production-stage-nav" aria-label="生产阶段">
-                   <h2>项目阶段 <small>{data.stages.length}</small></h2>
+                   <Heading level={2}>项目阶段 <Text type="supporting">{data.stages.length}</Text></Heading>
                    <ol>
                      {data.stages.map((item, index) => (
                        <li key={item.id}>
@@ -196,11 +204,15 @@ export function ProductionApp({onOpenDocument,onDocumentsChanged}:{onOpenDocumen
 
                  <article className="cn-production-detail">
                    <header className="cn-production-stage-header">
-                     <div>
-                       <p className="cn-production-kicker">阶段 {String(stageNumber).padStart(2, "0")} <span>·</span> 基线轮次 {stage.baselineEpoch}</p>
-                       <h2 id="production-stage-title" tabIndex={-1}>{stage.title}</h2>
+                      <VStack gap={1}>
+                       <Text type="supporting" className="cn-production-kicker">阶段 {String(stageNumber).padStart(2, "0")} · 基线轮次 {stage.baselineEpoch}</Text>
+                       <Heading level={2} id="production-stage-title" tabIndex={-1}>{stage.title}</Heading>
+                     </VStack>
+                     <div className="cn-production-stage-state">
+                       <span className="cn-production-badge" data-state={stage.status}>{statusLabel[stage.status]}</span>
+                       {["NOT_STARTED", "BLOCKED"].includes(stage.status) && <UIButton type="button" className="cn-production-button cn-production-primary" disabled={busy} onClick={() => void send("start")}>开始阶段</UIButton>}
+                       {stage.status === "AWAITING_REVIEW" && <UIButton type="button" className="cn-production-button cn-production-primary" disabled={busy} onClick={() => void send("accept")}>验收通过</UIButton>}
                      </div>
-                     <span className="cn-production-badge" data-state={stage.status}>{statusLabel[stage.status]}</span>
                    </header>
                    <dl className="cn-production-stage-facts">
                      <div><dt>本轮验收</dt><dd>{stage.requiredCases.length ? `${passed}/${stage.requiredCases.length} 通过` : "未声明用例"}</dd></div>
@@ -213,18 +225,12 @@ export function ProductionApp({onOpenDocument,onDocumentsChanged}:{onOpenDocumen
                      {stage.actualStart && stage.actualEnd && <span>实际开始 <strong>{formatDateTime(stage.actualStart)}</strong></span>}
                    </div>
                    {stage.blockedReason && <p role="status" className="cn-production-error">{stage.blockedReason}</p>}
-                   {(["NOT_STARTED", "BLOCKED", "AWAITING_REVIEW"].includes(stage.status)) && (
-                     <div className="cn-production-actions">
-                       {["NOT_STARTED", "BLOCKED"].includes(stage.status) && <UIButton type="button" className="cn-production-button cn-production-primary" disabled={busy} onClick={() => void send("start")}>开始阶段</UIButton>}
-                       {stage.status === "AWAITING_REVIEW" && <UIButton type="button" className="cn-production-button cn-production-primary" disabled={busy} onClick={() => void send("accept")}>验收通过</UIButton>}
-                     </div>
-                   )}
                    <section className="cn-production-evidence-section" aria-labelledby="production-evidence-title">
                      <header className="cn-production-panel-header">
-                       <h3 id="production-evidence-title">验收证据 <small>{currentEvidence.length}</small></h3>
+                       <Heading level={3} id="production-evidence-title">验收证据 <Text type="supporting">{currentEvidence.length}</Text></Heading>
                        {canRecord && <UIButton type="button" className="cn-production-button" disabled={busy} onClick={() => showEvidenceForm("production-case-id")}><Plus size={14} aria-hidden="true" /> 登记证据</UIButton>}
                      </header>
-                     {!currentEvidence.length ? <p className="cn-production-evidence-empty">本阶段尚未登记证据。</p> : (
+                     {!currentEvidence.length ? <Text type="supporting" className="cn-production-evidence-empty">本阶段尚未登记证据。</Text> : (
                        <ol className="cn-production-evidence">
                          {currentEvidence.slice().reverse().map(item => (
                            <li key={item.id}>
@@ -281,6 +287,8 @@ export function ProductionApp({onOpenDocument,onDocumentsChanged}:{onOpenDocumen
                          {!canRecord && <p>阶段处于进行中、待验收、阻塞或失败状态时可登记。</p>}
                        </form>
                      </Collapsible>
+                     <ProductionGitPanel key={data.project.id} projectId={data.project.id} root={data.project.root} evidence={currentRound.at(-1)}
+                       onUseCommit={commit => { setRevision(commit); showEvidenceForm("production-code-revision"); }} />
                      <Collapsible defaultIsOpen={false} trigger={<span className="cn-disclosure-label">阻塞、Job 关联与基线核对 </span>}>
                        <div className="cn-production-form">
                          <label>原因<UIInput value={reason} onChange={event => setReason(event.target.value)} maxLength={2000} /></label>

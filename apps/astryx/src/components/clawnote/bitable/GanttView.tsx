@@ -5,6 +5,8 @@ import {UIButton} from '@/components/clawnote/ui/controls';
 
 import { useMemo } from "react";
 import { CalendarDays, FileText } from "lucide-react";
+
+const BAR_COLORS = ["#7b61ff", "#ff7a1a", "#3b82f6", "#e6b325", "#64748b", "#14a36a"];
 import type { Field, Row } from "./types";
 import { primaryField } from "./types";
 import { Select } from "./Select";
@@ -23,11 +25,13 @@ export function GanttView({ rows, schema, startFieldId, endFieldId, onSetStartFi
   const endField = dateFields.find(field => field.id === endFieldId) ?? null;
   const primary = primaryField(schema);
   const { days, items, scheduledCount } = useMemo(() => buildGanttLayout(rows, startField?.id ?? "", endField?.id), [rows, startField?.id, endField?.id]);
-  const months: { key: string; label: string; count: number }[] = [];
+  const weeks: { key: string; label: string; count: number }[] = [];
   for (const date of days) {
-    const key = `${date.getFullYear()}-${date.getMonth()}`;
-    if (months.at(-1)?.key === key) months[months.length - 1].count++;
-    else months.push({ key, label: `${date.getFullYear()}年 ${date.getMonth() + 1}月`, count: 1 });
+    const start = new Date(date.getFullYear(), date.getMonth(), date.getDate() - date.getDay());
+    const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+    const key = dayKey(start);
+    if (weeks.at(-1)?.key === key) weeks[weeks.length - 1].count++;
+    else weeks.push({ key, label: `${start.getMonth() + 1}月${start.getDate()}日 – ${end.getMonth() + 1}月${end.getDate()}日`, count: 1 });
   }
   if (!startField) return <VStack gap={2} align="center" justify="center" className="cn-gantt-empty"><CalendarDays size={24} /><strong>为甘特视图选择日期字段</strong><p>当前数据表没有日期字段。添加后即可按真实日期展示记录。</p></VStack>;
   const today = dayKey(new Date());
@@ -43,18 +47,24 @@ export function GanttView({ rows, schema, startFieldId, endFieldId, onSetStartFi
         <Grid gap={0} className="cn-gantt-heading">
           <HStack gap={2} align="end" className="cn-gantt-name-heading">任务名称 <small>{items.length}</small></HStack>
           <VStack gap={0} className="cn-gantt-axis">
-            <HStack gap={0} className="cn-gantt-months">{months.map(month => <span key={month.key} style={{ width: month.count * DAY_WIDTH }}>{month.label}</span>)}</HStack>
+            <HStack gap={0} className="cn-gantt-months">{weeks.map(week => <span key={week.key} style={{ width: week.count * DAY_WIDTH }} title={week.label}>{week.count >= 4 ? week.label : ""}</span>)}</HStack>
             <Grid columns={days.length} gap={0} className="cn-gantt-days">{days.map(date => <span key={dayKey(date)} data-today={dayKey(date) === today} data-weekend={date.getDay() === 0 || date.getDay() === 6}><small>{["日", "一", "二", "三", "四", "五", "六"][date.getDay()]}</small>{date.getDate()}</span>)}</Grid>
           </VStack>
         </Grid>
         {!items.length && <VStack gap={2} align="center" justify="center" className="cn-gantt-empty"><FileText size={22} /><strong>当前视图没有记录</strong><p>检查筛选条件，或返回表格添加记录。</p></VStack>}
-        {items.map(item => <Grid gap={0} key={item.row.id} className="cn-gantt-row">
-          <UIButton className="cn-gantt-name" title={nameOf(item.row)} aria-label={`打开记录：${nameOf(item.row)}`} onClick={() => onOpenRecord(item.row.id)}><FileText size={15} /><span>{nameOf(item.row)}</span></UIButton>
-          <Grid columns={days.length} gap={0} className="cn-gantt-track">
-            {days.map(date => <span key={dayKey(date)} className="cn-gantt-day-cell" data-today={dayKey(date) === today} data-weekend={date.getDay() === 0 || date.getDay() === 6} />)}
-            {item.start && item.end ? <UIButton className="cn-gantt-bar" onClick={() => onOpenRecord(item.row.id)} style={{ left: item.offset * DAY_WIDTH + 4, width: item.span * DAY_WIDTH - 8 }} aria-label={`${nameOf(item.row)}，${dayKey(item.start)}至${dayKey(item.end)}${item.reversed ? '，结束早于开始，按单天显示' : ''}`} title={`${nameOf(item.row)} · ${dayKey(item.start)} - ${dayKey(item.end)}`}><span>{nameOf(item.row)}</span></UIButton> : <UIButton className="cn-gantt-unscheduled" onClick={() => onOpenRecord(item.row.id)}>未设置{startField.name} · 打开记录</UIButton>}
-          </Grid>
-        </Grid>)}
+        {items.map((item, index) => {
+          const color = BAR_COLORS[index % BAR_COLORS.length];
+          const scheduled = Boolean(item.start && item.end);
+          return <Grid gap={0} key={item.row.id} className="cn-gantt-row">
+            <UIButton className="cn-gantt-name" title={nameOf(item.row)} aria-label={`打开记录：${nameOf(item.row)}`} onClick={() => onOpenRecord(item.row.id)}><span className="cn-gantt-dot" style={{ background: color }} /><span>{nameOf(item.row)}</span></UIButton>
+            <div className="cn-gantt-track">
+              <div className="cn-gantt-grid">
+                {days.map(date => <span key={dayKey(date)} className="cn-gantt-day-cell" data-today={dayKey(date) === today} data-weekend={date.getDay() === 0 || date.getDay() === 6} />)}
+              </div>
+              {scheduled ? <UIButton type="button" isIconOnly icon={<span aria-hidden="true" />} className="cn-gantt-bar" onClick={() => onOpenRecord(item.row.id)} style={{ left: item.offset * DAY_WIDTH + 4, width: Math.max(item.span * DAY_WIDTH - 8, 18), background: color }} aria-label={`${nameOf(item.row)}，${dayKey(item.start!)}至${dayKey(item.end!)}${item.reversed ? "，结束早于开始，按单天显示" : ""}`} title={`${nameOf(item.row)} · ${dayKey(item.start!)} - ${dayKey(item.end!)}`} /> : <UIButton className="cn-gantt-unscheduled" onClick={() => onOpenRecord(item.row.id)}>未设置{startField.name} · 打开记录</UIButton>}
+            </div>
+          </Grid>;
+        })}
       </div>
     </div>
     <div className="cn-gantt-footer">{scheduledCount ? "日期条包含起止当天；点击记录查看全部字段。" : "记录尚未设置日期。补全真实日期后显示任务条，当前不会推断排程。"}</div>

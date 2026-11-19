@@ -87,7 +87,7 @@ export function MonthView({
                 isOver && "bg-blue-50 ring-1 ring-inset ring-blue-300",
               )}
             >
-              <HStack gap={1} justify="between" className="flex items-center justify-between px-1">
+              <HStack gap={1} justify="between" className="cn-month-day-heading flex items-center justify-between px-1">
                 <UIButton onClick={()=>{setSelectedDay(cell);if(window.matchMedia("(min-width:760px)").matches)onExpandDay(cell)}} aria-label={`${cell.getMonth()+1}月${cell.getDate()}日，${total}个事件`} aria-pressed={selectedDay.getTime()===cell.getTime()}
                   className={cn("cn-month-day-number",
                     "inline-flex h-6 w-6 items-center justify-center rounded-full text-xs",

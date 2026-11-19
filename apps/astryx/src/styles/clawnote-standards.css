@@ -1,0 +1,140 @@
+/* Custom surfaces follow the same Astryx contract as themed components.
+   Geometry that encodes data stays put: gantt day width, calendar cells, drag hits. */
+:is(.claw-product, .astryx-dialog, .astryx-popover, .astryx-drawer) {
+  --tw-ring-color: var(--cn-accent);
+}
+:is(.claw-product, .astryx-dialog, .astryx-popover, .astryx-drawer) :focus-visible {
+  outline: var(--cn-focus-width) solid var(--cn-accent);
+  outline-offset: var(--cn-focus-offset);
+}
+
+/* Type scale. Captions stay at the 12px floor; controls read at 13/20. */
+:is(.claw-product, .astryx-dialog, .astryx-popover) :is(.text-xs, .text-\[11px\]) {
+  font-size: 12px;
+  line-height: 20px;
+}
+:is(.claw-product, .astryx-dialog, .astryx-popover) .text-sm {
+  font-size: 13px;
+  line-height: 20px;
+}
+:is(.claw-product, .astryx-dialog) :is(.text-base, .leading-6) {
+  font-size: 15px;
+  line-height: 28px;
+}
+:is(.claw-product, .astryx-dialog) .text-lg { font-size: 16px; line-height: 28px; }
+:is(.claw-product, .astryx-dialog) :is(.text-xl, .text-2xl) { font-size: 18px; line-height: 28px; }
+:is(.claw-product, .astryx-dialog) .text-3xl { font-size: 28px; line-height: 40px; }
+.claw-product .cn-document-page :is(.clawnote-editor, .ProseMirror) {
+  font-size: 15px;
+  line-height: 28px;
+}
+.claw-product .cn-document-page .ProseMirror h2 { font-size: 18px; line-height: 28px; }
+.claw-product .cn-document-page .ProseMirror h3 { font-size: 16px; line-height: 28px; }
+
+/* Radius stays on the component steps: 8 control, 12 card, 16 dialog. */
+:is(.claw-product, .astryx-dialog, .astryx-popover) :is(.rounded-md, .rounded-lg) { border-radius: 8px; }
+:is(.claw-product, .astryx-dialog, .astryx-popover) .rounded-xl { border-radius: 12px; }
+:is(.claw-product, .astryx-dialog) :is(.rounded-2xl, .rounded-3xl) { border-radius: 16px; }
+.astryx-dialog, .cn-module-dialog {
+  border-radius: 16px;
+  background: var(--cn-paper);
+  color: var(--cn-ink);
+  box-shadow: var(--cn-shadow-dialog);
+}
+.astryx-dialog :is(h1, h2) {
+  margin: 0;
+  color: var(--cn-ink);
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.astryx-dialog :is(p, .text-sm) { color: var(--cn-ink-secondary); }
+.cn-event-dialog .cn-event-title input { color: var(--cn-ink); }
+
+/* Ink, secondary, hover and selection replace the slate and blue utilities. */
+:is(.claw-product, .astryx-dialog, .astryx-popover) :is(.text-slate-950, .text-slate-900, .text-slate-800, .text-slate-700) { color: var(--cn-ink); }
+:is(.claw-product, .astryx-dialog, .astryx-popover) :is(.text-slate-600, .text-slate-500, .text-slate-400, .text-slate-300) { color: var(--cn-ink-secondary); }
+:is(.claw-product, .astryx-dialog, .astryx-popover) :is(.bg-slate-50, .bg-slate-100, .hover\:bg-slate-50:hover, .hover\:bg-slate-100:hover) { background: var(--cn-hover); }
+:is(.claw-product, .astryx-dialog, .astryx-popover) :is(.bg-slate-200, .hover\:bg-slate-200:hover) { background: var(--cn-pressed); }
+:is(.claw-product, .astryx-dialog, .astryx-popover) :is(.bg-white, .bg-white\/70, .bg-white\/72, .bg-white\/78, .bg-white\/82, .bg-white\/95) { background: var(--cn-paper); }
+:is(.claw-product, .astryx-dialog, .astryx-popover) :is(.border-slate-100, .border-slate-200, .border-slate-200\/60, .border-slate-200\/70, .border-slate-300) { border-color: var(--cn-divider); }
+:is(.claw-product, .astryx-dialog, .astryx-popover) :is(.text-blue-500, .text-blue-600, .text-blue-700, .hover\:text-blue-600:hover) { color: var(--cn-accent); }
+:is(.claw-product, .astryx-dialog, .astryx-popover) :is(.bg-blue-50, .bg-blue-100, .hover\:bg-blue-50:hover) { background: var(--cn-selection); }
+:is(.claw-product, .astryx-dialog, .astryx-popover) :is(.border-blue-300, .border-blue-400, .border-blue-500, .ring-blue-400) { border-color: var(--cn-accent); }
+:is(.claw-product, .astryx-dialog) :is(.bg-blue-500, .bg-blue-600) { background: var(--cn-accent) !important; color: #fff !important; }
+:is(.claw-product, .astryx-dialog) :is(.bg-slate-900, .bg-slate-950) { background: var(--cn-accent) !important; color: #fff !important; }
+:is(.claw-product, .astryx-dialog) :is(.hover\:bg-blue-700:hover, .hover\:bg-slate-800:hover, .hover\:bg-slate-700:hover) { background: var(--cn-accent-hover) !important; }
+
+/* Semantic states keep their meaning and use the product inks. */
+:is(.claw-product, .astryx-dialog) :is(.text-emerald-600, .text-emerald-700, .text-emerald-800, .text-emerald-900) { color: var(--cn-success-ink); }
+:is(.claw-product, .astryx-dialog) :is(.bg-emerald-50, .bg-emerald-100, .hover\:bg-emerald-100:hover) { background: var(--cn-success-surface); }
+:is(.claw-product, .astryx-dialog) :is(.border-emerald-200, .border-emerald-300) { border-color: var(--cn-success-ink); }
+:is(.claw-product, .astryx-dialog) :is(.text-amber-600, .text-amber-700, .text-amber-800, .text-amber-900, .text-amber-300, .text-amber-400, .text-amber-500) { color: var(--cn-warning-ink); }
+:is(.claw-product, .astryx-dialog) :is(.bg-amber-50, .bg-amber-100, .hover\:bg-amber-100:hover) { background: var(--cn-warning-surface); }
+:is(.claw-product, .astryx-dialog) :is(.border-amber-200, .border-amber-300) { border-color: var(--cn-warning-ink); }
+:is(.claw-product, .astryx-dialog) :is(.text-red-500, .text-red-600, .hover\:text-red-500:hover, .hover\:text-red-600:hover) { color: var(--cn-error-ink); }
+:is(.claw-product, .astryx-dialog) :is(.bg-red-50, .hover\:bg-red-50:hover) { background: var(--cn-error-surface); }
+
+/* A toast is ink, not an accent button. Primary actions above already paint slate-900. */
+.claw-product [role="status"].bg-slate-900 {
+  background: var(--cn-ink) !important;
+  color: #fff !important;
+}
+.claw-product [role="status"].bg-slate-900 :is(button, .cn-ui-button) {
+  color: #fff;
+  background: transparent;
+}
+
+/* Selected navigation and drag targets use the selection surface. */
+.claw-product :is(.bg-blue-50.font-medium, .bg-blue-50.text-blue-700, .ring-blue-400) { background: var(--cn-selection); color: var(--cn-accent); }
+
+.claw-product input[type="range"] { accent-color: var(--cn-accent); }
+.claw-product :is(.bg-blue-600, input[type="range"])::-webkit-slider-thumb { background: var(--cn-accent); }
+
+/* Dialog actions match the 32px control. Gantt bars and calendar day hits stay out. */
+:is(.astryx-dialog, .claw-product) :is(.cn-event-save, .cn-confirm-primary, .cn-event-cancel, .cn-event-delete) {
+  min-height: 32px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 20px;
+}
+.claw-product .cn-gantt-bar {
+  min-width: 0;
+  min-height: 0;
+  height: 18px;
+  border-radius: 9px;
+  font-size: 0;
+}
+.cn-block-menu {
+  width: 220px;
+  max-height: min(440px, calc(100dvh - 32px));
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid #e7ecf0;
+  border-radius: 12px;
+  background: #fff;
+  color: #272b30;
+  box-shadow: 0 0 0 1px #dce3eb, 0 16px 48px #344f6726;
+}
+.cn-block-menu-label { padding: 8px 8px 4px; font-size: 12px; line-height: 20px; color: #626c78; }
+.cn-block-menu .cn-block-menu-item {
+  display: flex;
+  width: 100%;
+  height: 32px;
+  min-height: 32px;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 400;
+  color: #272b30;
+  text-align: left;
+}
+.cn-block-menu .cn-block-menu-item svg { width: 16px; height: 16px; flex: none; }
+.cn-block-menu .cn-block-menu-danger, .cn-block-menu [data-tone="danger"] { color: #b42318; }
+.cn-caret-menu { position: absolute; z-index: 30; width: 320px; padding: 8px; border: 1px solid #e7ecf0; border-radius: 12px; background: #fff; }
+.cn-caret-scroll { max-height: 390px; overflow: auto; }
+.cn-block-menu .cn-block-menu-danger:hover { background: #fef3f2; }

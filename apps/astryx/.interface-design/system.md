@@ -1,6 +1,8 @@
 # ClawNote 现行设计系统
 
-唯一完整规范：[UI-SYSTEM.md](../docs/design/UI-SYSTEM.md)。令牌：[ui-tokens.css](../docs/design/ui-tokens.css)。版本 v1.3，2026-11-16。
+唯一完整规范：[UI-SYSTEM.md](../docs/design/UI-SYSTEM.md)。令牌：[ui-tokens.css](../docs/design/ui-tokens.css)。现行版本：极简玻璃工作台。2026-11-19 用户确认这一版为最新版，此后不要再改材质。
+
+当前视觉方向就是这套 Astryx 极简玻璃：侧栏白色 58% + blur 16px，顶栏白色 42% + blur 12px，正文纸白。不要加 `data-design="soft-white"`，不要恢复 2026-11-17 的白色立体工作台。该方案已撤回，只留在 REFERENCE-20261117.md 作历史记录；和玻璃冲突时以玻璃为准。
 
 后续所有页面沿用用户认可的极简玻璃工作台；旧 `design/` 方案仅为历史参考。此摘要不能替代完整规范，冲突时以完整规范为准。
 

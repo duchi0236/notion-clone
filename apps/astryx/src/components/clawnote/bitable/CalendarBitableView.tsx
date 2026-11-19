@@ -127,7 +127,7 @@ export function CalendarBitableView({
                 !inMonth && "bg-slate-50/50",
               )}
             >
-              <HStack gap={2} className="flex items-center justify-between">
+              <HStack gap={2} className="cn-month-day-heading flex items-center justify-between">
                 <UIButton onClick={()=>setSelectedDay(d)} aria-label={`${cursor.m+1}月${d.getDate()}日，${items.length}条记录`} aria-pressed={fmtKey(selectedDay)===key}
                   className={cn("cn-month-day-number",
                     "flex h-6 w-6 items-center justify-center rounded-full text-xs",

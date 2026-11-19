@@ -16,6 +16,7 @@ declare module "@tiptap/core" {
       setMermaid: (source?: string) => ReturnType;
       setFootnote: () => ReturnType;
       setColumns: () => ReturnType;
+      addColumn: () => ReturnType;
       setSubpage: (attrs: { id: string; title: string }) => ReturnType;
     };
   }
@@ -83,16 +84,54 @@ export const Footnote = Node.create({
     return commands.insertContent([{ type: "paragraph", content: [{ type: "text", text: "参考" }, { type: "footnoteReference", attrs: { label } }] }, { type: this.name, attrs: { label }, content: [{ type: "paragraph", content: [{ type: "text", text: "参考资料：请填写作者、标题与来源链接。" }] }] }]);
   } }; },
 });
+function ColumnView({ node, updateAttributes, editor }: NodeViewProps) {
+  const width = Number(node.attrs.width) || 0;
+  return (
+    <NodeViewWrapper data-column="" className="cn-column" style={width ? { flex: `0 0 ${width}%` } : undefined}>
+      <NodeViewContent />
+      {editor.isEditable && <span className="cn-column-resize" contentEditable={false} onMouseDown={event => {
+        event.preventDefault();
+        const column = event.currentTarget.parentElement;
+        const row = column?.parentElement;
+        const total = row?.getBoundingClientRect().width || 1;
+        const startX = event.clientX;
+        const start = width || ((column?.getBoundingClientRect().width || 0) / total) * 100;
+        const move = (ev: MouseEvent) => {
+          const next = Math.min(70, Math.max(18, start + ((ev.clientX - startX) / total) * 100));
+          updateAttributes({ width: Math.round(next) });
+        };
+        const up = () => { window.removeEventListener("mousemove", move); window.removeEventListener("mouseup", up); };
+        window.addEventListener("mousemove", move);
+        window.addEventListener("mouseup", up);
+      }} />}
+    </NodeViewWrapper>
+  );
+}
 export const Column = Node.create({
   name: "column", content: "block+", isolating: true,
+  addAttributes() { return { width: { default: null, parseHTML: element => element.getAttribute("data-width"), renderHTML: attributes => attributes.width ? { "data-width": attributes.width, style: `flex: 0 0 ${attributes.width}%` } : {} } }; },
   parseHTML() { return [{ tag: "div[data-column]" }]; },
   renderHTML({ HTMLAttributes }) { return ["div", mergeAttributes(HTMLAttributes, { "data-column": "" }), 0]; },
+  addNodeView() { return ReactNodeViewRenderer(ColumnView); },
 });
 export const Columns = Node.create({
-  name: "columns", group: "block", content: "column{2,3}", defining: true,
+  name: "columns", group: "block", content: "column{2,4}", defining: true,
   parseHTML() { return [{ tag: "div[data-columns]" }, { tag: "div.notion-columns" }]; },
-  renderHTML({ HTMLAttributes }) { return ["div", mergeAttributes(HTMLAttributes, { "data-columns": "", class: "document-columns" }), 0]; },
-  addCommands() { return { setColumns: () => ({ commands }) => commands.insertContent({ type: this.name, content: ["左栏内容", "右栏内容"].map(text => ({ type: "column", content: [{ type: "paragraph", content: [{ type: "text", text }] }] })) }) }; },
+  renderHTML({ node, HTMLAttributes }) { return ["div", mergeAttributes(HTMLAttributes, { "data-columns": "", "data-count": String(node.childCount), class: "document-columns" }), 0]; },
+  addCommands() { return {
+    setColumns: () => ({ commands }) => commands.insertContent({ type: this.name, content: ["左栏内容", "右栏内容"].map(text => ({ type: "column", content: [{ type: "paragraph", content: [{ type: "text", text }] }] })) }),
+    addColumn: () => ({ state, dispatch }) => {
+      const { $from } = state.selection;
+      for (let depth = $from.depth; depth > 0; depth -= 1) {
+        const node = $from.node(depth);
+        if (node.type.name !== "columns" || node.childCount >= 4) continue;
+        const column = state.schema.nodes.column.create(null, state.schema.nodes.paragraph.create());
+        if (dispatch) dispatch(state.tr.insert($from.end(depth), column));
+        return true;
+      }
+      return false;
+    },
+  }; },
 });
 export const Subpage = Node.create({
   name: "subpage", group: "block", atom: true,

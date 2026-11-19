@@ -1,7 +1,9 @@
 "use client";
 import { UIButton,UIInput } from '@/components/clawnote/ui/controls';
 import { Dialog } from "@astryxdesign/core/Dialog";
+import { HStack,VStack } from "@astryxdesign/core/Stack";
 import { Tab,TabList } from "@astryxdesign/core/TabList";
+import { Heading,Text } from "@astryxdesign/core/Text";
 
 import { cn } from "@/lib/utils";
 import { CalendarPlus,ChevronLeft,ChevronRight,Download,Loader2,Plus,Search,Sparkles,Upload,X } from "lucide-react";
@@ -413,11 +415,10 @@ export default function CalendarApp() {
   }, [view, anchor]);
 
   return (
-    <div className="cn-calendar flex h-full flex-col">
-      {mutationError && <div role="alert" className="cn-calendar-mutation-error">{mutationError}</div>}
-      {/* Toolbar */}
-      <header className="cn-calendar-toolbar flex flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-3">
-        <h1 className="mr-2 min-w-[200px] text-lg font-semibold text-slate-900">{title}</h1>
+    <VStack gap={0} className="cn-calendar">
+      {mutationError && <Text role="alert" className="cn-calendar-mutation-error">{mutationError}</Text>}
+      <HStack as="header" gap={2} vAlign="center" wrap="wrap" className="cn-calendar-toolbar">
+        <Heading level={2}>{title}</Heading>
         {timeZone && <span className="cn-calendar-timezone" title={`浏览器本地时区：${timeZone}`}>{timeZone}</span>}
         <UIButton
           onClick={() => shift(-1)}
@@ -444,7 +445,7 @@ export default function CalendarApp() {
           {(["day","week","month","year"] as CalendarView[]).map(value=><Tab key={value} value={value} label={value === "day" ? "日" : value === "week" ? "周" : value === "month" ? "月" : "年"}/>)}
         </TabList>
 
-        <div className="ml-auto flex items-center gap-2">
+        <HStack gap={2} vAlign="center" className="ml-auto">
           {offline && <span className="rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-700">离线模式（本地存储）</span>}
           {/* Calendar filter chips */}
           <div className="flex flex-wrap items-center gap-1">
@@ -481,11 +482,10 @@ export default function CalendarApp() {
           >
             <Plus className="h-4 w-4" /> 新建事件
           </UIButton>
-        </div>
-      </header>
+        </HStack>
+      </HStack>
 
-      {/* Secondary toolbar: quick add + search + import/export */}
-      <div className="cn-calendar-quickbar relative flex flex-wrap items-center gap-2 border-b border-slate-200 bg-slate-50/60 px-4 py-2">
+      <HStack gap={2} vAlign="center" wrap="wrap" className="cn-calendar-quickbar">
         <div
           className={cn(
             "cn-calendar-capture flex min-w-[260px] flex-1 items-center gap-2 rounded-lg border bg-white px-3 py-1.5",
@@ -616,14 +616,13 @@ export default function CalendarApp() {
             </div>
           </Dialog>
         )}
-      </div>
+      </HStack>
 
-      {/* Body */}
-      <div className="relative min-h-0 flex-1">
+      <div className="cn-calendar-body">
         {view !== "year" && occurrences.length === 0 && (
-          <div className="cn-calendar-empty pointer-events-none absolute bottom-5 left-1/2 z-10 flex -translate-x-1/2 items-center justify-center">
-            <div className="claw-solid pointer-events-auto flex flex-col items-center gap-2 rounded-2xl border border-slate-200 px-6 py-5 text-center shadow-sm">
-              <p className="text-sm text-slate-400">这段时间还没有事件</p>
+          <div className="cn-calendar-empty">
+            <VStack gap={2} hAlign="center" className="cn-calendar-empty-card">
+              <Text type="supporting">这段时间还没有事件</Text>
               <UIButton
                 onClick={() => {
                   const start = new Date(anchor);
@@ -634,7 +633,7 @@ export default function CalendarApp() {
               >
                 <Plus className="h-4 w-4" /> 新建事件
               </UIButton>
-            </div>
+            </VStack>
           </div>
         )}
         {view === "year" ? (
@@ -686,6 +685,6 @@ export default function CalendarApp() {
           onClose={() => setDraft(null)}
         />
       )}
-    </div>
+    </VStack>
   );
 }

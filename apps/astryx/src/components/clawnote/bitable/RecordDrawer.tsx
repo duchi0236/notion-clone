@@ -1,13 +1,18 @@
 "use client";
-import { UIButton,UIInput } from '@/components/clawnote/ui/controls';
+import { UIInput } from '@/components/clawnote/ui/controls';
+import { Card } from "@astryxdesign/core/Card";
 import { Drawer } from "@astryxdesign/core/Drawer";
+import { Field as FormField } from "@astryxdesign/core/Field";
+import { FormLayout } from "@astryxdesign/core/FormLayout";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { HStack,VStack } from "@astryxdesign/core/Stack";
 import { Tab,TabList } from "@astryxdesign/core/TabList";
+import { Heading,Text } from "@astryxdesign/core/Text";
 
 import { confirm } from "@/components/ui/confirm";
-import { cn } from "@/lib/utils";
 import { ChevronDown,ChevronUp,Paperclip,Send,Trash2,X } from "lucide-react";
 import { useEffect,useMemo,useState } from "react";
-import { CellInput,CellValue,fieldIcon } from "./Cell";
+import { CellInput,CellValue } from "./Cell";
 import { bitableApi } from "./api";
 import { cellValue,formatValue } from "./fieldMeta";
 import type { AttachmentValue,BitableContext,Field,FieldType,RowComment,RowRevision,Table } from "./types";
@@ -59,8 +64,10 @@ function Skeleton() {
 }
 
 function EmptyHint({ children }: { children: string }) {
-  return <p className="py-10 text-center text-sm text-slate-400">{children}</p>;
+  return <Text type="supporting" display="block" justify="center" className="cn-record-empty">{children}</Text>;
 }
+
+const CUSTOM_FIELD_TYPES: FieldType[] = ["checkbox", "rating", "progress", "link", "attachment"];
 
 export function RecordDrawer({
   table,
@@ -156,35 +163,48 @@ export function RecordDrawer({
     setComments((prev) => (prev ? prev.filter((c) => c.id !== comment.id) : prev));
   }
 
-  function renderFieldEditor(field: Field) {
-    if (field.type === "attachment") {
-      const files = Array.isArray(currentRow.data[field.id]) ? (currentRow.data[field.id] as AttachmentValue[]) : [];
-      if (files.length === 0) return <span className="text-sm text-slate-300">无附件</span>;
+  function renderField(field: Field) {
+    const value = cellValue(field, currentRow);
+    const custom = READONLY_TYPES.includes(field.type) || CUSTOM_FIELD_TYPES.includes(field.type);
+    if (!custom) {
       return (
-        <div className="flex flex-wrap gap-1">
-          {files.map((f, i) => (
-            <span key={`${f.url}_${i}`} className="inline-flex max-w-full items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">
-              <Paperclip className="h-3 w-3 shrink-0 text-slate-400" />
-              <span className="truncate">{f.name}</span>
-            </span>
-          ))}
-        </div>
+        <CellInput
+          key={field.id}
+          labeled
+          field={field}
+          value={value}
+          onChange={(v) => onUpdateCell(currentRow.id, field.id, v)}
+        />
       );
     }
-    if (READONLY_TYPES.includes(field.type) || field.type === "link") {
-      // link 在抽屉里只读展示（编辑请在表格里用关联选择器）
-      return (
-        <div className="text-sm text-slate-500">
-          <CellValue field={field} value={cellValue(field, currentRow)} row={currentRow} schema={table.schema} ctx={ctx} />
-        </div>
+    let body;
+    if (field.type === "attachment") {
+      const files = Array.isArray(currentRow.data[field.id]) ? (currentRow.data[field.id] as AttachmentValue[]) : [];
+      body = files.length === 0 ? <Text type="supporting">无附件</Text> : (
+        <HStack gap={1} className="cn-record-files">
+          {files.map((f, i) => (
+            <span key={`${f.url}_${i}`} className="cn-record-file">
+              <Paperclip size={12} strokeWidth={1.5} />
+              <span>{f.name}</span>
+            </span>
+          ))}
+        </HStack>
+      );
+    } else if (READONLY_TYPES.includes(field.type) || field.type === "link") {
+      body = <CellValue field={field} value={value} row={currentRow} schema={table.schema} ctx={ctx} />;
+    } else {
+      body = (
+        <CellInput
+          field={field}
+          value={value}
+          onChange={(v) => onUpdateCell(currentRow.id, field.id, v)}
+        />
       );
     }
     return (
-      <CellInput
-        field={field}
-        value={cellValue(field, currentRow)}
-        onChange={(v) => onUpdateCell(currentRow.id, field.id, v)}
-      />
+      <FormField key={field.id} label={field.name} inputID={`record-${field.id}`} isGroupLabel>
+        <div id={`record-${field.id}`} className="cn-record-value">{body}</div>
+      </FormField>
     );
   }
 
@@ -192,114 +212,57 @@ export function RecordDrawer({
     <Drawer isOpen onOpenChange={open=>{if(!open)onClose()}} label={`${table.name} 记录详情`} width={440} padding={0} className="cn-record-drawer">
       <div className="flex h-full min-h-0 flex-col">
         {/* 头部：标题 + 上下条导航 + 删除 + 关闭 */}
-        <div className="flex items-center gap-1 border-b border-slate-100 px-4 py-3">
-          <h2 className="min-w-0 flex-1 truncate text-base font-semibold text-slate-900" title={title || "未命名记录"}>
-            {title || <span className="text-slate-300">未命名记录</span>}
-          </h2>
-          <UIButton
-            type="button"
-            onClick={() => prevId && onNavigate(prevId)}
-            disabled={!prevId}
-            aria-label="上一条记录"
-            title="上一条"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:text-slate-200 disabled:hover:bg-transparent"
-          >
-            <ChevronUp className="h-4 w-4" />
-          </UIButton>
-          <span className="shrink-0 tabular-nums text-xs text-slate-400">
-            {idx >= 0 ? idx + 1 : "—"} / {orderedRowIds.length}
-          </span>
-          <UIButton
-            type="button"
-            onClick={() => nextId && onNavigate(nextId)}
-            disabled={!nextId}
-            aria-label="下一条记录"
-            title="下一条"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:text-slate-200 disabled:hover:bg-transparent"
-          >
-            <ChevronDown className="h-4 w-4" />
-          </UIButton>
-          <span className="mx-0.5 h-4 w-px bg-slate-200" aria-hidden />
-          <UIButton
-            type="button"
-            onClick={handleDelete}
-            aria-label="删除记录"
-            title="删除记录"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500"
-          >
-            <Trash2 className="h-4 w-4" />
-          </UIButton>
-          <UIButton
-            type="button"
-            onClick={onClose}
-            aria-label="关闭"
-            title="关闭"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
-          >
-            <X className="h-4 w-4" />
-          </UIButton>
-        </div>
+        <HStack gap={1} vAlign="center" className="cn-record-header">
+          <Heading level={3} maxLines={1} color={title ? "primary" : "secondary"} className="cn-record-title">
+            {title || "未命名记录"}
+          </Heading>
+          <IconButton label="上一条记录" icon={<ChevronUp size={16} strokeWidth={1.5} />} variant="ghost" isDisabled={!prevId} onClick={() => prevId && onNavigate(prevId)} />
+          <Text type="supporting" hasTabularNumbers>{idx >= 0 ? idx + 1 : "—"} / {orderedRowIds.length}</Text>
+          <IconButton label="下一条记录" icon={<ChevronDown size={16} strokeWidth={1.5} />} variant="ghost" isDisabled={!nextId} onClick={() => nextId && onNavigate(nextId)} />
+          <span className="cn-record-divider" aria-hidden />
+          <IconButton label="删除记录" icon={<Trash2 size={16} strokeWidth={1.5} />} variant="ghost" className="cn-record-delete" onClick={handleDelete} />
+          <IconButton label="关闭" icon={<X size={16} strokeWidth={1.5} />} variant="ghost" onClick={onClose} />
+        </HStack>
 
         {/* Tab 切换 */}
-        <TabList role="tablist" aria-label="记录详情分区" value={tab} onChange={value=>setTab(value as TabKey)} layout="fill" className="mx-4 mt-3">
+        <TabList role="tablist" aria-label="记录详情分区" value={tab} onChange={value=>setTab(value as TabKey)} layout="fill" className="cn-record-tabs">
           {TABS.map(({key,label})=><Tab key={key} value={key} label={label}/>)}
         </TabList>
 
         {/* 字段 */}
         {tab === "fields" && (
-          <div role="tabpanel" aria-label="字段" className="flex-1 overflow-y-auto px-4 py-4">
-            <div className="space-y-1">
-              {table.schema.map((field) => {
-                const multiline = field.type === "longText";
-                return (
-                  <div key={field.id} className={cn("grid grid-cols-[112px_minmax(0,1fr)] gap-2", multiline ? "items-start" : "items-center")}>
-                    <span className={cn("flex items-center gap-1.5 text-[13px] text-slate-400", multiline && "pt-2")}>
-                      <span className="flex text-slate-400 [&_svg]:h-3.5 [&_svg]:w-3.5">{fieldIcon(field.type)}</span>
-                      <span className="truncate" title={field.name}>{field.name}</span>
-                    </span>
-                    <div className="min-h-[34px] rounded-lg px-2.5 py-1.5 transition-colors hover:bg-slate-500/10">{renderFieldEditor(field)}</div>
-                  </div>
-                );
-              })}
-            </div>
+          <div role="tabpanel" aria-label="字段" className="cn-record-panel">
+            <FormLayout direction="horizontal-labels" className="cn-record-fields">
+              {table.schema.map((field) => renderField(field))}
+            </FormLayout>
           </div>
         )}
 
         {/* 评论 */}
         {tab === "comments" && (
           <div role="tabpanel" aria-label="评论" className="flex min-h-0 flex-1 flex-col">
-            <div className="flex-1 overflow-y-auto px-4 py-3">
+            <div className="cn-record-panel">
               {comments === null ? (
                 <Skeleton />
               ) : comments.length === 0 ? (
                 <EmptyHint>还没有评论</EmptyHint>
               ) : (
-                <ul className="space-y-3">
+                <VStack gap={2}>
                   {comments.map((c) => (
-                    <li key={c.id} className="group rounded-lg bg-slate-50 px-3 py-2">
-                      <div className="flex items-center gap-2">
-                        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-200 text-[10px] text-slate-600">
-                          {c.author.slice(0, 1)}
-                        </span>
-                        <span className="truncate text-xs font-medium text-slate-700">{c.author}</span>
-                        <span className="shrink-0 text-xs text-slate-400">{relativeTime(c.createdAt)}</span>
-                        <UIButton
-                          type="button"
-                          onClick={() => void removeComment(c)}
-                          aria-label="删除评论"
-                          title="删除评论"
-                          className="ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded text-slate-300 opacity-0 transition-opacity hover:bg-red-50 hover:text-red-500 focus-visible:opacity-100 group-hover:opacity-100"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </UIButton>
-                      </div>
-                      <p className="mt-1 whitespace-pre-wrap break-words pl-7 text-sm text-slate-700">{c.body}</p>
-                    </li>
+                    <Card key={c.id} variant="muted" padding={3} className="cn-record-comment">
+                      <HStack gap={2} vAlign="center">
+                        <span className="cn-record-avatar" aria-hidden>{c.author.slice(0, 1)}</span>
+                        <Text type="label" weight="medium" maxLines={1}>{c.author}</Text>
+                        <Text type="supporting">{relativeTime(c.createdAt)}</Text>
+                        <IconButton label="删除评论" icon={<Trash2 size={14} strokeWidth={1.5} />} variant="ghost" size="sm" className="cn-record-comment-delete" onClick={() => void removeComment(c)} />
+                      </HStack>
+                      <Text type="body" display="block" className="cn-record-comment-body">{c.body}</Text>
+                    </Card>
                   ))}
-                </ul>
+                </VStack>
               )}
             </div>
-            <div className="flex items-center gap-2 border-t border-slate-100 px-4 py-3">
+            <HStack gap={2} vAlign="center" className="cn-record-composer">
               <UIInput
                 value={commentText}
                 onChange={(e) => setCommentText(e.target.value)}
@@ -311,57 +274,45 @@ export function RecordDrawer({
                 }}
                 placeholder="写下评论…"
                 aria-label="评论内容"
-                className="h-9 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 text-sm outline-none transition-colors focus:border-blue-400"
               />
-              <UIButton
-                type="button"
-                onClick={() => void sendComment()}
-                disabled={!commentText.trim() || sending}
-                aria-label="发送评论"
-                title="发送"
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
-              >
-                <Send className="h-4 w-4" />
-              </UIButton>
-            </div>
+              <IconButton label="发送评论" icon={<Send size={16} strokeWidth={1.5} />} variant="primary" isDisabled={!commentText.trim() || sending} onClick={() => void sendComment()} />
+            </HStack>
           </div>
         )}
 
         {/* 历史 */}
         {tab === "history" && (
-          <div role="tabpanel" aria-label="历史" className="flex-1 overflow-y-auto px-4 py-3">
+          <div role="tabpanel" aria-label="历史" className="cn-record-panel">
             {revisions === null ? (
               <Skeleton />
             ) : revisions.length === 0 ? (
               <EmptyHint>暂无修改记录</EmptyHint>
             ) : (
-              <ul className="space-y-3">
+              <VStack gap={2}>
                 {revisions.map((rev) => (
-                  <li key={rev.id} className="rounded-lg border border-slate-100 px-3 py-2">
-                    <div className="flex items-center gap-2 text-xs">
-                      <span className="font-medium text-slate-700">{rev.author || "系统"}</span>
-                      <span className="text-slate-400">{relativeTime(rev.createdAt)}</span>
-                    </div>
-                    <ul className="mt-1.5 space-y-1">
+                  <Card key={rev.id} variant="muted" padding={3}>
+                    <HStack gap={2} vAlign="center">
+                      <Text type="label" weight="medium">{rev.author || "系统"}</Text>
+                      <Text type="supporting">{relativeTime(rev.createdAt)}</Text>
+                    </HStack>
+                    <VStack gap={1} className="cn-record-diff">
                       {Object.entries(rev.diff).map(([fieldId, change]) => {
                         const field = table.schema.find((f) => f.id === fieldId);
                         const fromText = field ? formatValue(field, change.from, ctx) : String(change.from ?? "");
                         const toText = field ? formatValue(field, change.to, ctx) : String(change.to ?? "");
                         return (
-                          <li key={fieldId} className="flex flex-wrap items-baseline gap-x-1.5 text-sm">
-                            <span className="text-slate-500">{field?.name ?? fieldId}：</span>
-                            <span className={cn(fromText ? "text-slate-600 line-through decoration-slate-300" : "text-slate-300")}>
-                              {fromText || "空"}
-                            </span>
-                            <span className="text-slate-300">→</span>
-                            <span className={cn(toText ? "font-medium text-slate-800" : "text-slate-300")}>{toText || "空"}</span>
-                          </li>
+                          <HStack key={fieldId} gap={1} vAlign="center" className="cn-record-diff-row">
+                            <Text type="supporting">{field?.name ?? fieldId}</Text>
+                            <Text type="body" color={fromText ? "secondary" : "placeholder"} hasStrikethrough={Boolean(fromText)}>{fromText || "空"}</Text>
+                            <Text type="supporting">→</Text>
+                            <Text type="body" weight={toText ? "medium" : "normal"} color={toText ? "primary" : "placeholder"}>{toText || "空"}</Text>
+                          </HStack>
                         );
                       })}
-                    </ul>
-                  </li>
+                    </VStack>
+                  </Card>
                 ))}
-              </ul>
+              </VStack>
             )}
           </div>
         )}

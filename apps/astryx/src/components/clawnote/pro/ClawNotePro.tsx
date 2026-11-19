@@ -8,7 +8,13 @@ import { UIButton,UIInput,UISelect } from '@/components/clawnote/ui/controls';
 import { PublicDocumentRenderer } from "@/components/document-mode/PublicDocumentRenderer";
 import { confirm } from "@/components/ui/confirm";
 import { cn,formatDateTime } from "@/lib/utils";
+import { Button } from "@astryxdesign/core/Button";
 import { Dialog } from "@astryxdesign/core/Dialog";
+import { List, ListItem } from "@astryxdesign/core/List";
+import { CommandRows } from "@/components/clawnote/ui/CommandRows";
+import { Grid } from "@astryxdesign/core/Grid";
+import { HStack,VStack } from "@astryxdesign/core/Stack";
+import { Heading,Text } from "@astryxdesign/core/Text";
 import {
 ArrowLeft,
 BookOpen,
@@ -263,7 +269,7 @@ export default function ClawNotePro() {
             <span className="cn-brand-mark"><BookOpen size={19} strokeWidth={1.8} /></span>
             <span className="cn-brand-name">ClawNote<span title={store.workspace?.name}>{store.workspace?.name || "文档工作区"}</span></span>
           </UIButton>}
-          {moduleNavigationOpen ? <UIButton className="cn-icon-button cn-sidebar-back" onClick={backToMainNavigation} aria-label="返回功能导航" title="返回功能导航" aria-controls="workspace-primary-navigation"><ArrowLeft size={16} /></UIButton> : <UIButton className="cn-icon-button cn-collapse" aria-controls="workspace-navigation" aria-expanded={!sidebarCollapsed} onClick={() => setSidebarCollapsed(!sidebarCollapsed)} aria-label={sidebarCollapsed ? "展开侧栏" : "收起侧栏"} title={sidebarCollapsed ? "展开侧栏" : "收起侧栏"}>
+          {!moduleNavigationOpen && <UIButton className="cn-icon-button cn-collapse" aria-controls="workspace-navigation" aria-expanded={!sidebarCollapsed} onClick={() => setSidebarCollapsed(!sidebarCollapsed)} aria-label={sidebarCollapsed ? "展开侧栏" : "收起侧栏"} title={sidebarCollapsed ? "展开侧栏" : "收起侧栏"}>
             {sidebarCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
           </UIButton>}
         </div>
@@ -274,9 +280,7 @@ export default function ClawNotePro() {
           <span>{store.loadState === "ready" ? `${activeDocs.length} 篇文档${store.canWrite ? "" : " · 只读"}` : store.loadState === "loading" ? "正在加载目录…" : "目录未确认"}</span>
           {store.workspaceNotice && <p role="alert">{store.workspaceNotice}</p>}
         </div>
-        <UIButton className="cn-sidebar-search" onClick={() => setPaletteOpen(true)} aria-label="搜索工作空间">
-          <Search size={16} /><span>搜索工作空间</span><kbd>⌘ K</kbd>
-        </UIButton>
+        <UIButton className="cn-sidebar-search" onClick={() => setPaletteOpen(true)} label="搜索工作空间" aria-label="搜索工作空间" icon={<Search size={16} />} endContent={<kbd>⌘ K</kbd>} />
         <nav id="workspace-primary-navigation" className="cn-primary-nav" aria-label="主要功能" hidden={moduleNavigationOpen}>
           {([
             { key: "home", label: "主页", icon: <Home />, count: undefined },
@@ -286,9 +290,7 @@ export default function ClawNotePro() {
             { key: "calendar", label: "日历", icon: <CalendarDays />, count: undefined },
             { key: "ai", label: "AI 助手", icon: <Bot />, count: undefined },
           ] as const).map((item) => (
-            <UIButton key={item.key} className="cn-nav-item" data-active={view === item.key} aria-current={view === item.key ? "page" : undefined} aria-label={item.label} title={sidebarCollapsed ? item.label : undefined} onClick={() => { if (folderViews.includes(item.key)) openDocumentNavigation(item.key); else setView(item.key); }}>
-              {item.icon}<span>{item.label}</span>{item.count !== undefined && <small>{item.count}</small>}
-            </UIButton>
+            <UIButton key={item.key} className="cn-nav-item" data-active={view === item.key} aria-current={view === item.key ? "page" : undefined} aria-label={item.label} label={item.label} icon={item.icon} isIconOnly={sidebarCollapsed} title={sidebarCollapsed ? item.label : undefined} onClick={() => { if (folderViews.includes(item.key)) openDocumentNavigation(item.key); else setView(item.key); }} />
           ))}
         </nav>
         <div className="cn-sidebar-divider" />
@@ -337,6 +339,7 @@ export default function ClawNotePro() {
         {view === "ai" && <div className="cn-module-navigation" hidden={!moduleNavigationOpen}><AgentSidebar tab={aiTab} setTab={setAiTab} /></div>}
         <div className="cn-sidebar-footer">
           <div className="cn-sidebar-tools">
+            {moduleNavigationOpen && <UIButton className="cn-icon-button cn-sidebar-back" onClick={backToMainNavigation} aria-label="返回功能导航" title="返回功能导航" aria-controls="workspace-primary-navigation"><ArrowLeft size={16} /></UIButton>}
             <UIButton className="cn-icon-button" onClick={toggleTheme} aria-label={dark ? "浅色模式" : "深色模式"} title={dark ? "浅色模式" : "深色模式"}>{dark ? <Sun size={16} /> : <Moon size={16} />}</UIButton>
             <UIButton className="cn-icon-button" data-active={glass} onClick={toggleGlass} aria-label={glass ? "关闭玻璃质感" : "液体玻璃"} title="玻璃质感"><Droplets size={16} /></UIButton>
             <UIButton className="cn-icon-button" data-active={view === "settings"} onClick={() => setView("settings")} aria-label="设置" title="设置"><Settings size={16} /></UIButton>
@@ -364,11 +367,11 @@ export default function ClawNotePro() {
         {view === "docs" && store.loadState === "ready" && sidebarTab === "trash" && <WorkspaceTrash docs={store.archivedDocs} onRestore={async (id) => { if (await store.restoreDoc(id)) showToast("文档已恢复"); }} />}
         {view === "docs" && store.selectedDoc?.contentLoaded !== false && store.documentLoadError && <p role="alert" className="border-b border-amber-200 bg-amber-50 px-6 py-2 text-sm text-amber-900">正文更新检查失败：{store.documentLoadError}。当前显示已读取版本，保存仍受版本冲突保护。<UIButton className="ml-2 underline" onClick={store.retryDocumentLoad}>重试检查</UIButton></p>}
         {view === "docs" && store.loadState === "ready" && sidebarTab !== "trash" && (
-          store.selectedDoc?.contentLoaded === false ? <article className="cn-readonly-document" aria-busy={!store.documentLoadError}>
-            <h1>{docDisplayTitle(store.selectedDoc)}</h1>
-            <p role={store.documentLoadError ? "alert" : "status"}>{store.documentLoadError || "正在加载正文…"}</p>
+          store.selectedDoc?.contentLoaded === false ? <VStack as="article" gap={3} className="cn-readonly-document" aria-busy={!store.documentLoadError}>
+            <Heading level={1}>{docDisplayTitle(store.selectedDoc)}</Heading>
+            <Text role={store.documentLoadError ? "alert" : "status"}>{store.documentLoadError || "正在加载正文…"}</Text>
             {store.documentLoadError && <UIButton className="cn-icon-button" onClick={store.retryDocumentLoad}>重试加载正文</UIButton>}
-          </article> : !store.canWrite ? <article className="cn-readonly-document"><UIButton className="cn-icon-button" aria-label="打开文档目录" onClick={() => window.innerWidth < 1000 ? setMobileTreeOpen(true) : setSidebarCollapsed(value => !value)}><FolderTree size={16} /></UIButton><p>只读工作区</p><h1>{store.selectedDoc ? docDisplayTitle(store.selectedDoc) : "暂无文档"}</h1>{store.selectedDoc && <PublicDocumentRenderer html={store.selectedDoc.html} workspaceId={store.workspace?.id} />}</article> : <DocumentPanel
+          </VStack> : !store.canWrite ? <VStack as="article" gap={3} className="cn-readonly-document"><UIButton className="cn-icon-button" aria-label="打开文档目录" onClick={() => window.innerWidth < 1000 ? setMobileTreeOpen(true) : setSidebarCollapsed(value => !value)}><FolderTree size={16} /></UIButton><Text type="supporting">只读工作区</Text><Heading level={1}>{store.selectedDoc ? docDisplayTitle(store.selectedDoc) : "暂无文档"}</Heading>{store.selectedDoc && <PublicDocumentRenderer html={store.selectedDoc.html} workspaceId={store.workspace?.id} />}</VStack> : <DocumentPanel
             doc={store.selectedDoc}
             workspaceId={store.workspace?.id}
             onOpenGalleryPage={async id => {
@@ -395,10 +398,13 @@ export default function ClawNotePro() {
         {view === "calendar" && <CalendarApp />}
         {view === "bitable" && <BitableApp navigationTarget={desktopNavigation ? moduleNavigationTarget : null} />}
         {view === "ai" && (
-          <div className="cn-ai-workspace flex h-full min-h-0 flex-col">
-            <header className="cn-topbar"><div className="cn-breadcrumb"><Bot size={15} /><strong>AI 助手</strong><ChevronRight size={13} /><span>{AI_TABS.find((item) => item.key === aiTab)?.label}</span></div><span className="cn-header-caption">读写有记录，操作可撤销</span></header>
+          <VStack gap={0} className="cn-ai-workspace">
+            <HStack as="header" gap={3} vAlign="center" justify="between" className="cn-topbar">
+              <HStack gap={2} vAlign="center" className="cn-breadcrumb"><Bot size={15} /><Text type="label" weight="medium">AI 助手</Text><ChevronRight size={13} /><Text type="supporting">{AI_TABS.find((item) => item.key === aiTab)?.label}</Text></HStack>
+              <Text type="supporting" className="cn-header-caption">读写有记录，操作可撤销</Text>
+            </HStack>
             <MobileAgentNav tab={aiTab} setTab={setAiTab} />
-            <div className="min-h-0 flex-1 overflow-y-auto">
+            <div className="cn-ai-scroll">
               {aiTab === "chat" ? (
                 <AgentChat
                   onOpenDoc={async (id) => {
@@ -414,7 +420,7 @@ export default function ClawNotePro() {
                 <AiAccessPanel tab={aiTab} memories={store.memories} reviewMemory={store.reviewMemory} />
               )}
             </div>
-          </div>
+          </VStack>
         )}
         {view === "settings" && <SettingsPanel workspaceName={store.workspace?.name} />}
       </main>
@@ -554,7 +560,7 @@ function MobileTab({ active, onClick, icon, label }: { active: boolean; onClick:
       onClick={onClick}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex flex-1 flex-col items-center justify-center gap-0.5 text-[10px] [&_svg]:h-5 [&_svg]:w-5",
+        "flex flex-1 flex-col items-center justify-center gap-0.5 [&_svg]:h-4 [&_svg]:w-4",
         active ? "text-slate-950" : "text-slate-400",
       )}
     >
@@ -565,10 +571,10 @@ function MobileTab({ active, onClick, icon, label }: { active: boolean; onClick:
 }
 
 function DirectoryStatus({ status, error, onRetry }: { status: string; error: string; onRetry: () => unknown }) {
-  return <div className="cn-directory-status" role={status === "loading" ? "status" : "alert"}>
-    <strong>{status === "loading" ? "正在加载文档目录…" : status === "forbidden" ? "无法访问这个文档工作区" : "文档目录加载失败"}</strong>
-    {status !== "loading" && <><p>{error}</p><p>未将请求失败当作空文档库。请检查连接或使用有权限的账户。</p><UIButton onClick={() => void onRetry()}>重试加载</UIButton></>}
-  </div>;
+  return <VStack gap={2} className="cn-directory-status" role={status === "loading" ? "status" : "alert"}>
+    <Text type="label" weight="medium">{status === "loading" ? "正在加载文档目录…" : status === "forbidden" ? "无法访问这个文档工作区" : "文档目录加载失败"}</Text>
+    {status !== "loading" && <><Text>{error}</Text><Text type="supporting">未将请求失败当作空文档库。请检查连接或使用有权限的账户。</Text><UIButton onClick={() => void onRetry()}>重试加载</UIButton></>}
+  </VStack>;
 }
 
 function DocsSidebar({
@@ -861,7 +867,7 @@ function DocTreeItem({
           onClick={() => node.children.length > 0 && toggleExpanded(node.id)}
           disabled={node.children.length === 0}
           tabIndex={node.children.length === 0 ? -1 : undefined}
-          className="ml-1 flex h-7 w-6 shrink-0 items-center justify-center rounded text-slate-400 hover:bg-white hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 disabled:pointer-events-none"
+          className="cn-tree-toggle ml-1 flex h-7 w-6 shrink-0 items-center justify-center rounded text-slate-400 hover:bg-white hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 disabled:pointer-events-none"
           title={node.children.length === 0 ? undefined : expanded ? "收起" : "展开"}
           aria-expanded={node.children.length ? expanded : undefined}
           aria-label={node.children.length === 0 ? undefined : `${expanded ? "收起" : "展开"} ${docDisplayTitle(node)} 的子页面`}
@@ -872,18 +878,15 @@ function DocTreeItem({
             <span className="h-3.5 w-3.5" />
           )}
         </UIButton>
-        <UIButton aria-current={node.id === selectedDocId ? "page" : undefined} title={docDisplayTitle(node)} onKeyDown={event => {
+        <Button variant="ghost" width="100%" className="cn-row-button cn-tree-document" icon={<PageIcon icon={node.icon} muted={node.id !== selectedDocId} />} label={docDisplayTitle(node)} aria-current={node.id === selectedDocId ? "page" : undefined} onKeyDown={event => {
           if (event.key === "ArrowRight" && node.children.length && !expanded) { event.preventDefault(); toggleExpanded(node.id); }
           if (event.key === "ArrowLeft" && node.children.length && expanded) { event.preventDefault(); toggleExpanded(node.id); }
-        }} onClick={() => selectDoc(node.id)} className="flex min-w-0 flex-1 items-center gap-2 px-1 py-1.5 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 focus-visible:ring-offset-1">
-          <PageIcon icon={node.icon} muted={node.id !== selectedDocId} />
-          <span className="flex-1 truncate">{docDisplayTitle(node)}</span>
-        </UIButton>
+        }} onClick={() => selectDoc(node.id)} />
         <UIButton
           onClick={() => toggleFavorite(node.id)}
           title={node.isFavorite ? "取消收藏" : "收藏"}
           aria-label={node.isFavorite ? "取消收藏" : "收藏"}
-          className={cn("inline-flex h-6 w-6 items-center justify-center rounded-md text-slate-400 opacity-0 hover:bg-white hover:text-amber-500 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 [@media(hover:none)]:opacity-100", node.isFavorite && "opacity-100 text-amber-500")}
+          className={cn("cn-tree-action inline-flex h-6 w-6 items-center justify-center rounded-md text-slate-400 opacity-0 hover:bg-white hover:text-amber-500 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 [@media(hover:none)]:opacity-100", node.isFavorite && "opacity-100 text-amber-500")}
         >
           <Star className={cn("h-3.5 w-3.5", node.isFavorite && "fill-current")} />
         </UIButton>
@@ -891,7 +894,7 @@ function DocTreeItem({
           onClick={() => createChildDoc(node.id)}
           title="新建子页面"
           aria-label="新建子页面"
-          className="inline-flex h-6 w-6 items-center justify-center rounded-md text-slate-400 opacity-0 hover:bg-white hover:text-slate-950 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 [@media(hover:none)]:opacity-100"
+          className="cn-tree-action inline-flex h-6 w-6 items-center justify-center rounded-md text-slate-400 opacity-0 hover:bg-white hover:text-slate-950 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 [@media(hover:none)]:opacity-100"
         >
           <Plus className="h-3.5 w-3.5" />
         </UIButton>
@@ -902,7 +905,7 @@ function DocTreeItem({
           }}
           title="移到回收站"
           aria-label="移到回收站"
-          className="mr-1 inline-flex h-6 w-6 items-center justify-center rounded-md text-slate-400 opacity-0 hover:bg-white hover:text-red-500 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 [@media(hover:none)]:opacity-100"
+          className="cn-tree-action mr-1 inline-flex h-6 w-6 items-center justify-center rounded-md text-slate-400 opacity-0 hover:bg-white hover:text-red-500 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 [@media(hover:none)]:opacity-100"
         >
           <Trash2 className="h-3.5 w-3.5" />
         </UIButton>
@@ -929,10 +932,10 @@ function DocTreeItem({
 function SidebarSection({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
     <section className="cn-doc-section">
-      <div className="cn-doc-section-header mb-2 flex items-center justify-between px-2 text-xs font-medium text-slate-500">
-        <span>{title}</span>
+      <HStack className="cn-doc-section-header" vAlign="center" justify="between">
+        <Text type="supporting" weight="medium">{title}</Text>
         {action}
-      </div>
+      </HStack>
       <div className="cn-doc-section-body">{children}</div>
     </section>
   );
@@ -942,7 +945,7 @@ function SearchGroup({ title, docs, selectedDocId, onSelect }: { title: string; 
   if (docs.length === 0) return null;
   return (
     <div className="mb-3">
-      <div className="px-2 py-1 text-[11px] font-semibold uppercase text-slate-400">{title}</div>
+      <Text type="supporting" weight="medium">{title}</Text>
       <DocList docs={docs} selectedDocId={selectedDocId} onSelect={onSelect} />
     </div>
   );
@@ -950,21 +953,17 @@ function SearchGroup({ title, docs, selectedDocId, onSelect }: { title: string; 
 
 function DocList({ docs, selectedDocId, onSelect }: { docs: Doc[]; selectedDocId: string; onSelect: (id: string) => void }) {
   return (
-    <div className="space-y-1">
+    <List density="compact" edge="flush">
       {docs.map((doc) => (
-        <UIButton
+        <ListItem
           key={doc.id}
+          label={docDisplayTitle(doc)}
+          startContent={<PageIcon icon={doc.icon} muted={doc.id !== selectedDocId} />}
+          isSelected={doc.id === selectedDocId}
           onClick={() => onSelect(doc.id)}
-          className={cn(
-            "flex min-h-8 w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 focus-visible:ring-offset-1",
-            doc.id === selectedDocId && "bg-slate-200 text-slate-950"
-          )}
-        >
-          <PageIcon icon={doc.icon} muted={doc.id !== selectedDocId} />
-          <span className="flex-1 truncate">{docDisplayTitle(doc)}</span>
-        </UIButton>
+        />
       ))}
-    </div>
+    </List>
   );
 }
 
@@ -1060,8 +1059,8 @@ function CommandPalette({
         className="cn-command-content"
         onMouseDown={(event) => event.stopPropagation()}
       >
-        <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-3">
-          <Search className="h-5 w-5 text-slate-400" />
+        <HStack vAlign="center" gap={3}>
+          <Search size={20} />
           <UIInput
             ref={inputRef}
             value={query}
@@ -1072,52 +1071,40 @@ function CommandPalette({
             aria-activedescendant={commands[active] ? `claw-cmd-${commands[active].id}` : undefined}
             aria-label="搜索文档或命令"
             placeholder="搜索文档，或输入命令：新建、日历、表格…"
-            className="min-w-0 flex-1 bg-transparent text-sm outline-none"
           />
-          <kbd className="rounded-md bg-slate-100 px-2 py-1 text-[11px] text-slate-400">ESC</kbd>
-        </div>
-        {documentSearch.pending && <p role="status" className="px-4 py-2 text-xs text-slate-500">正在搜索正文…</p>}
-        {documentSearch.error && <p role="alert" className="px-4 py-2 text-xs text-rose-600">{documentSearch.error}</p>}
-        <div ref={listRef} id={listboxId} role="listbox" aria-label="命令与页面" className="max-h-[420px] overflow-y-auto p-2">
+          <Text type="supporting">ESC</Text>
+        </HStack>
+        {documentSearch.pending && <Text role="status" type="supporting">正在搜索正文…</Text>}
+        {documentSearch.error && <Text role="alert" type="supporting">{documentSearch.error}</Text>}
+        <div ref={listRef} id={listboxId} role="listbox" aria-label="命令与页面" className="cn-caret-scroll">
           {groups.map((group) => {
             const items = commands.filter((c) => c.group === group);
-            if (!items.length) return null;
             return (
-              <div key={group} className="mb-1.5 last:mb-0">
-                <div className="px-2 py-1 text-[11px] font-semibold uppercase text-slate-400">{group}</div>
-                {items.map((cmd) => {
+              <CommandRows
+                key={group}
+                title={group}
+                rows={items.map((cmd) => {
                   const idx = commands.indexOf(cmd);
-                  return (
-                    <UIButton
-                      key={cmd.id}
-                      id={`claw-cmd-${cmd.id}`}
-                      data-cmd
-                      role="option"
-                      aria-selected={idx === active}
-                      onMouseEnter={() => setActive(idx)}
-                      onClick={cmd.run}
-                      className={cn(
-                        "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm",
-                        idx === active ? "bg-slate-100 text-slate-950" : "hover:bg-slate-50",
-                      )}
-                    >
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">{cmd.icon}</span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-medium">{cmd.label}</span>
-                        {cmd.sub && <span className="block truncate text-xs text-slate-500">{cmd.sub}</span>}
-                      </span>
-                    </UIButton>
-                  );
+                  return {
+                    id: `claw-cmd-${cmd.id}`,
+                    label: cmd.label,
+                    description: cmd.sub,
+                    icon: cmd.icon,
+                    selected: idx === active,
+                    marker: true,
+                    onMouseEnter: () => setActive(idx),
+                    onClick: cmd.run,
+                  };
                 })}
-              </div>
+              />
             );
           })}
           {commands.length === 0 && <EmptyState>没有匹配的命令或页面</EmptyState>}
         </div>
-        <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50 px-3 py-2 text-[11px] text-slate-400">
-          <span>↑↓ 选择 · Enter 执行</span>
-          <span>⌘K 随时唤起</span>
-        </div>
+        <HStack vAlign="center" justify="between">
+          <Text type="supporting">↑↓ 选择 · Enter 执行</Text>
+          <Text type="supporting">⌘K 随时唤起</Text>
+        </HStack>
       </div>
     </Dialog>
   );
@@ -1126,24 +1113,20 @@ function CommandPalette({
 function AgentSidebar({ tab, setTab }: { tab: AiTab; setTab: (t: AiTab) => void }) {
   return (
     <div className="cn-agent-nav px-1 py-1">
-      <div className="space-y-0.5">
+      <List density="compact" edge="flush">
         {AI_TABS.map((item) => (
-          <UIButton
+          <ListItem
             key={item.key}
-            onClick={() => setTab(item.key)}
+            className="cn-agent-nav-item"
+            data-active={tab === item.key}
             aria-current={tab === item.key ? "page" : undefined}
-            className={cn(
-              "flex w-full flex-col rounded-lg px-2.5 py-2 text-left hover:bg-slate-200/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 focus-visible:ring-offset-1",
-              tab === item.key && "bg-slate-200 text-slate-950",
-            )}
-          >
-            <span className="cn-agent-nav-copy">
-              <span className="cn-agent-nav-title">{item.label}</span>
-              <span className="cn-agent-nav-description">{item.desc}</span>
-            </span>
-          </UIButton>
+            label={item.label}
+            description={item.desc}
+            isSelected={tab === item.key}
+            onClick={() => setTab(item.key)}
+          />
         ))}
-      </div>
+      </List>
       <Link
         href="/tokens"
         className="mt-3 flex items-center justify-between rounded-lg border border-slate-200 px-2.5 py-2 text-sm text-slate-600 hover:bg-white"
@@ -1167,7 +1150,6 @@ function MobileAgentNav({ tab, setTab }: { tab: AiTab; setTab: (tab: AiTab) => v
             aria-current={tab === item.key ? "page" : undefined}
             className={cn(
               "rounded-md px-3 py-1.5 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
-              tab === item.key && "bg-slate-900 text-white hover:bg-slate-900 hover:text-white",
             )}
           >
             {item.label}
@@ -1375,20 +1357,22 @@ function SettingsPanel({ workspaceName }: { workspaceName?: string }) {
   const setAppr1 = (patch: Partial<Appearance>) => applyAppearance({ ...appr, ...patch });
 
   return (
-    <div className="cn-settings h-full overflow-y-auto">
-      <header className="cn-module-topbar"><span><Settings size={16} /> 设置</span></header>
-      <div className="cn-settings-content mx-auto max-w-5xl px-8 py-10">
-        <div className="mb-7">
-          <h1 className="text-3xl font-bold tracking-tight">空间设置</h1>
-          <p className="mt-2 text-sm leading-6 text-slate-500">外观、材质、空间与底层能力都在这里，实时生效，不打扰正文写作。</p>
-        </div>
+    <VStack gap={0} className="cn-settings">
+      <HStack as="header" gap={2} vAlign="center" className="cn-module-topbar">
+        <HStack gap={2} vAlign="center" className="cn-module-heading"><Settings size={16} /><Text type="label" weight="medium">设置</Text></HStack>
+      </HStack>
+      <VStack gap={6} className="cn-settings-content">
+        <VStack gap={2}>
+          <Heading level={1}>空间设置</Heading>
+          <Text type="large" color="secondary">外观、材质、空间与底层能力都在这里，实时生效，不打扰正文写作。</Text>
+        </VStack>
 
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
-          {/* 外观与材质 */}
-          <section className="rounded-2xl bg-white p-6 ring-1 ring-slate-900/5">
-            <h2 className="mb-5 flex items-center gap-2 text-sm font-semibold text-slate-800">
-              <Droplets className="h-4 w-4 text-slate-500" /> 外观与材质
-            </h2>
+        <Grid columns={{ minWidth: 280, max: 2 }} gap={6} className="cn-settings-primary">
+          <Card padding={6}>
+            <VStack gap={4}>
+            <HStack gap={2} vAlign="center">
+              <Droplets size={16} /> <Heading level={2}>外观与材质</Heading>
+            </HStack>
 
             {/* 主题 */}
             <SettingRow label="主题" hint="浅色 / 深色">
@@ -1406,56 +1390,57 @@ function SettingsPanel({ workspaceName }: { workspaceName?: string }) {
               <SliderRow label="透明度" value={`${Math.round(appr.alpha * 100)}%`} min={45} max={95} step={1} v={Math.round(appr.alpha * 100)} disabled={!glass} onChange={(p) => setAppr1({ alpha: p / 100 })} />
               <SliderRow label="控件圆角" value={`${appr.radius}px`} min={4} max={16} step={1} v={appr.radius} disabled={!glass} onChange={(radius) => setAppr1({ radius })} />
             </div>
-            <UIButton onClick={() => applyAppearance(APPEARANCE_DEFAULT)} className="mt-4 text-xs font-medium text-slate-400 hover:text-blue-600">
+            <UIButton onClick={() => applyAppearance(APPEARANCE_DEFAULT)}>
               恢复默认材质
             </UIButton>
-          </section>
+            </VStack>
+          </Card>
 
-          {/* 空间与成员（实时预览随上方设置变化的浮层即整页外壳本身） */}
-          <section className="rounded-2xl bg-white p-6 ring-1 ring-slate-900/5">
-            <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-slate-800">
-              <ShieldCheck className="h-4 w-4 text-slate-500" /> 空间与成员
-            </h2>
-            <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-lg text-white">🧠</span>
-              <div className="min-w-0">
-                <div className="truncate text-sm font-semibold text-slate-800">{workspaceName || "我的工作空间"}</div>
-                <div className="text-xs text-slate-400">当前工作空间</div>
-              </div>
-            </div>
-            <Link href="/settings" className="mt-3 flex items-center justify-between rounded-lg px-2 py-2 text-sm text-slate-600 hover:bg-slate-50">
-              成员与权限 <ChevronRight className="h-4 w-4 text-slate-400" />
+          <Card padding={6}>
+            <VStack gap={4}>
+            <HStack gap={2} vAlign="center">
+              <ShieldCheck size={16} /> <Heading level={2}>空间与成员</Heading>
+            </HStack>
+            <HStack gap={3} vAlign="center" className="cn-settings-space">
+              <span className="cn-settings-mark">C</span>
+              <VStack gap={1}>
+                <Text type="label" weight="medium" maxLines={1}>{workspaceName || "我的工作空间"}</Text>
+                <Text type="supporting">当前工作空间</Text>
+              </VStack>
+            </HStack>
+            <Link href="/settings" className="cn-settings-link">
+              成员与权限 <ChevronRight size={16} />
             </Link>
-            <Link href="/tokens" className="flex items-center justify-between rounded-lg px-2 py-2 text-sm text-slate-600 hover:bg-slate-50">
-              访问密钥（Agent / CLI） <ChevronRight className="h-4 w-4 text-slate-400" />
+            <Link href="/tokens" className="cn-settings-link">
+              访问密钥（Agent / CLI） <ChevronRight size={16} />
             </Link>
-          </section>
-        </div>
+            </VStack>
+          </Card>
+        </Grid>
 
-        {/* 管理入口 */}
-        <h2 className="mb-3 mt-8 text-sm font-semibold text-slate-700">空间能力</h2>
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <Heading level={2}>空间能力</Heading>
+        <Grid columns={{ minWidth: 240, max: 2 }} gap={0} className="cn-settings-capabilities">
           <SettingsLink href="/files" icon={<Upload />} title="旧版附件管理" desc="查看此前上传的附件和公开链接" />
           <SettingsCard icon={<Share2 />} title="发布与分享" desc="公开链接、只读发布、链接过期和密码访问。" />
           <SettingsCard icon={<ShieldCheck />} title="权限模型" desc="workspace / page / database / view 五层权限。" />
           <SettingsCard icon={<Database />} title="数据库" desc="表格 / 看板 / 画册 / 日历 / 甘特 视图。" />
           <SettingsCard icon={<Network />} title="知识地图" desc="双链、标签、父子与引用关系形成图谱。" />
           <SettingsCard icon={<Link2 />} title="导入导出" desc="Markdown、HTML 与 JSON API 交换格式。" />
-        </div>
-      </div>
-    </div>
+        </Grid>
+      </VStack>
+    </VStack>
   );
 }
 
 function SettingRow({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <div className="flex items-center justify-between py-2.5">
-      <div>
-        <div className="text-sm font-medium text-slate-700">{label}</div>
-        {hint && <div className="text-xs text-slate-400">{hint}</div>}
-      </div>
+    <HStack gap={3} vAlign="center" justify="between" className="cn-setting-row">
+      <VStack gap={1}>
+        <Text type="label" weight="medium">{label}</Text>
+        {hint && <Text type="supporting">{hint}</Text>}
+      </VStack>
       {children}
-    </div>
+    </HStack>
   );
 }
 
@@ -1480,7 +1465,7 @@ function SliderRow({ label, value, v, min, max, step, onChange, disabled }: { la
         aria-valuetext={value}
         onChange={(e) => onChange(Number(e.target.value))}
         className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-slate-200 accent-blue-600 disabled:cursor-not-allowed disabled:opacity-50 [&::-moz-range-thumb]:h-3.5 [&::-moz-range-thumb]:w-3.5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-blue-600 [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-blue-600 [&::-webkit-slider-thumb]:shadow-[0_1px_3px_rgba(15,23,42,0.35)]"
-        style={{ backgroundImage: "linear-gradient(#2563eb,#2563eb)", backgroundSize: `${pct}% 100%`, backgroundRepeat: "no-repeat" }}
+        style={{ backgroundImage: "linear-gradient(var(--cn-accent),var(--cn-accent))", backgroundSize: `${pct}% 100%`, backgroundRepeat: "no-repeat" }}
       />
     </label>
   );
@@ -1492,7 +1477,7 @@ function SettingsSwitch({ checked, onChange, label }: { checked: boolean; onChan
 
 function SettingsLink({ href, icon, title, desc }: { href: string; icon: ReactNode; title: string; desc: string }) {
   return (
-    <Link href={href} className="rounded-2xl border border-slate-200 bg-white p-5 hover:border-slate-300 hover:bg-slate-50">
+    <Link href={href} className="cn-settings-link">
       <SettingsCardBody icon={icon} title={title} desc={desc} />
     </Link>
   );
@@ -1508,10 +1493,10 @@ function SettingsCard({ icon, title, desc }: { icon: ReactNode; title: string; d
 
 function SettingsCardBody({ icon, title, desc }: { icon: ReactNode; title: string; desc: string }) {
   return (
-    <>
-      <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-700 [&_svg]:h-5 [&_svg]:w-5">{icon}</div>
-      <div className="font-semibold">{title}</div>
-      <p className="mt-2 text-sm leading-6 text-slate-500">{desc}</p>
-    </>
+    <VStack gap={2}>
+      <span className="cn-settings-icon">{icon}</span>
+      <Heading level={3}>{title}</Heading>
+      <Text type="supporting">{desc}</Text>
+    </VStack>
   );
 }

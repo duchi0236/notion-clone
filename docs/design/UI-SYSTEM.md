@@ -13,7 +13,7 @@
 - 正文最大 1104px，桌面两侧至少 32px，标题使用 28/40/600。窄屏两侧 20px，标题 24/36。
 - 当前和历史运行都使用这套页面外壳。单轮保存的方案、规格、截图、差异及验收结论按原记录回看。
 
-最新实现使用 [4188 的运行中心](http://localhost:4188/clawnote?view=production)，相关样式变量由 `src/styles/clawnote-product.css` 中生产记录模块维护。
+现行 Web 前端及完整设计规范移到 [apps/astryx](../../apps/astryx/docs/design/UI-SYSTEM.md)。本页保留给 [32194 独立工作流实例](http://localhost:32194/clawnote?view=production&production-tab=workflows) 对照历史设计。
 
 ## 1. 使用与优先级
 

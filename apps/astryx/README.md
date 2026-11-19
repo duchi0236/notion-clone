@@ -1,16 +1,16 @@
 # ClawNote Astryx 工作台
 
-主页与文档编辑页的可操作新版前端，基于用户确认的极简玻璃 UI 规范。真实业务来自当前运行的 ClawNote，非静态展示或模拟数据。
+用户确认的现行 ClawNote Web 工作台，采用 Astryx 极简玻璃设计。真实业务通过这套前端原配的 ClawNote 服务提供。
 
 ## 使用
 
-- 前端：http://127.0.0.1:4188/clawnote
-- 后端：现有 http://127.0.0.1:32182；必须保持运行。
-- 在本目录运行 `npm ci --legacy-peer-deps`、`npx prisma generate`、`npm run dev`。
+- [前端入口](http://127.0.0.1:4190/clawnote)
+- API 服务使用现有的 `127.0.0.1:32182`。文档、生产记录、账号和凭据沿用该实例的配置与权限。
+- 在本目录运行 `npm ci --legacy-peer-deps` 和 `npm run dev`。从统一仓库根目录运行 `npm run dev` 时，启动器还会接管旧的 4188 入口并转到 4190。
 - `npm run typecheck` 检查类型；`npm run build` 检查并生成 dist。此预览的 API 代理在 Vite dev server 中，dist 不包含后端或凭据。
 - 可通过进程环境继续传入原 NEXT_PUBLIC_COLLAB / NEXT_PUBLIC_COLLAB_WS / NEXT_PUBLIC_DRAWIO_URL 公共配置；本次默认未启用多人 WebSocket。
 
-预览使用原工作空间，编辑会保存到原文档。原 32182 前端未替换。Astryx 0.7.14 使用 React 19，因此本实现独立运行，原 React 18 应用继续可用。代码来源见 SOURCE.md。
+预览使用 32182 的原工作空间，编辑会保存到对应文档。Astryx 0.7.14 使用 React 19，现行前端从本目录独立运行。代码来源见 [SOURCE.md](SOURCE.md)。
 
 ## 实现
 

@@ -1,10 +1,12 @@
-
-# Isolated fix repo: never commit secrets, deps, or build output
 node_modules/
 dist/
+.vite/
+.round-token
+.round/
 .env
 .env.*
 !.env*.example
 *.pem
 .auth-dev-keys/
 .DS_Store
+*.local

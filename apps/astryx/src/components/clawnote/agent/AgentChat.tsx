@@ -2,6 +2,8 @@
 import { UIButton,UITextarea } from "@/components/clawnote/ui/controls";
 import { Card } from "@astryxdesign/core/Card";
 import { ChatComposer,ChatMessage,ChatMessageBubble,ChatMessageList,ChatToolCalls } from "@astryxdesign/core/Chat";
+import { VStack } from "@astryxdesign/core/Stack";
+import { Heading,Text } from "@astryxdesign/core/Text";
 
 import { cn } from "@/lib/utils";
 import {
@@ -244,14 +246,11 @@ function Welcome({ onSelect, disabled }: { onSelect: (text: string) => void; dis
     ["规划日程", "查看我的未完成任务和日历，预览本周工作安排", Sparkles],
   ] as const;
   return (
-    <div className="cn-agent-welcome w-full -translate-y-8">
-      <div className="mb-7 text-center">
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-950 text-white shadow-sm">
-          <Sparkles className="h-6 w-6" />
-        </div>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">AI 工作台</h1>
-        <p className="mt-2 text-sm text-slate-500">把目标交给 Agent。它会查询工作区、制定步骤、请求必要审批，并留下可撤销的变更记录。</p>
-      </div>
+    <VStack gap={6} className="cn-agent-welcome">
+      <VStack gap={2}>
+        <Heading level={1}>AI 工作台</Heading>
+        <Text type="large" color="secondary">把目标交给 Agent。它会查询工作区、制定步骤、请求必要审批，并留下可撤销的变更记录。</Text>
+      </VStack>
       <div className="cn-agent-suggestions grid gap-2.5 sm:grid-cols-3">
         {suggestions.map(([title, text, Icon]) => (
           <UIButton key={title} onClick={() => onSelect(text)} disabled={disabled} className="rounded-2xl border border-slate-200 p-4 text-left hover:border-slate-300 hover:shadow-sm disabled:opacity-50">
@@ -261,7 +260,7 @@ function Welcome({ onSelect, disabled }: { onSelect: (text: string) => void; dis
           </UIButton>
         ))}
       </div>
-    </div>
+    </VStack>
   );
 }
 

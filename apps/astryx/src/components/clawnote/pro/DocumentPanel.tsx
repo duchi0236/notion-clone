@@ -4,7 +4,10 @@
 import {UIButton,UIInput,UITextarea} from '@/components/clawnote/ui/controls';
 import { createPortal } from "react-dom";
 import { forwardRef, useEffect, useRef, useState } from "react";
-import { Check, ChevronRight, Clock3, Code2, Copy, Image, List, Loader2, Menu, MoreHorizontal, MessageSquare, PanelRightClose, Plus, Share2, Star, Trash2, X } from "lucide-react";
+import { Check, ChevronRight, Clock3, Code2, Copy, Download, Image, List, Loader2, Lock, Menu, MoreHorizontal, MessageSquare, PanelRightClose, Plus, Search, Share2, Star, Trash2, Unlock, X } from "lucide-react";
+import { Card } from "@astryxdesign/core/Card";
+import { HStack,VStack } from "@astryxdesign/core/Stack";
+import { Heading,Text } from "@astryxdesign/core/Text";
 import {Popover} from "@astryxdesign/core/Popover";
 import {DropdownMenu} from '@astryxdesign/core/DropdownMenu';
 import {Dialog} from '@astryxdesign/core/Dialog';
@@ -77,6 +80,7 @@ export function DocumentPanel({
   const [customIcon, setCustomIcon] = useState("");
   const [shareOpen, setShareOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [locked, setLocked] = useState(false);
   const moreTriggerRef = useRef<HTMLButtonElement>(null);
   const moreMenuRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLTextAreaElement>(null);
@@ -184,17 +188,37 @@ export function DocumentPanel({
     setMoreOpen(false); moreTriggerRef.current?.focus(); action();
   }
 
+  useEffect(() => {
+    setLocked(window.localStorage.getItem(`cn-page-lock:${doc?.id ?? ""}`) === "1");
+  }, [doc?.id]);
+
+  function toggleLock() {
+    if (!doc) return;
+    const next = !locked;
+    setLocked(next);
+    window.localStorage.setItem(`cn-page-lock:${doc.id}`, next ? "1" : "0");
+  }
+
+  function downloadFile(filename: string, body: string, type: string) {
+    const url = URL.createObjectURL(new Blob([body], { type }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   if (!doc) {
     return (
-      <div className="flex h-full items-center justify-center bg-transparent px-6 text-center">
-        <div className="max-w-sm rounded-[28px] border border-white/70 bg-white/70 p-8 shadow-[0_24px_60px_-34px_rgba(15,23,42,0.35)] backdrop-blur-xl">
-          <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-950 text-white">
-            <Plus className="h-5 w-5" />
-          </div>
-          <h2 className="text-lg font-semibold text-slate-950">还没有打开文档</h2>
-          <p className="mt-2 text-sm leading-6 text-slate-500">从左侧选择一篇文档，或新建一页开始写作。</p>
-        </div>
-      </div>
+      <VStack gap={0} hAlign="center" vAlign="center" className="cn-document-empty">
+        <Card padding={6}>
+          <VStack gap={2} hAlign="center">
+            <Plus size={20} />
+            <Heading level={2}>还没有打开文档</Heading>
+            <Text type="large" color="secondary" justify="center">从左侧选择一篇文档，或新建一页开始写作。</Text>
+          </VStack>
+        </Card>
+      </VStack>
     );
   }
 
@@ -204,8 +228,8 @@ export function DocumentPanel({
   return (
     <div className="cn-document-panel flex h-full min-w-0 bg-transparent">
       <article className="cn-document-article min-w-0 flex-1 overflow-y-auto scroll-smooth">
-        <header className="cn-document-toolbar sticky top-0 z-30 flex h-12 items-center justify-between border-b border-slate-200/60 bg-white/82 px-5 backdrop-blur-xl">
-          <div className="cn-document-location flex min-w-0 items-center gap-1 text-sm text-slate-500">
+        <HStack as="header" gap={3} vAlign="center" justify="between" className="cn-document-toolbar">
+          <HStack gap={1} vAlign="center" className="cn-document-location">
             {onToggleNavigation && <UIButton className="cn-icon-button" title="显示页面导航" aria-label="显示页面导航" onClick={onToggleNavigation}><Menu size={19} /></UIButton>}
             {breadcrumbs.map((item, index) => (
               <span key={item.id} className="flex min-w-0 items-center gap-1">
@@ -213,11 +237,11 @@ export function DocumentPanel({
                 <span className={index === breadcrumbs.length - 1 ? "truncate text-slate-900" : "truncate"}>{docDisplayTitle(item)}</span>
               </span>
             ))}
-          </div>
-          <div className="cn-document-actions flex items-center gap-1.5">
+          </HStack>
+          <HStack gap={2} vAlign="center" className="cn-document-actions">
             <IconButton title="Agent 助手" active={inspector === "agent"} onClick={() => setInspector(value => value === "agent" ? null : "agent")}><Bot size={16}/></IconButton>
             <div className="relative">
-              <UIButton ref={shareTriggerRef} title="分享" aria-label="分享" className="cn-document-share" onClick={() => setShareOpen((v) => !v)}>分享</UIButton>
+              <UIButton ref={shareTriggerRef} title="分享" aria-label="分享" label="分享" className="cn-document-share" onClick={() => setShareOpen((v) => !v)} />
               {shareOpen && <SharePopover documentId={currentDoc.id} triggerRef={shareTriggerRef} onClose={() => { setShareOpen(false); shareTriggerRef.current?.focus(); }} onPublishedChange={(published) => updateDoc({ isPublished: published })} />}
             </div>
             <IconButton title="评论" active={inspector === "comments"} onClick={() => setInspector((value) => value === "comments" ? null : "comments")}><MessageSquare className="h-4 w-4" /></IconButton>
@@ -229,6 +253,11 @@ export function DocumentPanel({
               ...(workspaceId?[{label:doc.coverImage?'更换封面':'添加封面',icon:<Image size={16}/>,onClick:()=>setCoverDocumentKey(doc.clientKey??doc.id)}]:[]),
               {label:'新建子页面',icon:<Plus size={16}/>,onClick:createChild},
               {label:'大纲',icon:<List size={16}/>,onClick:()=>setInspector(value=>value==='outline'?null:'outline')},
+              {label:'查找替换',icon:<Search size={16}/>,onClick:()=>window.dispatchEvent(new Event('clawnote:find'))},
+              {label:'导出 Markdown',icon:<Download size={16}/>,onClick:()=>downloadFile(`${currentDoc.title||'文档'}.md`, htmlToMarkdown(currentDoc.html), 'text/markdown;charset=utf-8')},
+              {label:'导出 HTML',icon:<Code2 size={16}/>,onClick:()=>downloadFile(`${currentDoc.title||'文档'}.html`, currentDoc.html, 'text/html;charset=utf-8')},
+              {label:'打印或存储 PDF',icon:<Download size={16}/>,onClick:()=>printDocument(currentDoc.title, document.querySelector('.cn-document-page')?.innerHTML ?? currentDoc.html)},
+              {label:locked?'解除锁定':'锁定页面',icon:locked?<Unlock size={16}/>:<Lock size={16}/>,onClick:toggleLock},
               {label:'复制页面',icon:<Copy size={16}/>,onClick:duplicateDoc},
               {label:isFullHtmlDoc(doc.html)?'切回富文本编辑':'切换为整页 HTML 渲染',icon:<Code2 size={16}/>,onClick:async()=>{
                 if(isFullHtmlDoc(doc.html)){
@@ -238,8 +267,8 @@ export function DocumentPanel({
               {label:'移到回收站',icon:<Trash2 size={16}/>,onClick:()=>deleteDoc()},
             ]}/>
 
-          </div>
-        </header>
+          </HStack>
+        </HStack>
 
           {doc.coverImage && <div className="cn-document-cover">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -257,50 +286,50 @@ export function DocumentPanel({
             <div className="cn-document-heading flex items-start gap-3">
               <div ref={iconPickerWrapRef} className="cn-document-icon relative mt-1">
                 <UIButton
-                  className="inline-flex rounded-xl outline-none transition hover:-translate-y-0.5 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-slate-300"
+                  className="cn-document-icon-trigger inline-flex rounded-xl outline-none transition hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-slate-300"
                   title="更改页面图标"
                   onClick={() => setIconPickerOpen((value) => !value)}
                 >
                   <PageIcon icon={doc.icon} size="lg" />
                 </UIButton>
                 {iconPickerOpen && (
-                  <Popover anchorRef={iconPickerWrapRef as React.RefObject<HTMLElement>} isOpen onOpenChange={setIconPickerOpen} label="页面图标" width={256} padding={2} content={<div>
-                    <div className="mb-2 flex items-center justify-between px-1">
-                      <span className="text-xs font-medium text-slate-500">页面图标</span>
-                      <UIButton
-                        className="inline-flex h-6 w-6 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                        title="关闭"
-                        onClick={() => setIconPickerOpen(false)}
-                      >
-                        <X className="h-3.5 w-3.5" />
+                  <Popover anchorRef={iconPickerWrapRef as React.RefObject<HTMLElement>} isOpen onOpenChange={setIconPickerOpen} label="页面图标" width={320} padding={3} content={<div className="cn-icon-picker">
+                    <div className="cn-icon-picker-head">
+                      <span className="cn-icon-picker-title">页面图标</span>
+                      <UIButton className="cn-icon-button" aria-label="关闭" onClick={() => setIconPickerOpen(false)}>
+                        <X size={16} strokeWidth={1.5} />
                       </UIButton>
                     </div>
-                    <div className="grid grid-cols-3 gap-1">
+                    <div className="cn-icon-picker-grid">
                       {PAGE_ICON_OPTIONS.map((item) => (
                         <UIButton
                           key={item.value}
-                          className="flex items-center gap-2 rounded-lg px-2 py-2 text-left text-sm text-slate-600 hover:bg-slate-100"
+                          className="cn-icon-option"
+                          aria-pressed={doc.icon === item.value}
                           onClick={() => {
                             updateDoc({ icon: item.value });
                             setIconPickerOpen(false);
                           }}
                         >
-                          <PageIcon icon={item.value} muted={doc.icon !== item.value} />
-                          <span>{item.label}</span>
+                          <div className="cn-icon-option-row">
+                            <PageIcon icon={item.value} muted={doc.icon !== item.value} />
+                            <span className="cn-icon-option-label">{item.label}</span>
+                          </div>
                         </UIButton>
                       ))}
                     </div>
-                    <div className="mt-2 border-t border-slate-100 pt-2">
-                      <label className="mb-1 block px-1 text-[11px] text-slate-400">自定义符号</label>
-                      <div className="flex items-center gap-2">
+                    <div className="cn-icon-custom">
+                      <label className="cn-icon-custom-label" htmlFor="cn-custom-icon">自定义符号</label>
+                      <div className="cn-icon-custom-row">
                         <UIInput
+                          id="cn-custom-icon"
                           value={customIcon}
                           onChange={(event) => setCustomIcon(event.target.value.slice(0, 2))}
                           placeholder="如 A"
-                          className="h-8 min-w-0 flex-1 rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-slate-300"
+                          aria-label="自定义符号"
                         />
                         <UIButton
-                          className="h-8 rounded-lg bg-slate-950 px-3 text-xs text-white disabled:cursor-not-allowed disabled:bg-slate-200"
+                          className="cn-icon-apply"
                           disabled={!customIcon.trim()}
                           onClick={() => {
                             updateDoc({ icon: customIcon.trim() });
@@ -349,6 +378,7 @@ export function DocumentPanel({
                     </span>
                   )}
                   {doc.isPublished && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700">已发布</span>}
+                  {locked && <span className="cn-page-lock-chip"><Lock size={14} />已锁定</span>}
                 </div>
               </div>
             </div>
@@ -363,6 +393,7 @@ export function DocumentPanel({
               </div>
             </div>
           )}
+          <Backlinks docs={docs ?? []} doc={doc} onOpen={onOpenGalleryPage} />
 
           {isFullHtmlDoc(doc.html) ? (
             <HtmlDocView
@@ -375,6 +406,9 @@ export function DocumentPanel({
               key={doc.clientKey ?? doc.id}
               docId={doc.id}
               workspaceId={workspaceId}
+              pages={(docs ?? []).filter(item => !item.isArchived).map(item => ({ id: item.id, title: docDisplayTitle(item) }))}
+              readOnly={locked}
+              onCommented={() => setInspector("comments")}
               onOpenGalleryPage={onOpenGalleryPage}
               content={doc.html}
               onChange={(html) => {
@@ -416,6 +450,51 @@ export function DocumentPanel({
 
 function DocumentCoverPicker({ workspaceId, hasCover, onClose, onChange }: { workspaceId: string; hasCover: boolean; onClose: () => void; onChange: (url: string | null) => void }) {
   return <Dialog isOpen onOpenChange={open=>{if(!open)onClose()}} width={680} padding={6} aria-label="文档封面"><div className="cn-asset-theme cn-cover-dialog"><header><h2>文档封面</h2><UIButton aria-label="关闭封面选择" onClick={onClose}><X size={18}/></UIButton></header><AssetPicker workspaceId={workspaceId} purpose="cover" onInsert={src=>onChange(src)}/>{hasCover&&<UIButton onClick={()=>onChange(null)}>移除封面</UIButton>}</div></Dialog>;
+}
+
+function Backlinks({ docs, doc, onOpen }: { docs: Doc[]; doc: Doc; onOpen?: (id: string) => void | Promise<void> }) {
+  const links = docs.filter(item => item.id !== doc.id && (item.html.includes(`data-subpage="${doc.id}"`) || item.html.includes(`doc=${doc.id}`) || item.html.includes(`doc=${encodeURIComponent(doc.id)}`)));
+  if (!links.length) return null;
+  return (
+    <div className="cn-backlinks">
+      <span>反向链接</span>
+      {links.map(item => (
+        <UIButton key={item.id} onClick={() => onOpen?.(item.id)}>{docDisplayTitle(item)}</UIButton>
+      ))}
+    </div>
+  );
+}
+
+function htmlToMarkdown(html: string) {
+  const parsed = new DOMParser().parseFromString(html, "text/html");
+  const walk = (node: Node): string => {
+    if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? "";
+    if (!(node instanceof HTMLElement)) return Array.from(node.childNodes).map(walk).join("");
+    const inner = Array.from(node.childNodes).map(walk).join("");
+    if (node.tagName === "H1") return `# ${inner}\n\n`;
+    if (node.tagName === "H2") return `## ${inner}\n\n`;
+    if (node.tagName === "H3") return `### ${inner}\n\n`;
+    if (node.tagName === "P" || node.tagName === "DIV") return `${inner}\n\n`;
+    if (node.tagName === "LI") return `- ${inner.trim()}\n`;
+    if (node.tagName === "STRONG" || node.tagName === "B") return `**${inner}**`;
+    if (node.tagName === "EM" || node.tagName === "I") return `*${inner}*`;
+    if (node.tagName === "CODE") return `\`${inner}\``;
+    if (node.tagName === "PRE") return `\`\`\`\n${inner.trim()}\n\`\`\`\n\n`;
+    if (node.tagName === "A") return `[${inner}](${node.getAttribute("href") ?? ""})`;
+    if (node.tagName === "HR") return `---\n\n`;
+    if (node.tagName === "BR") return "\n";
+    return inner;
+  };
+  return `${walk(parsed.body).replace(/\n{3,}/g, "\n\n").trim()}\n`;
+}
+
+function printDocument(title: string, html: string) {
+  const popup = window.open("", "_blank", "noopener,noreferrer");
+  if (!popup) return;
+  popup.document.write(`<!doctype html><title>${title}</title><style>body{font:15px/28px "PingFang SC",sans-serif;color:#272b30;max-width:720px;margin:48px auto;padding:0 24px}img{max-width:100%}</style><h1>${title}</h1>${html}`);
+  popup.document.close();
+  popup.focus();
+  popup.print();
 }
 
 function buildBreadcrumbs(docs: Doc[], doc: Doc) {

@@ -116,7 +116,7 @@
   font-weight: 600;
   letter-spacing: normal;
 }
-.claw-product .cn-tree-row > button:nth-child(2) {
+.claw-product .cn-tree-row > .cn-tree-document {
   font-size: 14px;
   line-height: 21px;
   font-weight: 400;

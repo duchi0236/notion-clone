@@ -277,9 +277,7 @@ export function GridView({
       <TableHeader><TableRow>
         <TableHeaderCell style={{width:ROW_NO_W}}>#</TableHeaderCell>
         {fields.map(field=><TableHeaderCell key={field.id} style={{width:field.width ?? 160}} className="group relative">
-          <UIButton onClick={()=>onEditField(field.id)} aria-haspopup="dialog" aria-label={`字段 ${field.name} 设置`} className="w-full gap-1.5 px-2 text-left">
-            {fieldIcon(field.type)}<span className="flex-1 truncate">{field.name}</span><ChevronDown size={12}/>
-          </UIButton>
+          <UIButton onClick={()=>onEditField(field.id)} aria-haspopup="dialog" aria-label={`字段 ${field.name} 设置`} title={field.name} label={field.name} icon={(field.width ?? 160) >= 110 ? fieldIcon(field.type) : undefined} endContent={<ChevronDown size={12}/>} className="w-full justify-start gap-1.5 px-2 text-left" />
           <span onMouseDown={event=>startResize(event,field)} className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400"/>
         </TableHeaderCell>)}
         <TableHeaderCell style={{width:48}}><UIButton onClick={onAddField} aria-label="新增字段"><Plus size={16}/></UIButton></TableHeaderCell>

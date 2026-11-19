@@ -2,11 +2,16 @@
 
 ClawNote 是一个面向个人 OpenClaw 的文档与知识工作台。它不是后台系统，而是类似 Notion、语雀、Word、Excel 的个人知识产品：可以写文档、管理表格、沉淀 Inbox、审核 Agent Memory，并通过 API 让 OpenClaw 读写长期知识。
 
-根路径 `/` 会自动跳转到新版工作台：
+## 当前 Web 版本
 
-```text
-http://localhost:3000/clawnote
+当前 Web 用 `apps/astryx` 的整套前端和原配 32182 服务。[打开 4190 工作台](http://127.0.0.1:4190/clawnote)；4188 会自动跳到该入口。
+
+```sh
+npm --prefix apps/astryx ci --legacy-peer-deps
+npm run dev
 ```
+
+[32194 运行中心](http://localhost:32194/clawnote?view=production&production-tab=workflows) 保留独立的历史运行。下面的 Next 能力和初始化步骤用于服务开发及历史环境。
 
 ## 当前能力
 
@@ -95,7 +100,7 @@ http://localhost:3000/clawnote
 - NextAuth
 - Docker / Docker Compose
 
-## 快速开始：本地开发
+## Next 服务：独立开发
 
 ```bash
 npm install
@@ -103,7 +108,7 @@ cp .env.example .env
 npm run db:generate
 npm run db:push
 npm run db:seed
-npm run dev
+npm run dev:next
 ```
 
 打开：

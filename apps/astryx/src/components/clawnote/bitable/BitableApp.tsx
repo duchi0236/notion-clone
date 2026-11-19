@@ -1,7 +1,11 @@
 "use client";
 import { UIButton,UIInput } from '@/components/clawnote/ui/controls';
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
 import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
+import { HStack,VStack } from "@astryxdesign/core/Stack";
 import { Tab,TabList } from "@astryxdesign/core/TabList";
+import { Heading,Text } from "@astryxdesign/core/Text";
 import { createPortal } from "react-dom";
 
 import { cn } from "@/lib/utils";
@@ -378,17 +382,15 @@ export default function BitableApp({navigationTarget}: {navigationTarget?: HTMLE
   }, [activeTable, activeView, search]);
 
   // ---- Render --------------------------------------------------------------
-  if (loading) return <div className="flex h-full items-center justify-center text-sm text-slate-400">加载中…</div>;
+  if (loading) return <VStack gap={0} hAlign="center" vAlign="center" className="cn-bitable-state"><Text type="supporting">加载中…</Text></VStack>;
 
   if (!bases.length) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
-        <LayoutGrid className="h-10 w-10 text-slate-300" />
-        <p className="text-sm text-slate-500">还没有多维表格</p>
-        <UIButton onClick={createBase} className="rounded-lg bg-slate-900 px-4 py-2 text-sm text-white hover:bg-slate-700">
-          + 新建多维表格
-        </UIButton>
-      </div>
+      <VStack gap={3} hAlign="center" vAlign="center" className="cn-bitable-state">
+        <LayoutGrid size={40} strokeWidth={1.5} />
+        <Text type="body" color="secondary">还没有多维表格</Text>
+        <Button label="新建多维表格" variant="primary" onClick={createBase} />
+      </VStack>
     );
   }
 
@@ -396,77 +398,80 @@ export default function BitableApp({navigationTarget}: {navigationTarget?: HTMLE
   const recordRow = activeTable?.rows.find((r) => r.id === recordRowId) ?? null;
 
   const tableNavigation = (
-      <aside className="cn-bitable-sidebar flex w-56 shrink-0 flex-col border-r border-slate-200 bg-[#fbfbfa]">
-        <div className="flex items-center justify-between px-3 py-3">
-          <span className="text-xs font-semibold text-slate-500">工作簿</span>
-          <UIButton onClick={createBase} className="rounded p-1 text-slate-400 hover:bg-slate-200" title="新建多维表格">
-            <Plus className="h-4 w-4" />
+      <VStack as="aside" gap={2} className="cn-bitable-sidebar">
+        <HStack gap={2} vAlign="center" justify="between" className="cn-bitable-nav-label">
+          <Text type="supporting" weight="semibold">工作簿</Text>
+          <UIButton onClick={createBase} aria-label="新建多维表格" title="新建多维表格">
+            <Plus size={16} strokeWidth={1.5} />
           </UIButton>
-        </div>
-        <div className="space-y-0.5 px-2">
+        </HStack>
+        <VStack gap={1} hAlign="stretch" className="cn-bitable-nav-list">
           {bases.map((b) => (
-            <div key={b.id} className="group flex items-center">
+            <div key={b.id} className="cn-nav-row group">
               <UIButton
                 onClick={() => setActiveBaseId(b.id)}
-                className={cn(
-                  "flex flex-1 items-center gap-2 truncate rounded-lg px-2 py-1.5 text-sm",
-                  activeBaseId === b.id ? "bg-slate-200/70 font-medium text-slate-900" : "text-slate-600 hover:bg-slate-100",
-                )}
+                data-active={activeBaseId === b.id}
+                className="cn-nav-item"
               >
-                <span>{b.icon}</span>
-                <span className="truncate">{b.name}</span>
+                <span className="cn-nav-glyph">{b.icon}</span>
+                <span className="cn-nav-label">{b.name}</span>
               </UIButton>
               <UIButton
                 onClick={() => deleteBase(b.id)}
-                className="hidden rounded p-1 text-slate-400 hover:text-red-500 group-hover:block"
+                className="cn-nav-delete"
+                aria-label="删除"
                 title="删除"
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Trash2 size={14} strokeWidth={1.5} />
               </UIButton>
             </div>
           ))}
-        </div>
+        </VStack>
 
-        <div className="mt-4 flex items-center justify-between px-3 py-1">
-          <span className="text-xs font-semibold text-slate-400">数据表</span>
-          <UIButton onClick={createTable} className="rounded p-1 text-slate-400 hover:bg-slate-200" title="新建数据表">
-            <Plus className="h-3.5 w-3.5" />
+        <HStack gap={2} vAlign="center" justify="between" className="cn-bitable-nav-label">
+          <Text type="supporting" weight="semibold">数据表</Text>
+          <UIButton onClick={createTable} aria-label="新建数据表" title="新建数据表">
+            <Plus size={16} strokeWidth={1.5} />
           </UIButton>
-        </div>
-        <div className="flex-1 space-y-0.5 overflow-y-auto px-2">
+        </HStack>
+        <VStack gap={1} hAlign="stretch" className="cn-bitable-nav-list cn-bitable-nav-tables">
           {tables.map((t) => (
-            <div key={t.id} className="group flex items-center">
+            <div key={t.id} className="cn-nav-row group">
               <UIButton
                 onClick={() => setActiveTableId(t.id)}
-                className={cn(
-                  "flex flex-1 items-center gap-2 truncate rounded-lg px-2 py-1.5 text-sm",
-                  activeTableId === t.id ? "bg-blue-50 font-medium text-blue-700" : "text-slate-600 hover:bg-slate-100",
-                )}
+                data-active={activeTableId === t.id}
+                className="cn-nav-item"
               >
-                <Table2 className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{t.name}</span>
-                <span className="ml-auto text-[10px] text-slate-400">{t.rows.length}</span>
+                <span className="cn-nav-glyph"><Table2 size={16} strokeWidth={1.5} /></span>
+                <span className="cn-nav-label">{t.name}</span>
+                <span className="cn-nav-count">{t.rows.length}</span>
               </UIButton>
               {tables.length > 1 && (
-                <UIButton onClick={() => deleteTable(t.id)} className="hidden rounded p-1 text-slate-400 hover:text-red-500 group-hover:block">
-                  <Trash2 className="h-3.5 w-3.5" />
+                <UIButton onClick={() => deleteTable(t.id)} className="cn-nav-delete" aria-label="删除数据表" title="删除">
+                  <Trash2 size={14} strokeWidth={1.5} />
                 </UIButton>
               )}
             </div>
           ))}
-        </div>
-      </aside>
+        </VStack>
+      </VStack>
   );
 
   return (
-    <div className="cn-bitable flex h-full">
+    <HStack gap={0} vAlign="stretch" className="cn-bitable">
       {/* Left rail: bases + tables */}
       {navigationTarget ? createPortal(tableNavigation, navigationTarget) : tableNavigation}
 
 
       {/* Main */}
-      <div className="cn-bitable-main flex min-w-0 flex-1 flex-col">
-        <header className="cn-module-topbar"><span><Table2 size={16} /><strong>{activeTable?.name || "多维表格"}</strong></span><span className="cn-header-caption">{activeTable ? `${activeTable.rows.length} 条记录` : "选择或创建数据表"}</span></header>
+      <VStack gap={0} className="cn-bitable-main">
+        <HStack as="header" gap={4} vAlign="center" justify="between" className="cn-module-topbar">
+          <HStack gap={2} vAlign="center" className="cn-module-heading">
+            <Table2 size={16} strokeWidth={1.5} />
+            <Text type="label" weight="medium" maxLines={1}>{activeTable?.name || "多维表格"}</Text>
+          </HStack>
+          <Text type="supporting" className="cn-header-caption">{activeTable ? `${activeTable.rows.length} 条记录` : "选择或创建数据表"}</Text>
+        </HStack>
         {activeTable && activeView ? (
           <>
             {/* View tabs */}
@@ -501,7 +506,7 @@ export default function BitableApp({navigationTarget}: {navigationTarget?: HTMLE
               onPatchAutomations={patchAutomations}
             />
 
-            <div key={activeView.id} className="min-h-0 flex-1 animate-fade-in">
+            <VStack key={activeView.id} gap={0} className="cn-bitable-stage">
               {activeView.type === "grid" && (
                 <GridView
                   fields={visibleFields}
@@ -567,30 +572,21 @@ export default function BitableApp({navigationTarget}: {navigationTarget?: HTMLE
                   onOpenRecord={setRecordRowId}
                 />
               )}
-            </div>
+            </VStack>
           </>
         ) : (
-          <div className="flex flex-1 items-center justify-center bg-slate-50/70 p-8">
-            <div className="max-w-sm rounded-2xl border border-slate-200 bg-white px-8 py-9 text-center shadow-sm">
-              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
-                <Table2 className="h-6 w-6" />
-              </div>
-              <h2 className="text-base font-semibold text-slate-900">创建第一张数据表</h2>
-              <p className="mt-2 text-sm leading-6 text-slate-500">
-                数据表用于管理记录和字段，创建后可切换表格、看板、日历、甘特图与仪表盘视图。
-              </p>
-              <UIButton
-                type="button"
-                onClick={createTable}
-                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700"
-              >
-                <Plus className="h-4 w-4" />
-                新建数据表
-              </UIButton>
-            </div>
-          </div>
+          <VStack gap={4} hAlign="center" vAlign="center" className="cn-bitable-stage">
+            <Card padding={6} className="cn-bitable-empty">
+              <VStack gap={3} hAlign="center">
+                <Table2 size={24} strokeWidth={1.5} />
+                <Heading level={3}>创建第一张数据表</Heading>
+                <Text type="large" color="secondary" justify="center">数据表用于管理记录和字段，创建后可切换表格、看板、日历、甘特图与仪表盘视图。</Text>
+                <Button label="新建数据表" variant="primary" icon={<Plus size={16} strokeWidth={1.5} />} onClick={createTable} />
+              </VStack>
+            </Card>
+          </VStack>
         )}
-      </div>
+      </VStack>
 
       {/* Modals */}
       {fieldDraft && activeTable && (
@@ -623,7 +619,7 @@ export default function BitableApp({navigationTarget}: {navigationTarget?: HTMLE
           onClose={() => setLinkCtx(null)}
         />
       )}
-    </div>
+    </HStack>
   );
 }
 

@@ -1,6 +1,7 @@
 "use client";
 import { UIButton,UIInput } from '@/components/clawnote/ui/controls';
 import { Popover as AstryxPopover } from "@astryxdesign/core/Popover";
+import { HStack } from "@astryxdesign/core/Stack";
 
 import { Select } from "@/components/ui/Select";
 import { Switch } from "@/components/ui/Switch";
@@ -137,7 +138,7 @@ function Popover({
   const [open, setOpen] = useState(false);
   return <AstryxPopover label={label} isOpen={open} onOpenChange={setOpen} width={wide ? 480 : 416} padding={3}
     content={<div className="cn-table-popover-content">{typeof children === "function" ? children(() => setOpen(false)) : children}</div>}>
-    {props => <UIButton {...props} className={cn("inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm",active ? "border-blue-300 bg-blue-50 text-blue-700" : "border-slate-200 text-slate-600 hover:bg-slate-50")}>{icon} {label}</UIButton>}
+    {props => <UIButton {...props} label={label} icon={icon} className={cn("inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm",active ? "border-blue-300 bg-blue-50 text-blue-700" : "border-slate-200 text-slate-600 hover:bg-slate-50")} />}
   </AstryxPopover>;
 }
 
@@ -664,7 +665,7 @@ export function Toolbar({
   const filterCount = filterRoot.conditions.length + (filterRoot.groups ?? []).reduce((n, g) => n + g.conditions.length, 0);
 
   return (
-    <div className="cn-table-toolbar flex flex-wrap items-center gap-2 border-b border-slate-200 px-3 py-2">
+    <HStack gap={3} vAlign="center" className="cn-table-toolbar">
       {/* Filter（高级筛选：与/或 + 条件组） */}
       <Popover wide label={filterCount ? `筛选 ${filterCount}` : "筛选"} icon={<FilterIcon className="h-4 w-4" />} active={filterCount > 0}>
         <FilterPanel root={filterRoot} schema={schema} onChange={(next) => onPatchView({ filterGroup: next, filters: [] })} />
@@ -825,6 +826,6 @@ export function Toolbar({
           </UIButton>
         )}
       </div>
-    </div>
+    </HStack>
   );
 }
