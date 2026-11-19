@@ -11,6 +11,7 @@ export const AGENT_SCOPES = [
   "tasks:write",
   "records:read",
   "records:write",
+  "production:run",
   "calendar:read",
   "calendar:write",
   "inbox:read",

@@ -1,6 +1,7 @@
 import { prisma } from "../src/lib/prisma";
 import { executeAgentJob } from "../src/lib/openclaw/execute-job";
 import Redis from "ioredis";
+import { processOneWorkflow } from "../src/lib/production-workflows/store";
 
 const pollMs = Math.max(500, Number(process.env.AGENT_WORKER_POLL_MS ?? 1500));
 const redis = process.env.REDIS_URL ? new Redis(process.env.REDIS_URL, { maxRetriesPerRequest: 2 }) : null;
@@ -85,6 +86,15 @@ async function main() {
   const outboxTimer = setInterval(() => void publishOutbox().catch((error) => {
     console.error("[clawnote-worker] outbox delivery failed", error);
   }), Math.max(500, Number(process.env.OUTBOX_POLL_MS ?? 1000)));
+  const workflowLoop = (async () => {
+    while (!stopping) {
+      const worked = await processOneWorkflow().catch(error => {
+        console.error("[clawnote-worker] production workflow failed", error);
+        return false;
+      });
+      if (!worked) await new Promise(resolve => setTimeout(resolve, pollMs));
+    }
+  })();
   while (!stopping) {
     const worked = await claimAndRun().catch((error) => {
       console.error("[clawnote-worker] agent job failed", error);
@@ -92,6 +102,7 @@ async function main() {
     });
     if (!worked) await new Promise((resolve) => setTimeout(resolve, pollMs));
   }
+  await workflowLoop;
   clearInterval(outboxTimer);
   await publishOutbox();
   if (redis) await redis.quit();

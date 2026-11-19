@@ -1,0 +1,208 @@
+diff --git a/filter.mjs b/filter.mjs
+index ff36978..ccf0354 100644
+--- a/filter.mjs
++++ b/filter.mjs
+@@ -4,5 +4,10 @@ export const sources = [
+   { title: "Milanote", kind: "资料收集", url: "https://milanote.com/" },
+ ];
+ export function filterSources(items, query) {
+-  return items;
++  const term = query.trim().toLowerCase();
++  if (!term) return items;
++
++  return items.filter(({ title, kind, url }) =>
++    [title, kind, url].some((field) => field.toLowerCase().includes(term))
++  );
+ }
+diff --git a/index.html b/index.html
+index b8d9af1..8b01491 100644
+--- a/index.html
++++ b/index.html
+@@ -1,4 +1,183 @@
+-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>参考资料</title><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>
+-<main><h1>参考资料</h1><ul id="sources"></ul></main>
+-<script type="module">import { sources } from "./filter.mjs"; for (const source of sources) { const li = document.createElement("li"); const a = document.createElement("a"); a.href = source.url; a.textContent = source.title; li.append(a); document.querySelector("#sources").append(li); }</script>
+-</body></html>
++<!doctype html>
++<html lang="zh-CN">
++<head>
++  <meta charset="utf-8">
++  <meta name="viewport" content="width=device-width, initial-scale=1">
++  <title>参考资料</title>
++  <style>
++    :root {
++      --accent: #005FCC;
++      --secondary: #55555A;
++      --border: #D5D5DA;
++      background: #F5F5F7;
++      color: #1D1D1F;
++      font: 14px/1.5 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
++    }
++
++    body { margin: 0; }
++
++    main {
++      max-width: 960px;
++      margin-inline: auto;
++      padding: 28px clamp(16px, 4vw, 40px);
++    }
++
++    .toolbar {
++      display: flex;
++      align-items: center;
++      justify-content: space-between;
++      gap: 16px;
++    }
++
++    h1 {
++      margin: 0;
++      font-size: 20px;
++      font-weight: 600;
++    }
++
++    .search {
++      display: flex;
++      align-items: center;
++      gap: 10px;
++    }
++
++    .search label { flex-shrink: 0; }
++
++    input, button {
++      box-sizing: border-box;
++      min-height: 36px;
++      padding: 6px 12px;
++      border: 1px solid #86868B;
++      border-radius: 8px;
++      background: #FFF;
++      color: inherit;
++      font: inherit;
++    }
++
++    input {
++      width: min(36vw, 320px);
++      min-width: 0;
++    }
++
++    button {
++      color: var(--accent);
++      cursor: pointer;
++    }
++
++    button:hover { background: #EDF4FC; }
++
++    :where(input, button, a):focus-visible {
++      outline: 2px solid var(--accent);
++      outline-offset: 3px;
++    }
++
++    #result-count {
++      margin: 16px 0 8px;
++    }
++
++    #result-count, .source-detail {
++      color: var(--secondary);
++      font-size: 12px;
++    }
++
++    .results {
++      border: 1px solid var(--border);
++      border-radius: 10px;
++      background: #FFF;
++    }
++
++    ul {
++      margin: 0;
++      padding: 0;
++      list-style: none;
++    }
++
++    li {
++      padding: 12px 16px;
++      overflow-wrap: anywhere;
++    }
++
++    li + li { border-top: 1px solid var(--border); }
++
++    li a {
++      color: var(--accent);
++      font-weight: 600;
++      text-decoration-thickness: 1px;
++      text-underline-offset: 2px;
++    }
++
++    .source-detail { margin: 2px 0 0; }
++
++    #empty-state { padding: 24px 16px; }
++    #empty-state p { margin: 0 0 12px; }
++
++    @media (max-width: 480px) {
++      .toolbar { align-items: stretch; flex-direction: column; }
++      input { flex: 1; width: auto; }
++    }
++  </style>
++</head>
++<body>
++  <main>
++    <header class="toolbar">
++      <h1>参考资料</h1>
++      <div class="search">
++        <label for="query">搜索资料</label>
++        <input id="query" type="search">
++      </div>
++    </header>
++    <p id="result-count" aria-live="polite" aria-atomic="true"></p>
++    <div class="results">
++      <ul id="sources" role="list"></ul>
++      <div id="empty-state" hidden>
++        <p>没有找到匹配的资料</p>
++        <button id="clear-search" type="button">清空搜索</button>
++      </div>
++    </div>
++  </main>
++  <script type="module">
++    import { filterSources, sources } from "./filter.mjs";
++
++    const search = document.querySelector("#query");
++    const count = document.querySelector("#result-count");
++    const list = document.querySelector("#sources");
++    const emptyState = document.querySelector("#empty-state");
++    const clearSearch = document.querySelector("#clear-search");
++
++    function renderSources() {
++      const query = search.value.trim();
++      const matches = filterSources(sources, query);
++      const rows = matches.map(({ title, kind, url }) => {
++        const row = document.createElement("li");
++        const link = document.createElement("a");
++        link.href = url;
++        link.textContent = title;
++        row.append(link);
++
++        for (const value of [kind, url]) {
++          const detail = document.createElement("p");
++          detail.className = "source-detail";
++          detail.textContent = value;
++          row.append(detail);
++        }
++        return row;
++      });
++
++      list.replaceChildren(...rows);
++      list.hidden = rows.length === 0;
++      emptyState.hidden = rows.length > 0;
++
++      const summary = `${query ? "搜索结果" : "全部资料"} · ${rows.length} 条`;
++      if (count.textContent !== summary) count.textContent = summary;
++    }
++
++    search.addEventListener("input", renderSources);
++    clearSearch.addEventListener("click", () => {
++      search.value = "";
++      renderSources();
++      search.focus();
++    });
++    renderSources();
++  </script>
++</body>
++</html>

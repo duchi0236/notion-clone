@@ -16,6 +16,8 @@ type AccessRecord = {
 export default function TokensPage() {
   const [records, setRecords] = useState<AccessRecord[]>([]);
   const [name, setName] = useState("OpenClaw Access Key");
+  const [project, setProject] = useState("");
+  const [projects, setProjects] = useState<{id:string;name:string}[]>([]);
   const [newValue, setNewValue] = useState("");
   const [message, setMessage] = useState("");
 
@@ -27,6 +29,8 @@ export default function TokensPage() {
 
   useEffect(() => {
     void load();
+    void fetch("/api/production/projects").then(response => response.ok && response.json())
+      .then(data => setProjects(data?.projects ?? [])).catch(() => {});
   }, []);
 
   async function create(event: FormEvent) {
@@ -36,7 +40,7 @@ export default function TokensPage() {
     const res = await fetch("/api/tokens", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name }),
+      body: JSON.stringify({ name, ...(project ? { agentId:"dsh-clawnote", scopes:["production:run"], projectIds:[project] } : {}) }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -77,6 +81,13 @@ export default function TokensPage() {
             <span className="mb-1 block text-slate-600">名称</span>
             <input value={name} onChange={(event) => setName(event.target.value)} className="claw-input w-full px-4 py-3" />
           </label>
+          {projects.length > 0 && <label className="mt-4 block text-sm">
+            <span className="mb-1 block text-slate-600">授权用途</span>
+            <select className="claw-input w-full px-4 py-3" value={project} onChange={event => setProject(event.target.value)}>
+              <option value="">常规 Agent 访问</option>
+              {projects.map(item => <option key={item.id} value={item.id}>DSH 需求开发 · {item.name}</option>)}
+            </select>
+          </label>}
           <button className="claw-primary-button mt-4">
             <Plus className="mr-2 h-4 w-4" />创建
           </button>

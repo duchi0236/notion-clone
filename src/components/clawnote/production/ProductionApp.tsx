@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { ProductionProject, ProductionStage, ProductionEvidence, ProductionEvent } from "@/lib/production-records";
-import { ArrowUpRight, CalendarDays, Check, ChevronDown, FileText, History, ListChecks, Plus } from "lucide-react";
+import { Droplets, ArrowUpRight, CalendarDays, Check, ChevronDown, FileText, History, ListChecks, Plus } from "lucide-react";
 import { formatDateTime } from "@/lib/utils";
 import { parseLocalDay } from "../bitable/gantt-layout";
 import { ProductionSchedule } from "./ProductionSchedule";
 import type { Row } from "../bitable/types";
+import { ProductionWorkflows } from "./ProductionWorkflows";
 import { ProductionGitPanel } from "./ProductionGitPanel";
 import { ProductionRevisionHistory } from "./ProductionRevisionHistory";
 
@@ -14,14 +15,19 @@ const statusLabel:Record<string,string>={NOT_STARTED:"未开始",IN_PROGRESS:"�
 const evidenceLabel: Record<ProductionEvidence["result"], string> = { PASS: "通过", FAIL: "失败", BLOCKED: "阻塞", NOT_RUN: "未运行" };
 const evidenceStates = ["IN_PROGRESS", "AWAITING_REVIEW", "BLOCKED", "FAILED"];
 const viewTabs = [
+  { id: "workflows", label: "运行中心", Icon: ListChecks },
   { id: "stages", label: "阶段与证据", Icon: ListChecks },
   { id: "gantt", label: "计划甘特", Icon: CalendarDays },
   { id: "history", label: "修订历史", Icon: History },
 ] as const;
 const defaultStages=[['requirements','需求与范围'],['research','研究与证据'],['prd','PRD与行为契约'],['design','设计与实现准备'],['development','开发与Agent执行'],['verification','验证与人工验收'],['delivery','交付与回顾']];
 async function request<T>(url:string,body?:unknown,key?:string):Promise<T>{const r=await fetch(url,{method:body?"POST":"GET",headers:body?{"Content-Type":"application/json",...(key?{"Idempotency-Key":key}:{})}:undefined,body:body?JSON.stringify(body):undefined});const value=await r.json();if(!r.ok)throw Error(value.error||`请求失败(${r.status})`);return value;}
-export function ProductionApp({onOpenDocument,onDocumentsChanged}:{onOpenDocument:(id:string)=>void;onDocumentsChanged?:()=>Promise<void>}){
- const [projects,setProjects]=useState<ProductionProject[]>([]),[data,setData]=useState<Detail|null>(null),[selected,setSelected]=useState(""),[stageId,setStageId]=useState(""),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false),[creating,setCreating]=useState(false),[tab,setTab]=useState<'stages'|'gantt'|'history'>('stages');
+export function ProductionApp({ onOpenDocument, onDocumentsChanged, glassAppearance }: {
+  onOpenDocument: (id: string) => void;
+  onDocumentsChanged?: () => Promise<void>;
+  glassAppearance?: { enabled: boolean; toggle: () => void };
+}) {
+ const [projects,setProjects]=useState<ProductionProject[]>([]),[data,setData]=useState<Detail|null>(null),[selected,setSelected]=useState(""),[stageId,setStageId]=useState(""),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false),[creating,setCreating]=useState(false),[tab,setTab]=useState<'stages'|'gantt'|'history'|'workflows'>('workflows');
  const [name,setName]=useState(""),[projectKey,setProjectKey]=useState(""),[root,setRoot]=useState("");
  const [cases,setCases]=useState(""),[start,setStart]=useState(""),[end,setEnd]=useState(""),[caseId,setCaseId]=useState(""),[result,setResult]=useState("NOT_RUN"),[summary,setSummary]=useState(""),[reference,setReference]=useState(""),[environment,setEnvironment]=useState(""),[revision,setRevision]=useState(""),[reason,setReason]=useState(""),[jobId,setJobId]=useState("");
  const [loading, setLoading] = useState(true);
@@ -39,10 +45,14 @@ export function ProductionApp({onOpenDocument,onDocumentsChanged}:{onOpenDocumen
  }
  useEffect(() => {
    let active = true;
+   const params = new URLSearchParams(window.location.search);
+   const initialTab = viewTabs.find(view => view.id === params.get("production-tab"));
+   if (initialTab) setTab(initialTab.id);
    request<{ projects: ProductionProject[] }>("/api/production/projects").then(async ({ projects }) => {
      if (!active) return;
      setProjects(projects);
-     if (projects[0]) await load(projects[0].id);
+     const initial = projects.find(project => project.id === params.get("production-project")) ?? projects[0];
+     if (initial) await load(initial.id);
    }).catch(cause => { if (active) setError(cause.message); })
      .finally(() => { if (active) setLoading(false); });
    return () => { active = false; loadSequence.current++; };
@@ -87,6 +97,9 @@ export function ProductionApp({onOpenDocument,onDocumentsChanged}:{onOpenDocumen
            <h1>{data?.project.name ?? "生产记录"}</h1>
          </div>
          <div className="cn-production-toolbar">
+           {glassAppearance && <button type="button" className="cn-production-button cn-production-glass-toggle"
+             aria-label="玻璃质感" aria-pressed={glassAppearance.enabled} title={glassAppearance.enabled ? "关闭玻璃质感" : "开启玻璃质感"}
+             onClick={glassAppearance.toggle}><Droplets size={15} aria-hidden="true" /></button>}
            <label className="cn-production-picker">
              <span className="sr-only">选择生产项目</span>
              <select aria-label="选择生产项目" value={selected} disabled={busy || loading || !projects.length}
@@ -132,7 +145,7 @@ export function ProductionApp({onOpenDocument,onDocumentsChanged}:{onOpenDocumen
          </div>
        ) : (
          <>
-           <div className="cn-production-overview">
+           <div className="cn-production-overview" hidden={tab === "workflows"}>
              <div className="cn-production-progress">
                <p><strong>{accepted}<span>/{data.stages.length}</span></strong> 阶段已验收</p>
                <div className="cn-production-progress-track" aria-hidden="true">
@@ -149,8 +162,8 @@ export function ProductionApp({onOpenDocument,onDocumentsChanged}:{onOpenDocumen
                ))}
              </div>
            </div>
-           <ProductionGitPanel key={data.project.id} projectId={data.project.id} root={data.project.root} evidence={currentRound.at(-1)}
-             onUseCommit={commit => { setRevision(commit); showEvidenceForm("production-code-revision"); }} />
+           {tab !== "workflows" && <ProductionGitPanel key={data.project.id} projectId={data.project.id} root={data.project.root} evidence={currentRound.at(-1)}
+             onUseCommit={commit => { setRevision(commit); showEvidenceForm("production-code-revision"); }} />}
 
            <div className="cn-production-tabs" role="tablist" aria-label="生产记录视图" onKeyDown={event => {
              const index = viewTabs.findIndex(item => item.id === tab);
@@ -168,10 +181,18 @@ export function ProductionApp({onOpenDocument,onDocumentsChanged}:{onOpenDocumen
            }}>
              {viewTabs.map(({ id, label, Icon }) => (
                <button type="button" role="tab" key={id} id={`production-${id}-tab`} aria-controls={`production-${id}-panel`}
-                 aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} onClick={() => setTab(id)}>
+                 aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} onClick={() => {
+                   setTab(id);
+                   const url = new URL(window.location.href);
+                   url.searchParams.set("production-tab", id);
+                   window.history.replaceState(null, "", url);
+                 }}>
                  <Icon size={16} aria-hidden="true" />{label} {id === "history" && <small>{data.events.length}</small>}
                </button>
              ))}
+           </div>
+           <div id="production-workflows-panel" role="tabpanel" aria-labelledby="production-workflows-tab" hidden={tab !== "workflows"}>
+             {tab === "workflows" && <ProductionWorkflows key={data.project.id} projectId={data.project.id} primaryDocumentId={data.project.prdId} />}
            </div>
            <div id="production-history-panel" role="tabpanel" aria-labelledby="production-history-tab" hidden={tab !== "history"}>
              {tab === "history" && <ProductionRevisionHistory key={data.project.id} events={data.events} stages={data.stages} evidence={data.evidence} statusLabel={statusLabel} />}

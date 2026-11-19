@@ -5,6 +5,7 @@
   "main": "desktop/main.cjs",
   "scripts": {
     "dev": "next dev",
+    "dev:preview": "node scripts/local-preview.cjs",
     "dev:all": "concurrently \"npm run dev\" \"npm run collab\"",
     "build": "next build",
     "start": "next start",

@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClawNote · DSH 第二轮样式对比</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #272b30;
+    --muted: #515e6d;
+    --blue: #185991;
+    --line: #d6e1eb;
+    --row-line: #e2eaf1;
+    --surface: #fbfdff;
+    --active: #e8f2fc;
+    --focus: #1768cb;
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+    color: var(--ink);
+    background: #e9eff5;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 88% 0%, #bdd2eb 0%, transparent 60%), linear-gradient(122deg, #f0f3f6 14%, #dce8f4 77%, #e6edf5); }
+  button, input { font: inherit; color: inherit; }
+  a { color: var(--blue); }
+  :is(button,input,a):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .workspace { margin: 22px auto; width: min(1420px, calc(100% - 44px)); border: 1px solid #fffc; border-radius: 20px; background: #f4f8fc80; backdrop-filter: blur(28px) saturate(125%); box-shadow: 0 16px 48px #344f671a, inset 0 1px #fff; }
+  .chrome { min-height: 52px; display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 8px 24px; border-bottom: 1px solid #fff9; background: linear-gradient(#fff6, #fff2); border-radius: 20px 20px 0 0; }
+  .identity { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+  .identity span:last-child { color: var(--muted); font-size: 13px; font-weight: 400; }
+  .back-link { padding: 6px 10px; border: 1px solid #91a7bd; border-radius: 8px; background: #fff8; text-decoration: none; white-space: nowrap; font-size: 13px; }
+  .back-link:hover { background: #fff; }
+  main { padding: 20px 24px 22px; }
+  .overview { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+  h1, h2, h3, h4, p { margin: 0; }
+  h1 { font-size: 28px; line-height: 1.3; font-weight: 600; letter-spacing: -.6px; }
+  .subtitle { margin-top: 4px; color: var(--muted); font-size: 13px; }
+  .filter { display: grid; gap: 4px; min-width: min(236px, 100%); color: var(--muted); font-size: 12px; }
+  .filter input { width: 100%; min-height: 36px; padding: 6px 10px; border: 1px solid #879bb0; border-radius: 8px; background: #ffffffbc; font-size: 13px; }
+  .comparison { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+  .candidate { display: grid; grid-template-rows: auto 1fr auto; min-width: 0; padding: 14px; border: 1px solid #fff; border-radius: 12px; background: #f5faff61; box-shadow: inset 0 1px #fff9; }
+  .candidate > header { display: flex; gap: 9px; align-items: start; min-height: 55px; }
+  .letter { display: grid; place-items: center; min-width: 28px; height: 28px; border: 1px solid #a6bbd0; border-radius: 7px; color: var(--blue); background: #ffffff91; font-weight: 600; }
+  h2 { font-size: 17px; line-height: 1.45; font-weight: 600; }
+  .candidate > header p { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .preview { display: flex; flex-direction: column; min-height: 352px; min-width: 0; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+  .preview > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 11px; border-bottom: 1px solid var(--line); background: #f0f6fb; border-radius: 8px 8px 0 0; }
+  .preview > header h3 { font-size: 13px; }
+  .preview > header .count { font-size: 12px; color: var(--muted); }
+  .split { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .timeline { min-width: 0; }
+  .day { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 6px; padding: 6px 10px; background: #f4f8fc; border-bottom: 1px solid var(--row-line); font-size: 12px; font-weight: 600; }
+  .day span { color: var(--muted); font-weight: 400; }
+  .entries { margin: 0; padding: 0; list-style: none; }
+  .entries li { border-bottom: 1px solid var(--row-line); }
+  .record { width: 100%; min-height: 42px; padding: 6px 10px; display: grid; grid-template-columns: 65px minmax(0,1fr) auto; gap: 6px; align-items: center; border: 0; border-left: 2px solid transparent; background: transparent; text-align: left; cursor: pointer; }
+  .record:hover { background: #eef5fa; }
+  .record[aria-pressed="true"] { background: var(--active); border-left-color: var(--blue); }
+  .record:focus-visible { outline-offset: -3px; }
+  .record time, .record small, .detail small { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .record strong { font-size: 13px; font-weight: 550; overflow-wrap: anywhere; }
+  .record small { white-space: nowrap; }
+  .split .record { grid-template-columns: minmax(0,1fr); gap: 0; min-height: 49px; }
+  .split .record time { grid-row: 2; line-height: 1.4; }
+  .split .record small { display: none; }
+  .detail { padding: 10px 12px 12px; min-width: 0; }
+  .detail p { font-size: 13px; color: var(--muted); line-height: 1.65; overflow-wrap: anywhere; }
+  .detail strong { display: block; font-size: 14px; font-weight: 600; margin: 4px 0; }
+  .detail a { display: inline-block; margin-top: 7px; font-size: 12px; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  .inline .detail { padding-left: 22px; background: #f3f8fc; }
+  .split > .detail { align-self: stretch; border-left: 1px solid var(--line); background: #f5f9fd; border-radius: 0 0 8px 0; }
+  .empty { padding: 10px; color: var(--muted); font-size: 13px; }
+  .tradeoff { min-height: 40px; color: var(--muted); font-size: 12px; line-height: 1.6; margin-top: 9px; }
+  .tradeoff strong { color: var(--ink); font-weight: 550; }
+  .foot { padding-top: 12px; color: var(--muted); font-size: 12px; }
+  @media (max-width: 890px) {
+    .workspace { margin: 12px auto; width: calc(100% - 24px); }
+    main { padding: 16px; }
+    .comparison { grid-template-columns: minmax(0, 1fr); }
+    .preview, .tradeoff { min-height: 0; }
+  }
+  @media (max-width: 480px) {
+    .workspace { margin: 0; width: 100%; border-radius: 0; border: 0; }
+    .chrome { padding-inline: 12px; border-radius: 0; }
+    .identity { gap: 6px; }
+    .identity span:last-child { font-size: 12px; }
+    h1 { font-size: 24px; }
+    main { padding: 16px 12px; }
+    .candidate { padding: 10px; }
+    .candidate > header { min-height: 50px; }
+    .filter { width: 100%; }
+    .record { min-height: 44px; }
+  }
+  @media (max-width: 355px) {
+    .split { grid-template-columns: minmax(0,1fr); }
+    .split > .detail { border-left: 0; border-top: 1px solid var(--line); }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .workspace, .candidate { background: #f5f8fb; backdrop-filter: none; }
+    .chrome { background: #edf3f8; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .record, .back-link { transition: background-color 120ms cubic-bezier(.2,0,0,1); }
+  }
+</style>
+</head>
+<body>
+<div class="workspace">
+  <header class="chrome">
+    <div class="identity"><span>ClawNote</span><span>DSH 第二轮</span></div>
+    <a class="back-link" id="run-link">回到第二轮</a>
+  </header>
+  <main>
+    <header class="overview">
+      <div><h1>生产记录样式对比</h1><p class="subtitle" id="scope"></p></div>
+      <label class="filter">同时筛选两页<input type="search" id="filter" placeholder="搜索记录名称或应用"></label>
+    </header>
+    <div class="comparison" id="comparison"></div>
+    <p class="foot" id="status" role="status">点任一侧的记录，两页同步选中。</p>
+  </main>
+</div>
+<script id="input-data" type="application/json">{"change":"让生产变更按日期回看","options":[{"name":"按日分组的通栏列表","layout":"list","tradeoff":"新增日期标题会略微拉长列表，查看关联详情仍需通过现有链接跳转。"},{"name":"左侧日期列表与右侧详情","layout":"split","tradeoff":"详情栏占用横向空间，较长的记录标题更容易折行。还需处理选中记录被筛掉后的焦点与详情状态，组件改动范围大于局部增加日期标题。"}],"records":[{"id":"accept","title":"Mac 浏览器走查通过","time":"2026-11-18T15:24:10.178Z","result":"已验收","app":"ClawNote","description":"核对跨午夜分组、分页失败和键盘重试，并从历史变更跳回本轮测试节点。","link":"http://localhost:32194/clawnote?view=production&production-tab=workflows&production-project=prod_project_3693ffd276215caa0ae13add52a9abe956cb2e77&workflow-content=prod_prd_92ddec167db8420ac5f3422ddaee9e207d292df6&workflow-run=workflow_d0411e4e4dd6aee87f5f835bea7bf7ca1d92c913&workflow-node=accept","target":"查看验收记录"},{"id":"test","title":"项目注册测试通过","time":"2026-11-18T15:18:59.068Z","result":"已通过","app":"项目测试","description":"6 项注册测试通过。测试结果与本轮代码版本绑定。","link":"http://localhost:32194/clawnote?view=production&production-tab=workflows&production-project=prod_project_3693ffd276215caa0ae13add52a9abe956cb2e77&workflow-content=prod_prd_92ddec167db8420ac5f3422ddaee9e207d292df6&workflow-run=workflow_d0411e4e4dd6aee87f5f835bea7bf7ca1d92c913&workflow-node=test","target":"查看测试结果"},{"id":"develop","title":"Codex 交付代码改动","time":"2026-11-18T15:18:58.215Z","result":"已完成","app":"Codex","description":"在隔离 worktree 内实现时间线日期分组，涉及 2 个文件。","link":"http://localhost:32194/clawnote?view=production&production-tab=workflows&production-project=prod_project_3693ffd276215caa0ae13add52a9abe956cb2e77&workflow-content=prod_prd_92ddec167db8420ac5f3422ddaee9e207d292df6&workflow-run=workflow_d0411e4e4dd6aee87f5f835bea7bf7ca1d92c913&workflow-node=develop","target":"查看代码改动"},{"id":"verify","title":"确认 UI 与交互动效规格","time":"2026-11-18T15:16:24.168Z","result":"已确认","app":"ClawNote","description":"已确认「通栏日期列表」的页面结构、筛选反馈、分页重试与减少动态效果。","link":"http://localhost:32194/clawnote?view=production&production-tab=workflows&production-project=prod_project_3693ffd276215caa0ae13add52a9abe956cb2e77&workflow-content=prod_prd_92ddec167db8420ac5f3422ddaee9e207d292df6&workflow-run=workflow_d0411e4e4dd6aee87f5f835bea7bf7ca1d92c913&workflow-node=verify","target":"查看确认规格"},{"id":"change","title":"让生产变更按日期回看","time":"2026-11-18T15:13:19.593Z","result":"已记录","app":"ClawNote","description":"运行事件与业务变更随着生产推进持续累积，平铺列表难以判断某一天发生了哪些调整。按日期组织历史，方便像查看 Git 提交日志一样回顾。同时保留完整时间、版本和可跳转节点。","link":"http://localhost:32194/clawnote?view=production&production-tab=workflows&production-project=prod_project_3693ffd276215caa0ae13add52a9abe956cb2e77&workflow-change=production_change_c78bacb1c662afee34c2e9c2effcd2c232f4dfec","target":"查看原始变更"}],"runLink":"http://localhost:32194/clawnote?view=production&production-tab=workflows&production-project=prod_project_3693ffd276215caa0ae13add52a9abe956cb2e77&workflow-content=prod_prd_92ddec167db8420ac5f3422ddaee9e207d292df6&workflow-run=workflow_614140fed238748858aef39c503daf965bee117e&workflow-node=directions"}</script>
+<script>
+  const { change, options, records, runLink } = JSON.parse(document.getElementById("input-data").textContent);
+  const day = new Intl.DateTimeFormat("zh-CN",{year:"numeric",month:"long",day:"numeric",timeZone:"Asia/Singapore"});
+  const time = new Intl.DateTimeFormat("zh-CN",{hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23",timeZone:"Asia/Singapore"});
+  const dateOf = record => day.format(new Date(record.time));
+  const timeOf = record => time.format(new Date(record.time));
+  const days = new Map();
+  for (const record of records) {
+    const date = dateOf(record);
+    if (!days.has(date)) days.set(date, []);
+    days.get(date).push(record);
+  }
+  const comparison = document.getElementById("comparison");
+  const filter = document.getElementById("filter");
+  const status = document.getElementById("status");
+  document.getElementById("run-link").href = runLink;
+  document.getElementById("scope").textContent = change + " · 同看上一轮的 " + records.length + " 条真实记录";
+
+  function element(name, className, content) {
+    const node = document.createElement(name);
+    if (className) node.className = className;
+    if (content) node.textContent = content;
+    return node;
+  }
+
+  function recordDetail(panel, record) {
+    panel.replaceChildren();
+    if (!record) return;
+    const link = element("a", "", record.target);
+    link.href = record.link;
+    panel.append(element("small", "", record.app + " · " + record.result + " · " + timeOf(record)), element("strong", "", record.title),
+      element("p", "", record.description), link);
+  }
+
+  let selectedId = records[0]?.id;
+  const panes = options.map((option, index) => {
+    const split = option.layout === "split";
+    const candidate = element("section","candidate");
+    const titleId = "direction-" + index;
+    candidate.setAttribute("aria-labelledby",titleId);
+    const heading = element("header");
+    const text = element("div");
+    const title = element("h2","",option.name);
+    title.id = titleId;
+    const letter = element("span","letter",index === 0 ? "A" : "B");
+    letter.setAttribute("aria-hidden","true");
+    text.append(title,element("p","",split ? "选一条，右侧常驻详情" : "沿时间往下读，在记录下方展开"));
+    heading.append(letter,text);
+    const preview = element("div","preview");
+    const toolbar = element("header");
+    const count = element("span","count");
+    toolbar.append(element("h3","","变更时间线"),count);
+    const body = element("div",split ? "split" : "inline");
+    const timeline = element("div","timeline");
+    const groups = new Map();
+    for (const [date, entries] of days) {
+      const group = element("section");
+      const groupTitle = element("h4","day",date);
+      const groupCount = element("span");
+      groupTitle.append(groupCount);
+      const list = element("ul","entries");
+      const rows = entries.map(record => {
+        const li = element("li","");
+        const button = element("button","record");
+        button.type = "button";
+        const stamp = element("time","",timeOf(record));
+        stamp.dateTime = record.time;
+        button.append(stamp,element("strong","",record.title),element("small","",record.result));
+        button.addEventListener("click",() => {
+          selectedId = record.id;
+          update();
+        });
+        li.append(button);
+        const detail = split ? null : element("div","detail");
+        if (detail) li.append(detail);
+        list.append(li);
+        return { record, button, li, detail };
+      });
+      group.append(groupTitle,list);
+      timeline.append(group);
+      groups.set(date,{group,groupCount,rows});
+    }
+    const empty = element("p","empty","没有符合筛选条件的记录。");
+    timeline.append(empty);
+    body.append(timeline);
+    const detail = split ? element("aside","detail") : null;
+    if (detail) {
+      detail.setAttribute("aria-label","当前记录详情");
+      body.append(detail);
+    }
+    preview.append(toolbar,body);
+    const explanation = element("p","tradeoff");
+    explanation.append(element("strong","","取舍"),document.createTextNode(" · " + option.tradeoff));
+    candidate.append(heading,preview,explanation);
+    comparison.append(candidate);
+    return { count, groups, detail, empty };
+  });
+
+  function update() {
+    const query = filter.value.trim().toLowerCase();
+    const matching = records.filter(record => [record.title,record.app].some(value => value.toLowerCase().includes(query)));
+    const ids = new Set(matching.map(record => record.id));
+    if (!ids.has(selectedId)) selectedId = matching[0]?.id;
+    const current = matching.find(record => record.id === selectedId);
+    for (const {count,groups,detail,empty} of panes) {
+      count.textContent = matching.length + " 条记录";
+      empty.hidden = matching.length !== 0;
+      for (const {group,groupCount,rows} of groups.values()) {
+        const total = rows.filter(({record}) => ids.has(record.id)).length;
+        group.hidden = total === 0;
+        groupCount.textContent = total + " 条";
+        for (const row of rows) {
+          const isSelected = row.record.id === selectedId;
+          row.li.hidden = !ids.has(row.record.id);
+          row.button.setAttribute("aria-pressed",String(isSelected));
+          if (row.detail) {
+            row.detail.hidden = !isSelected;
+            if (isSelected) recordDetail(row.detail,row.record);
+          }
+        }
+      }
+      if (detail) {
+        detail.hidden = !current;
+        recordDetail(detail,current);
+      }
+    }
+    status.textContent = current ? "两页同步选中 · " + current.title : "两页均无匹配记录。";
+  }
+
+  filter.addEventListener("input",update);
+  update();
+</script>
+</body>
+</html>

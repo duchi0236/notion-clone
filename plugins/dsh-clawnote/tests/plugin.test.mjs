@@ -112,7 +112,7 @@ test("rejects unauthenticated or untrusted requests to every panel route", async
     },
   }, {});
 
-  for (const [endpoint, method] of [["status", "GET"], ["search", "POST"], ["document", "GET"]]) {
+  for (const [endpoint, method] of [["status", "GET"], ["search", "POST"], ["document", "GET"], ["workflows", "GET"], ["workflows", "POST"]]) {
     const path = `/clawnote/api/${endpoint}`;
     for (rejection of [401, 403]) {
       let status;

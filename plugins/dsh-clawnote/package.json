@@ -1,8 +1,8 @@
 {
   "name": "dsh-clawnote",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "private": true,
-  "description": "ClawNote for DeepSeek Harness: search/read/records/draft tools plus a visual ClawNote sidebar panel.",
+  "description": "ClawNote for DeepSeek Harness: production workflow launcher, search, read, records and draft tools.",
   "type": "module",
   "main": "lib/index.js",
   "exports": {

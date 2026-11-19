@@ -1,0 +1,260 @@
+{
+  "project": {
+    "id": "prod_project_fc964c81a695cb02b5ef72ecbf3726f5620e034a",
+    "key": "ai-workflow-e2e",
+    "name": "AI 内容工作流闭环验证",
+    "root": "/Users/duchi/Desktop/application/clawnote-workflow-acceptance-fixture",
+    "prdId": "prod_prd_29575e8a7e4d16efcaab43fccf1b4ea1c1e4726d",
+    "baseId": "prod_base_29575e8a7e4d16efcaab43fccf1b4ea1c1e4726d",
+    "tableId": "prod_table_29575e8a7e4d16efcaab43fccf1b4ea1c1e4726d",
+    "revision": 4,
+    "stageIds": [
+      "prod_stage_1c7607a926e6653d1f49a6653b7cccf5e967a7a9"
+    ],
+    "statusId": "prod_status_29575e8a7e4d16efcaab43fccf1b4ea1c1e4726d",
+    "prdUpdatedAt": "2026-11-17T19:05:44.110Z",
+    "statusUpdatedAt": "2026-11-17T20:16:02.183Z"
+  },
+  "stages": [
+    {
+      "id": "prod_stage_1c7607a926e6653d1f49a6653b7cccf5e967a7a9",
+      "key": "workflow",
+      "rowId": "prod_row_1c7607a926e6653d1f49a6653b7cccf5e967a7a9",
+      "title": "内容到开发验收闭环",
+      "jobIds": [],
+      "status": "ACCEPTED",
+      "actualEnd": "2026-11-17T20:16:02.170Z",
+      "dependsOn": [],
+      "projectId": "prod_project_fc964c81a695cb02b5ef72ecbf3726f5620e034a",
+      "plannedEnd": null,
+      "actualStart": "2026-11-17T20:16:01.710Z",
+      "inputVersion": 1,
+      "plannedStart": null,
+      "baselineEpoch": 1,
+      "blockedReason": null,
+      "requiredCases": [
+        "WF-E2E"
+      ],
+      "inputUpdatedAt": "2026-11-17T19:05:44.110Z",
+      "projectionHash": "c74f50669f82dd6fbf23b54d928b36e4f8d0f24688872c1bf47a237ca65dc139",
+      "inputDocumentId": "prod_prd_29575e8a7e4d16efcaab43fccf1b4ea1c1e4726d"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "prod_evidence_4f5993233bf2f60944491c658f53dfdbf6b69072",
+      "actor": "cmwkyh2gs0000o0unaszgmm5a",
+      "caseId": "WF-E2E",
+      "result": "PASS",
+      "stageId": "prod_stage_1c7607a926e6653d1f49a6653b7cccf5e967a7a9",
+      "summary": "隔离样例完整链路已实测。真实公开检索 6 条来源，风格比较与规格修订，Codex worktree 代码生成，原测试 5/5，Mac 本机浏览器代理走查 9/9。工作流集成测试 8/8，已有单元测试 25/25。此记录为样例代理验收，VoiceOver 人工试听待验证。",
+      "createdAt": "2026-11-17T20:16:01.976Z",
+      "projectId": "prod_project_fc964c81a695cb02b5ef72ecbf3726f5620e034a",
+      "reference": "http://127.0.0.1:32194/clawnote?view=production&production-tab=workflows&production-project=prod_project_fc964c81a695cb02b5ef72ecbf3726f5620e034a&workflow-content=prod_prd_29575e8a7e4d16efcaab43fccf1b4ea1c1e4726d&workflow-run=workflow_8bed71ae086772ade8c8222801288eae15e9cbe9",
+      "environment": "macOS 本机，Chrome 156，隔离 PostgreSQL 与独立 worktree",
+      "codeRevision": "worktree-sha256:9d31a1c4b959b118d036c2db093e0c4ffa1740885ce2ff28eb4781c271a353a7",
+      "baselineEpoch": 1
+    }
+  ],
+  "events": [
+    {
+      "id": "prod_event_cf90508e5deb2265d53df81e563e5af30f890893",
+      "createdAt": "2026-11-17T20:16:01.790Z",
+      "actor": "cmwkyh2gs0000o0unaszgmm5a",
+      "prdId": "prod_prd_29575e8a7e4d16efcaab43fccf1b4ea1c1e4726d",
+      "rowId": "prod_row_1c7607a926e6653d1f49a6653b7cccf5e967a7a9",
+      "action": "start",
+      "status": "APPLIED",
+      "changes": [
+        {
+          "fields": [
+            {
+              "after": "IN_PROGRESS",
+              "field": "status",
+              "before": "NOT_STARTED"
+            },
+            {
+              "after": "2026-11-17T20:16:01.710Z",
+              "field": "actualStart",
+              "before": null
+            }
+          ],
+          "stageId": "prod_stage_1c7607a926e6653d1f49a6653b7cccf5e967a7a9"
+        }
+      ],
+      "stageId": "prod_stage_1c7607a926e6653d1f49a6653b7cccf5e967a7a9",
+      "revision": 2,
+      "statusId": "prod_status_29575e8a7e4d16efcaab43fccf1b4ea1c1e4726d",
+      "projectId": "prod_project_fc964c81a695cb02b5ef72ecbf3726f5620e034a",
+      "payloadHash": "55409732541e20750b1fe4d29bb9e4faa679e6bd04a5b90dbd6d3e150219303e"
+    },
+    {
+      "id": "prod_event_d09e85f719885903ccadb9b1cae299554c84351c",
+      "createdAt": "2026-11-17T20:16:02.007Z",
+      "actor": "cmwkyh2gs0000o0unaszgmm5a",
+      "prdId": "prod_prd_29575e8a7e4d16efcaab43fccf1b4ea1c1e4726d",
+      "rowId": "prod_row_1c7607a926e6653d1f49a6653b7cccf5e967a7a9",
+      "action": "evidence",
+      "status": "APPLIED",
+      "changes": [
+        {
+          "fields": [
+            {
+              "after": "AWAITING_REVIEW",
+              "field": "status",
+              "before": "IN_PROGRESS"
+            }
+          ],
+          "stageId": "prod_stage_1c7607a926e6653d1f49a6653b7cccf5e967a7a9"
+        }
+      ],
+      "stageId": "prod_stage_1c7607a926e6653d1f49a6653b7cccf5e967a7a9",
+      "revision": 3,
+      "statusId": "prod_status_29575e8a7e4d16efcaab43fccf1b4ea1c1e4726d",
+      "projectId": "prod_project_fc964c81a695cb02b5ef72ecbf3726f5620e034a",
+      "evidenceId": "prod_evidence_4f5993233bf2f60944491c658f53dfdbf6b69072",
+      "payloadHash": "1c3f6efca690d2f49bd3df9c7c8823f0f2071a30ab9183e38e01df581d791a71"
+    },
+    {
+      "id": "prod_event_adf5376b34ee6d6fc658c39b6fb2a5e13796f4c1",
+      "createdAt": "2026-11-17T20:16:02.196Z",
+      "actor": "cmwkyh2gs0000o0unaszgmm5a",
+      "prdId": "prod_prd_29575e8a7e4d16efcaab43fccf1b4ea1c1e4726d",
+      "rowId": "prod_row_1c7607a926e6653d1f49a6653b7cccf5e967a7a9",
+      "action": "accept",
+      "status": "APPLIED",
+      "changes": [
+        {
+          "fields": [
+            {
+              "after": "ACCEPTED",
+              "field": "status",
+              "before": "AWAITING_REVIEW"
+            },
+            {
+              "after": "2026-11-17T20:16:02.170Z",
+              "field": "actualEnd",
+              "before": null
+            }
+          ],
+          "stageId": "prod_stage_1c7607a926e6653d1f49a6653b7cccf5e967a7a9"
+        }
+      ],
+      "stageId": "prod_stage_1c7607a926e6653d1f49a6653b7cccf5e967a7a9",
+      "revision": 4,
+      "statusId": "prod_status_29575e8a7e4d16efcaab43fccf1b4ea1c1e4726d",
+      "projectId": "prod_project_fc964c81a695cb02b5ef72ecbf3726f5620e034a",
+      "payloadHash": "cbead0422759dae9ef2e057ef05dc39437e81b623ee7bc288c2ee85f99fc9c00"
+    }
+  ],
+  "documents": [
+    {
+      "id": "prod_prd_29575e8a7e4d16efcaab43fccf1b4ea1c1e4726d",
+      "title": "AI 内容工作流闭环验证 · PRD",
+      "updatedAt": "2026-11-17T19:05:44.110Z"
+    },
+    {
+      "id": "prod_status_29575e8a7e4d16efcaab43fccf1b4ea1c1e4726d",
+      "title": "AI 内容工作流闭环验证 · DEV_STATUS",
+      "updatedAt": "2026-11-17T20:16:02.183Z"
+    }
+  ],
+  "rows": [
+    {
+      "id": "prod_row_1c7607a926e6653d1f49a6653b7cccf5e967a7a9",
+      "collectionId": "prod_table_29575e8a7e4d16efcaab43fccf1b4ea1c1e4726d",
+      "documentId": null,
+      "data": {
+        "title": "内容到开发验收闭环",
+        "status": "ACCEPTED",
+        "evidence": "1/1",
+        "stage_id": "prod_stage_1c7607a926e6653d1f49a6653b7cccf5e967a7a9",
+        "actual_end": "2026-11-17T20:16:02.170Z",
+        "project_id": "prod_project_fc964c81a695cb02b5ef72ecbf3726f5620e034a",
+        "planned_end": null,
+        "actual_start": "2026-11-17T20:16:01.710Z",
+        "dependencies": "",
+        "planned_start": null,
+        "blocked_reason": ""
+      },
+      "sortIndex": 0,
+      "version": 4,
+      "createdBy": "cmwkyh2gs0000o0unaszgmm5a",
+      "updatedBy": "cmwkyh2gs0000o0unaszgmm5a",
+      "createdAt": "2026-11-17T19:05:44.168Z",
+      "updatedAt": "2026-11-17T20:16:02.174Z"
+    }
+  ],
+  "schema": [
+    {
+      "id": "title",
+      "name": "阶段",
+      "type": "text",
+      "primary": true
+    },
+    {
+      "id": "status",
+      "name": "状态",
+      "type": "text",
+      "primary": false
+    },
+    {
+      "id": "planned_start",
+      "name": "计划开始",
+      "type": "date",
+      "primary": false
+    },
+    {
+      "id": "planned_end",
+      "name": "计划结束",
+      "type": "date",
+      "primary": false
+    },
+    {
+      "id": "actual_start",
+      "name": "实际开始",
+      "type": "date",
+      "primary": false
+    },
+    {
+      "id": "actual_end",
+      "name": "实际完成",
+      "type": "date",
+      "primary": false
+    },
+    {
+      "id": "dependencies",
+      "name": "前置阶段",
+      "type": "text",
+      "primary": false
+    },
+    {
+      "id": "evidence",
+      "name": "本轮验收",
+      "type": "text",
+      "primary": false
+    },
+    {
+      "id": "blocked_reason",
+      "name": "阻塞原因",
+      "type": "text",
+      "primary": false
+    },
+    {
+      "id": "project_id",
+      "name": "项目ID",
+      "type": "text",
+      "primary": false
+    },
+    {
+      "id": "stage_id",
+      "name": "阶段ID",
+      "type": "text",
+      "primary": false
+    }
+  ],
+  "execution": {
+    "enabled": false,
+    "message": "此入口仅记录阶段和证据；未配置Gateway/Worker/模型，不会执行AI任务。"
+  }
+}

@@ -163,6 +163,7 @@ export default function ClawNotePro() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.has("doc") || params.get("view") === "assets") setView("docs");
+    else if (params.get("view") === "production") setView("production");
   }, []);
 
   useEffect(() => {
@@ -193,7 +194,8 @@ export default function ClawNotePro() {
     if (store.workspace) url.searchParams.set("workspace", store.workspace.id);
     if (view === "docs" && store.selectedDocId && !store.selectedDoc?.isLocalDraft) url.searchParams.set("doc", store.selectedDocId);
     else url.searchParams.delete("doc");
-    if (url.searchParams.get("view") === "assets") url.searchParams.delete("view");
+    if (view === "production") url.searchParams.set("view", "production");
+    else if (["production", "assets"].includes(url.searchParams.get("view") ?? "")) url.searchParams.delete("view");
     window.history.replaceState(null, "", url.pathname + url.search + url.hash);
   }, [store.navigationStorageKey, navigationReadyKey, expandedIds, recentDocIds, sidebarCollapsed, store.selectedDocId, store.loadState, view]);
 
@@ -308,7 +310,7 @@ export default function ClawNotePro() {
         </div>
       </aside>
 
-      <main id="workspace-content" className="cn-main" tabIndex={-1}>
+      <main id="workspace-content" className="cn-main" data-view={view} tabIndex={-1}>
         {(view === "home" || view === "docs") && store.loadState !== "ready" && <DirectoryStatus status={store.loadState} error={store.loadError} onRetry={store.retryLoad} />}
         {view === "home" && store.loadState === "ready" && (
           <WorkspaceHome
@@ -354,7 +356,7 @@ export default function ClawNotePro() {
             onRestored={() => void store.reloadSelectedDoc()}
           />
         )}
-        {view === "production" && <ProductionApp onDocumentsChanged={store.reloadDocs} onOpenDocument={(id) => { void store.reloadDocs().then(() => { store.setSelectedDocId(id); setView("docs"); }); }} />}
+        {view === "production" && <ProductionApp glassAppearance={{ enabled: glass, toggle: toggleGlass }} onDocumentsChanged={store.reloadDocs} onOpenDocument={(id) => { void store.reloadDocs().then(() => { store.setSelectedDocId(id); setView("docs"); }); }} />}
         {view === "calendar" && <CalendarApp />}
         {view === "bitable" && <BitableApp />}
         {view === "ai" && (

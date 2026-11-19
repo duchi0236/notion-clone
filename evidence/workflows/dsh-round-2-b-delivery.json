@@ -1,0 +1,131 @@
+{
+  "project": "prod_project_3693ffd276215caa0ae13add52a9abe956cb2e77",
+  "runId": "workflow_614140fed238748858aef39c503daf965bee117e",
+  "changeId": "production_change_c78bacb1c662afee34c2e9c2effcd2c232f4dfec",
+  "direction": "左侧日期列表与右侧详情",
+  "scope": "本地预览交付",
+  "specification": {
+    "confirmedAt": "2026-11-18T16:08:41.667Z",
+    "hash": "62ce4cb631a3c5a66829ac61ee51933e7cb8622b60a3aa8fe08d5047834c8d0e"
+  },
+  "development": {
+    "base": "ee49c8f1d94e0a32962c5ad2052ab368e41bff7a",
+    "patch": "/Users/duchi/Desktop/application/clawnote-production-workflows/.clawnote-data/workflow-deliveries/run-NthcKd/changes-reviewed-c4aebcfea605.patch",
+    "changedFiles": [
+      "M src/components/clawnote/production/ProductionCenterHistory.tsx",
+      " M src/styles/clawnote-product.css"
+    ],
+    "codeFingerprint": "c4aebcfea6053b77822d793018aed86f55185f53887b6b4e8bee500a695e37d4"
+  },
+  "checks": {
+    "registeredTests": 6,
+    "workflowIntegrationTests": 11,
+    "typecheck": true,
+    "browser": {
+      "baseline": {
+        "sameChange": "让生产变更按日期回看",
+        "columns": "896px 300px",
+        "detail": "static",
+        "width": 1440
+      },
+      "scope": "4188 的真实记录走查与独立浏览器受控组件样本",
+      "checks": {
+        "actualRecordsAndDeepLink": {
+          "actualRowsChecked": 3,
+          "selectedAfterRefresh": true
+        },
+        "crossMidnight": {
+          "dates": [
+            "2026/11/19",
+            "2026/11/18"
+          ],
+          "times": [
+            "00:00:02",
+            "23:57:31"
+          ]
+        },
+        "sticky": {
+          "constantAfterThreshold": true,
+          "detailScrollsIndependently": true
+        },
+        "layouts": {
+          "screenSizes": [
+            "1440×900",
+            "1280×800",
+            "1024×768",
+            "768×1024",
+            "390×844",
+            "720×450"
+          ],
+          "noHorizontalOverflow": true,
+          "zoomEquivalentCssViewport": "720×450"
+        },
+        "pagination": {
+          "keptRowsOnFailure": true,
+          "keyboardRetry": true,
+          "mergedSameDateWithoutDuplicateHeadings": true
+        },
+        "filtersAndFocus": {
+          "queryFocusPreserved": true,
+          "matchingDetailRefreshed": true,
+          "clearingEmptyResults": true
+        },
+        "mobile": {
+          "testedAt": 390,
+          "restoredFocus": true,
+          "directLinkOpensDetail": true,
+          "focusMovedToHeading": true,
+          "versionComparison": true
+        },
+        "exactNodeLinks": {
+          "testedBrowserComponentCallbacks": true,
+          "validatedActualTargetsViaApi": [
+            {
+              "project": "prod_project_3693ffd276215caa0ae13add52a9abe956cb2e77",
+              "id": "workflow_d0411e4e4dd6aee87f5f835bea7bf7ca1d92c913",
+              "step": "test"
+            },
+            {
+              "project": "prod_project_fc964c81a695cb02b5ef72ecbf3726f5620e034a",
+              "id": "workflow_5d072c917089a4760a81c0e4b08dca65abd3935b",
+              "step": "accept"
+            }
+          ]
+        },
+        "appearance": {
+          "lightTitleContrast": 13.99,
+          "darkTitleContrast": 13,
+          "lightFieldBorderContrast": 5.36,
+          "darkFieldBorderContrast": 7.34,
+          "nativePreferenceEmulated": true,
+          "reduced": {
+            "prefersReduced": true,
+            "surfaces": [
+              "none",
+              "none",
+              "none"
+            ],
+            "motion": "none"
+          },
+          "glassOutsideReadingSurface": true,
+          "dateHeadingInAccessibilityTree": true,
+          "actualPage": {
+            "title": "让生产变更按日期回看",
+            "cols": "500.398px 611.602px",
+            "glass": "none",
+            "nested": "none"
+          }
+        }
+      }
+    }
+  },
+  "acceptance": {
+    "at": "2026-11-18T16:33:22.111Z",
+    "by": "cmwkyh2gs0000o0unaszgmm5a",
+    "tree": "c4aebcfea6053b77822d793018aed86f55185f53887b6b4e8bee500a695e37d4",
+    "verdict": "pass",
+    "evidence": "按 B 版规格完成本地走查。核对真实记录选择、刷新恢复、固定详情和长内容独立滚动，使用受控样本覆盖跨午夜、同日续页、失败重试、筛选焦点和窄屏返回。受控浏览器组件核对同项目与跨项目回跳参数，实际 API 回读目标节点。核对浅深主题、标题可访问性以及浏览器模拟下的减少透明度和动态效果。项目注册测试 6/6、工作流集成测试 11/11，类型检查通过。浏览器证据见 evidence/workflows/dsh-round-2-b-delivery.json。",
+    "environment": "本机 macOS · Chromium 浏览器自动化 · ClawNote Web 本地预览 4188",
+    "reviewMethod": "browser-automation"
+  }
+}

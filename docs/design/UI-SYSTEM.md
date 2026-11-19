@@ -8,7 +8,7 @@
 
 - 页面设计与改动前必须阅读本文；数值使用同目录 [ui-tokens.css](ui-tokens.css)，设计摘要见 [system.md](../../.interface-design/system.md)。
 - 本文是唯一现行规则来源。`design/clawnote-next/`、`design/clawnote-web-v2/`、`design/clawnote-web-v3/` 保留为历史参考，冲突处以本文为准。
-- 当前 CSS 令牌文件仅为规范附件，未导入应用；本次不修改页面、业务、接口或数据。
+- 工作台外壳已按本文使用极简玻璃：底板 #EFEFEF，窗口内边距 16px、圆角 20px，侧栏 208px / 白色 58% / blur 16px，顶栏 56px / 白色 42% / blur 12px，正文保持纸白。数值仍以 ui-tokens.css 为准，外壳实现在 src/styles/clawnote-product.css。未改业务、接口或数据。
 - 后续新增页面必须遵循本文；既有页面按模块迁移，不因一次局部修复擅自重写整个页面。
 - 不能为符合视觉规范删除原功能、改变权限或省略审批。设计例外应记录原因、适用页面与替代方案，并同步本文及令牌；不得在各页自行发明新风格。
 - 规范约定与实际实现分开验收。截图不能证明键盘行为、动画、性能或业务完整性。

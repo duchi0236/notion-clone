@@ -64,3 +64,11 @@ fix-evidence/
 
 # Isolated local databases and caches
 .tmp/
+
+# Local generated workflow checkouts and execution evidence
+.clawnote-data/workflow-deliveries/
+
+# Raw workflow exports and command logs are kept with the local evidence.
+/evidence/workflows/completed-run.json
+/evidence/workflows/second-run.json
+/evidence/workflows/*.log

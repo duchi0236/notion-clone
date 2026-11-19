@@ -1,0 +1,258 @@
+{
+  "instance": "本机隔离 ClawNote Web / DSH Web",
+  "project": {
+    "id": "prod_project_3693ffd276215caa0ae13add52a9abe956cb2e77",
+    "name": "ClawNote · 生产记录迭代"
+  },
+  "change": {
+    "id": "production_change_c78bacb1c662afee34c2e9c2effcd2c232f4dfec",
+    "title": "让生产变更按日期回看",
+    "reason": "运行事件与业务变更随着生产推进持续累积，平铺列表难以判断某一天发生了哪些调整。按日期组织历史，方便像查看 Git 提交日志一样回顾。同时保留完整时间、版本和可跳转节点。",
+    "goal": "完善 ClawNote Web 的生产记录历史页。为 ProductionCenterHistory.tsx 增加按产品现有时区的自然日分组，默认沿用当前倒序；跨午夜产生的事件分别进入正确日期；筛选和加载旧记录后仍按日期分组且无重复日期标题；完整保留每条原始时间和关联跳转。直接复用现有 CSS 与组件结构，局部添加低对比度、可访问的日期标题和数量，遵循已有玻璃风格。实施只修改 src/components/clawnote/production/ProductionCenterHistory.tsx 与必要的 src/styles/clawnote-product.css。保留全部历史和相关业务能力。",
+    "documentVersion": "2026-11-18T15:12:14.681Z"
+  },
+  "completed": {
+    "id": "workflow_d0411e4e4dd6aee87f5f835bea7bf7ca1d92c913",
+    "status": "completed",
+    "workflow": {
+      "id": "requirement-development",
+      "label": "需求开发",
+      "version": 1
+    },
+    "sources": [
+      {
+        "title": "GitHub CLI 公开提交历史",
+        "url": "https://github.com/cli/cli/commits/trunk/"
+      },
+      {
+        "title": "Google Docs 编辑器帮助 · 查看文件变更",
+        "url": "https://support.google.com/docs/answer/190843?hl=en"
+      },
+      {
+        "title": "GitLab Docs · Deployments",
+        "url": "https://docs.gitlab.com/ci/environments/deployments/"
+      },
+      {
+        "title": "W3C WAI · Headings",
+        "url": "https://www.w3.org/WAI/tutorials/page-structure/headings/"
+      },
+      {
+        "title": "W3C · WCAG 2.2",
+        "url": "https://www.w3.org/TR/WCAG22/"
+      }
+    ],
+    "selection": {
+      "by": "AI（用户启用自动选向）",
+      "name": "通栏日期列表",
+      "reason": "通栏日期列表以克制的雾蓝日期标题帮助维护者扫读倒序历史，同时保留每条记录的原始时间和直接跳转，符合复用现有结构的局部改动范围。"
+    },
+    "uiAndMotion": {
+      "ui": [
+        {
+          "title": "入口与操作",
+          "specification": "从生产中心现有的「历史记录」入口进入。筛选沿用现有控件，「加载更早记录」放在列表尾部。每条记录继续显示原始时间，并保留已有的关联链接与操作。"
+        },
+        {
+          "title": "通栏日期列表",
+          "specification": "在 macOS 桌面网页上复用现有玻璃容器和通栏记录行。按产品现有时区确定自然日，全列表沿用当前倒序。每个日期只在该日首条可见记录前显示一次，同一日期的记录连续排列。"
+        },
+        {
+          "title": "日期标题与条数",
+          "specification": "日期使用与历史区块层级相符的原生静态标题，延续现有字体栈，采用 13 px 中字重。紧邻标题显示 12 px 常规字重的条数，表示当前已加载且符合筛选条件的当日记录数。通过留白和细分隔线建立层级，日期与条数在实际玻璃背景上的文字对比度至少为 4.5:1。"
+        },
+        {
+          "title": "列表状态",
+          "specification": "筛选无匹配时显示「没有符合当前筛选条件的记录」及「清除筛选」操作。加载旧记录时保留当前列表与筛选条件。加载失败时在列表尾部显示「更早记录加载失败」和「重试」，并保留已显示的记录、日期标题与条数。"
+        }
+      ],
+      "gaps": [
+        "核实现有产品时区的权威来源，以及历史记录时间字段的格式与偏移。用真实数据验证跨午夜归属，确认分组键与原始时间显示各自读取正确的值。",
+        "确认日期旁条数采用当前已加载且符合筛选条件的记录数，并核实现有筛选与分页的数据范围能否支持该口径。",
+        "检查现有历史区块的标题层级、列表语义和尾部操作结构，再在 macOS 上验证标题导航、状态播报、重试焦点和减少动态效果。",
+        "在实际玻璃背景与支持的主题中测量日期标题、条数和焦点指示的对比度后定稿色值。",
+        "核对现有加载失败与重试路径。将后续实施限定在 ProductionCenterHistory.tsx 和必要的 clawnote-product.css，并用真实记录回归验证已有时间显示、关联跳转及历史操作。"
+      ],
+      "motion": [
+        {
+          "action": "应用或清除筛选",
+          "feedback": "更新可见记录、日期标题和条数，通过礼貌播报告知匹配结果或空状态，键盘焦点保留在触发控件。",
+          "transition": "在原列表位置一次更新分组，让日期标题与其记录同步出现。",
+          "reducedMotion": "沿用产品的减少动态效果设置，直接更新内容，取消淡入、位移和平滑滚动。"
+        },
+        {
+          "action": "加载更早记录或重试",
+          "feedback": "列表尾部显示「正在加载更早记录…」。成功后播报新增条数，失败后播报错误并提供重试。加载期间防止重复提交，保留操作区的可见焦点。",
+          "transition": "追加结果与现有末组同日时直接并入该组并更新条数，遇到更早日期时在下方添加新标题。保留当前阅读位置，失败时原地显示恢复操作。",
+          "reducedMotion": "直接追加记录或切换状态文本，取消展开动画与自动平滑滚动。"
+        }
+      ],
+      "preview": {
+        "items": [
+          "2026 年 11 月 18 日 · 2 条",
+          "00:08:42　完成生产记录历史页的跨日验收　查看验收结果",
+          "00:02:16　更新历史列表的日期标题与条数样式　查看代码变更",
+          "2026 年 11 月 17 日 · 1 条",
+          "23:57:31　确认历史筛选与关联跳转的验收基线　查看基线"
+        ],
+        "title": "生产记录",
+        "action": "加载更早记录",
+        "section": "历史记录"
+      },
+      "acceptance": [
+        "从生产中心进入「历史记录」，查看产品时区下跨午夜的两条连续记录。00:02:16 和前一日 23:57:31 分别出现在对应日期下，较新的日期和记录在前，两条记录均显示原始时间。",
+        "从历史页现有筛选控件应用条件，确认仅显示匹配记录，每个可见日期只出现一个标题，条数与当前已加载的匹配记录一致。筛选无结果时看到空状态，点击「清除筛选」后恢复日期分组。",
+        "从列表尾部点击「加载更早记录」，让返回批次同时包含末组同日记录与更早日期的记录。末组标题仍只出现一次，其条数更新，更早记录进入新日期组，已有记录位置和关联入口可继续使用。",
+        "从列表尾部触发一次加载失败，确认原列表、筛选和条数仍可见。使用键盘激活「重试」，成功后新增记录正确归组，且同一批记录只出现一次。",
+        "从历史页使用屏幕阅读器的标题导航定位日期，再用 Tab 移到记录的关联链接。确认日期标题可定位、链接焦点可见，激活后到达对应资料。开启 macOS 减少动态效果后，筛选和加载仍有可读反馈。"
+      ]
+    },
+    "confirmedSpecificationHash": "c7ff447a93b91ab2b1330ccf2ffdad1e768600b2e8487889d5b026bdc637f226",
+    "development": {
+      "base": "1abc4a879329d8ec6315bc748aad893cce33bd01",
+      "tree": "e21c02d35f1dee212fb867ff0ebd55a3f46e945b2ec6f81d5021a114c31ea285",
+      "patch": "/Users/duchi/Desktop/application/clawnote-production-workflows/.clawnote-data/workflow-deliveries/run-Utd3Yo/changes.patch",
+      "files": " M src/components/clawnote/production/ProductionCenterHistory.tsx\n M src/styles/clawnote-product.css\n"
+    },
+    "test": {
+      "command": [
+        "[\"node\",\"--test\",\"tests/dev-cycle-contract.test.ts\"]"
+      ],
+      "exitCode": 0,
+      "testCount": 6
+    },
+    "acceptance": {
+      "at": "2026-11-18T15:24:10.178Z",
+      "evidence": "真实 ClawNote 记录回读了原始精确时间，且从变更直接跳到正确的项目测试节点。浏览器使用受控跨午夜与分页样本，验证自然日分组、同日追加不重复、分页失败保留记录后可用键盘重试、筛选清除及减少动态效果。日期标题由 Chrome 可访问性树识别。浅色文字对比度 13.17 / 5.04，深色 12.07 / 6.82。项目注册测试 6 项通过。证据见 evidence/workflows/production-change-receipt.json。",
+      "environment": "macOS 26.6.2 · Chrome 156 · 1250 × 750 · ClawNote Web 本地隔离实例",
+      "reviewMethod": "browser-automation",
+      "verdict": "pass"
+    }
+  },
+  "dsh": {
+    "mode": "manual",
+    "id": "workflow_614140fed238748858aef39c503daf965bee117e",
+    "status": "direction",
+    "sources": 6,
+    "receipt": {
+      "link": "http://localhost:32194/clawnote?view=production&production-tab=workflows&production-project=prod_project_3693ffd276215caa0ae13add52a9abe956cb2e77&workflow-content=prod_prd_92ddec167db8420ac5f3422ddaee9e207d292df6&workflow-run=workflow_614140fed238748858aef39c503daf965bee117e",
+      "state": "已排队",
+      "mode": "manual"
+    },
+    "verifiedDeepLink": {
+      "runId": "workflow_614140fed238748858aef39c503daf965bee117e",
+      "status": "待选择样式",
+      "title": "完善 ClawNote Web 的生产记录历史页"
+    },
+    "archive": "plugins/dsh-clawnote/releases/dsh-clawnote-0.1.3.tgz",
+    "sha256": "fb693095ebfe4d67ff098ca26016871700f76fa45d4d4a5492f6a2c2dfb01593"
+  },
+  "browser": {
+    "dateGrouping": {
+      "dateGroups": [
+        {
+          "title": "2026/11/18",
+          "count": "1 条",
+          "items": [
+            "2026/11/18 00:00:02"
+          ]
+        },
+        {
+          "title": "2026/11/17",
+          "count": "1 条",
+          "items": [
+            "2026/11/17 23:57:31"
+          ]
+        }
+      ],
+      "cursorRetry": [
+        {
+          "title": "2026/11/18",
+          "count": "1 条",
+          "items": [
+            "2026/11/18 00:00:02"
+          ]
+        },
+        {
+          "title": "2026/11/17",
+          "count": "2 条",
+          "items": [
+            "2026/11/17 23:57:31",
+            "2026/11/17 23:00:04"
+          ]
+        },
+        {
+          "title": "2026/11/16",
+          "count": "1 条",
+          "items": [
+            "2026/11/16 23:00:05"
+          ]
+        }
+      ],
+      "actualHistory": {
+        "title": "让生产变更按日期回看",
+        "fullTimes": true,
+        "linkedNodes": [
+          "需求开发 v1 · 走查与验收",
+          "Codex · 收集资料",
+          "ClawNote · 检查与确认规格",
+          "Codex · Codex 开发",
+          "项目测试 · 运行测试",
+          "ClawNote · 走查与验收"
+        ]
+      },
+      "chosenRun": "workflow_d0411e4e4dd6aee87f5f835bea7bf7ca1d92c913",
+      "screen": {
+        "width": 1250,
+        "height": 750,
+        "motion": true,
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
+      },
+      "paginationErrorPreservedRows": true,
+      "retryKeyboardFocused": true,
+      "filterAndClear": true
+    },
+    "accessibleHeadingAndContrast": {
+      "semanticHeading": "H4",
+      "ratios": [
+        13.17,
+        5.04
+      ],
+      "runLabels": [
+        "需求开发 v1 · 收集资料",
+        "需求开发 v1 · 走查与验收"
+      ],
+      "darkRatios": [
+        12.07,
+        6.82
+      ],
+      "accessibilityDateTitle": "2026/11/18 40 条"
+    },
+    "changeLedger": {
+      "businessChanges": [
+        "让生产变更按日期回看",
+        "修订页面与交互规格",
+        "通过阶段验收",
+        "登记阶段证据",
+        "开始生产阶段",
+        "修订页面与交互规格"
+      ],
+      "activityVisible": true,
+      "runs": [
+        "待选择样式 · 3/8 节点完成2026/11/18 23:22",
+        "已验收 · 8/8 节点完成2026/11/18 23:13"
+      ],
+      "glass": {
+        "background": "rgba(245, 250, 255, 0.48)",
+        "backdrop": "blur(20px)",
+        "enabled": true
+      }
+    },
+    "scope": "Chrome 本机实际记录与受控跨日分页样本。辅助技术检查基于 Chrome 可访问性树。"
+  },
+  "tests": {
+    "workflowIntegration": 11,
+    "dshPlugin": 12,
+    "typecheck": "passed",
+    "gitDiffCheck": "passed"
+  }
+}

@@ -94,6 +94,11 @@ window.__ModuleLoader__.load({
       '.cn-search-btn:active{filter:brightness(.95)}',
       '.cn-search-btn:disabled{opacity:.6;cursor:default}',
       '.cn-search-btn:focus-visible{outline:2px solid var(--cn-accent);outline-offset:2px}',
+      '.cn-workflows-panel{display:grid;gap:16px;max-width:640px;padding:22px 0}',
+      '.cn-workflows-panel h2,.cn-workflows-panel p{margin:0}',
+      '.cn-workflows-panel label{display:grid;gap:6px}',
+      '.cn-workflows-panel .cn-environment{width:100%;height:auto;min-height:32px}',
+      '.cn-workflows-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}',
       '.cn-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 14px}',
       '.cn-tabs{display:flex;flex-wrap:wrap;gap:4px;padding:3px;border:1px solid var(--cn-border);border-radius:11px;background:var(--cn-surface)}',
       '.cn-tab{height:28px;padding:0 11px;border:0;border-radius:8px;background:transparent;color:var(--cn-muted);font:inherit;font-size:12px;cursor:pointer;transition:background .15s,color .15s,box-shadow .15s}',
@@ -751,6 +756,106 @@ window.__ModuleLoader__.load({
       );
     }
 
+    function WorkflowPanel(props) {
+      var [catalog, setCatalog] = useState(null);
+      var [projectId, setProjectId] = useState("");
+      var [changeId, setChangeId] = useState("");
+      var [mode, setMode] = useState("manual");
+      var [run, setRun] = useState(null);
+      var [busy, setBusy] = useState(false);
+      var [error, setError] = useState("");
+      var [reload, setReload] = useState(0);
+      var retry = useRef(null);
+      var endpoint = "/clawnote/api/workflows?environment=" + encodeURIComponent(props.environment);
+      var states = { queued:"已排队", running:"运行中", direction:"待选择样式",
+        approval:"待确认规格", acceptance:"待验收", completed:"已验收", failed:"需要处理" };
+
+      useEffect(function () {
+        var controller = new AbortController();
+        fetchJson(endpoint, { signal:controller.signal }).then(function (data) {
+          if (controller.signal.aborted) return;
+          setCatalog(data);
+          setProjectId(function (selected) {
+            return data.projects.some(function (p) { return p.id === selected; }) ? selected : data.projects[0]?.id || "";
+          });
+          setError("");
+        }).catch(function (failure) {
+          if (!controller.signal.aborted) setError(failure.message);
+        });
+        return function () { controller.abort(); };
+      }, [endpoint, reload]);
+
+      useEffect(function () {
+        if (!run || !["queued", "running"].includes(run.status)) return;
+        var controller = new AbortController();
+        var timer = setTimeout(function () {
+          var params = new URLSearchParams({ projectId:run.projectId, runId:run.id });
+          fetchJson(endpoint + "&" + params, { signal:controller.signal }).then(function (data) {
+            if (!controller.signal.aborted) { setRun(data.run); setError(""); }
+          }).catch(function (failure) {
+            if (!controller.signal.aborted) { setError(failure.message); setRun(Object.assign({}, run)); }
+          });
+        }, 3500);
+        return function () { clearTimeout(timer); controller.abort(); };
+      }, [endpoint, run]);
+
+      async function launch(event) {
+        event.preventDefault();
+        if (busy || !projectId || !changeId || !mode) return;
+        var selection = [projectId, changeId, mode].join(":");
+        if (retry.current?.selection !== selection) {
+          retry.current = { selection:selection, id:crypto.randomUUID() };
+        }
+        setBusy(true);
+        setError("");
+        try {
+          var result = await fetchJson(endpoint, {
+            method:"POST", headers:{ "Content-Type":"application/json" },
+            body:JSON.stringify({ projectId:projectId, changeId:changeId, mode:mode, requestId:retry.current.id }),
+          });
+          setRun(result.run);
+          retry.current = null;
+        } catch (failure) { setError(failure.message); }
+        finally { setBusy(false); }
+      }
+
+      var root = appUrl(props.status && props.status.baseUrl);
+      var changeUrl = root && projectId ? new URL(root) : null;
+      if (changeUrl) {
+        changeUrl.search = new URLSearchParams({ view:"production", "production-tab":"workflows",
+          "production-project":projectId, "workflow-mode":"requirement-development", "workflow-direction":mode });
+      }
+      var runUrl = root && run?.path ? new URL(root) : null;
+      if (runUrl) {
+        runUrl.search = new URLSearchParams(run.path.split("?")[1] || "");
+      }
+      var changes = catalog?.changes.filter(function (change) { return change.projectId === projectId; }) || [];
+      var selectedChange = changes.some(function (change) { return change.id === changeId; });
+      return h("form", { className:"cn-workflows-panel", onSubmit:launch },
+        h("h2", null, catalog ? catalog.workflow.label + " · v" + catalog.workflow.version : "需求开发"),
+        h("p", null, "选择一条已保存的生产变更，从需求、样式与交互规格运行到 Codex 开发与验收。"),
+        error && h("p", { role:"alert" }, error),
+        h("label", null, "生产项目", h("select", { className:"cn-environment", value:projectId, disabled:busy,
+          onChange:function (event) { setProjectId(event.target.value); setChangeId(""); setRun(null); } },
+          h("option", { value:"" }, "选择项目"),
+          catalog?.projects.map(function (item) { return h("option", { key:item.id, value:item.id }, item.name); }))),
+        h("label", null, "生产变更", h("select", { className:"cn-environment", value:selectedChange ? changeId : "", disabled:busy,
+          onChange:function (event) { setChangeId(event.target.value); setRun(null); } },
+          h("option", { value:"" }, changes.length ? "选择变更" : "暂无已保存的变更"),
+          changes.map(function (item) { return h("option", { key:item.id, value:item.id }, item.title); }))),
+        h("label", null, "运行模式", h("select", { className:"cn-environment", value:mode, disabled:busy,
+          onChange:function (event) { setMode(event.target.value); } },
+          catalog?.modes.map(function (item) { return h("option", { key:item.id, value:item.id }, item.label); }))),
+        h("div", { className:"cn-workflows-actions" },
+          h("button", { className:"cn-app-btn", type:"submit", disabled:busy || !selectedChange }, busy ? "正在启动…" : "启动需求开发"),
+          h("button", { className:"cn-app-btn", type:"button", disabled:busy, onClick:function () { setReload(reload + 1); } }, "刷新变更"),
+          changeUrl && h("a", { className:"cn-app-btn", href:changeUrl.href, target:"_blank", rel:"noopener noreferrer" }, "去 ClawNote 记录变更")),
+        run && h("div", { className:"cn-workflows-actions" },
+          h("span", { role:"status" }, states[run.status] || run.status),
+          runUrl && h("a", { className:"cn-app-btn", href:runUrl.href, target:"_blank", rel:"noopener noreferrer" }, "查看运行与确认规格"))
+      );
+    }
+
     function ClawNotePanel() {
       var environmentState = useState(function () {
         try {
@@ -762,9 +867,10 @@ window.__ModuleLoader__.load({
       var environment = environmentState[0];
       var setEnvironment = environmentState[1];
 
-      var viewState = useState(false);
-      var searchView = viewState[0];
-      var setSearchView = viewState[1];
+      var viewState = useState("workspace");
+      var view = viewState[0];
+      var searchView = view === "search";
+      var setView = viewState[1];
 
       var statusState = useState(null);
       var status = statusState[0];
@@ -982,7 +1088,7 @@ window.__ModuleLoader__.load({
         { className: "cn-root", ref: rootRef },
         h(
           "div",
-          { className: "cn-container" + (searchView ? "" : " is-workspace") },
+          { className: "cn-container" + (view === "workspace" ? " is-workspace" : "") },
           h(
             "header",
             { className: "cn-header" },
@@ -1020,19 +1126,24 @@ window.__ModuleLoader__.load({
             { className: "cn-tabs cn-view-switch", role: "group", "aria-label": "ClawNote 视图" },
             h("button", {
               type: "button",
-              className: "cn-tab" + (searchView ? "" : " is-active"),
-              "aria-pressed": !searchView,
-              onClick: function () { setSearchView(false); },
+              className: "cn-tab" + (view === "workspace" ? " is-active" : ""),
+              "aria-pressed": view === "workspace",
+              onClick: function () { setView("workspace"); },
             }, "工作台"),
             h("button", {
               type: "button",
               className: "cn-tab" + (searchView ? " is-active" : ""),
               "aria-pressed": searchView,
-              onClick: function () { setSearchView(true); },
+              onClick: function () { setView("search"); },
             }, "快速搜索"),
+            h("button", {
+              type:"button", className:"cn-tab" + (view === "workflows" ? " is-active" : ""),
+              "aria-pressed":view === "workflows", onClick:function () { setView("workflows"); },
+            }, "生产工作流"),
           ),
           searchView
             ? renderSearch()
+            : view === "workflows" ? h(WorkflowPanel, { key:environment, environment:environment, status:status })
             : h(WorkspaceEntry, {
                 environment: environment,
                 status: status,

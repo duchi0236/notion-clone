@@ -1,0 +1,16 @@
+{
+  "narrow": {
+    "width": 390,
+    "documentOverflow": false,
+    "workflowOverflow": false
+  },
+  "desktop": {
+    "run": "workflow_8bed71ae086772ade8c8222801288eae15e9cbe9",
+    "historyCount": 2,
+    "stageAccepted": true,
+    "runAccepted": true,
+    "proxyEvidence": true
+  },
+  "exportMatches": true,
+  "crossOriginPostRejected": true
+}

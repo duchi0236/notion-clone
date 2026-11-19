@@ -35,12 +35,16 @@ function resolveConfig(config, environment) {
   const tokenFile = production
     ? config.productionTokenFile || process.env.CLAWNOTE_PRODUCTION_AGENT_TOKEN_FILE || PRODUCTION_TOKEN_FILE
     : config.tokenFile || process.env.CLAWNOTE_AGENT_TOKEN_FILE || DEFAULT_TOKEN_FILE;
+  const workflowTokenFile = production
+    ? config.productionWorkflowTokenFile || process.env.CLAWNOTE_PRODUCTION_WORKFLOW_TOKEN_FILE || "~/.clawnote/workflow-token-production"
+    : config.workflowTokenFile || process.env.CLAWNOTE_WORKFLOW_TOKEN_FILE || "~/.clawnote/workflow-token";
   const timeoutMs = Number(config.timeoutMs);
   return {
     environment,
     baseUrl,
     token: typeof token === "string" ? token.trim() : "",
     tokenFile: String(tokenFile).trim() || (production ? PRODUCTION_TOKEN_FILE : DEFAULT_TOKEN_FILE),
+    workflowTokenFile: String(workflowTokenFile),
     timeoutMs: Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : DEFAULT_TIMEOUT_MS,
   };
 }
@@ -78,7 +82,12 @@ function clampInt(value, fallback, min, max) {
 }
 
 async function clawnoteRequest(config, path, { method = "GET", body, signal } = {}) {
-  const token = resolveToken(config);
+  const token = config.workflowOnly ? readWorkflowToken(config.workflowTokenFile) : resolveToken(config);
+  if (!token && config.workflowOnly) {
+    const error = new Error("请在 ClawNote 的访问密钥中选择对应生产项目，然后把工作流密钥保存到 " + config.workflowTokenFile);
+    error.status = 401;
+    throw error;
+  }
   if (!token) throw new Error(`未找到 ClawNote Agent Token（${config.environment === "production" ? "线上" : "开发"}）。请在对应环境的「设置 → API Token」创建，并保存到 ${config.tokenFile}。`);
 
   const timeout = AbortSignal.timeout(config.timeoutMs);
@@ -113,7 +122,9 @@ async function clawnoteRequest(config, path, { method = "GET", body, signal } = 
 
   if (!response.ok) {
     const detail = payload?.error || payload?.raw || text.slice(0, 300) || response.statusText;
-    throw new Error(`ClawNote ${response.status}：${detail}`);
+    const error = new Error(`ClawNote ${response.status}：${detail}`);
+    error.status = response.status;
+    throw error;
   }
   return payload;
 }
@@ -355,11 +366,11 @@ export async function apply(ctx, config) {
 
   // The browser panel cannot call ClawNote directly (different origin and the
   // token must stay on the host), so the plugin exposes a tiny same-origin
-  // read-only proxy on DSH's own web server.
+  // proxy on DSH's own web server.
   if (typeof ctx.inject !== "function") return;
   ctx.inject(["webServer", "connection"], (hostCtx) => {
     hostCtx.effect(() => {
-      const disposers = Object.entries({ status: handleStatus, search: handleSearch, document: handleDocument })
+      const disposers = Object.entries({ status: handleStatus, search: handleSearch, document: handleDocument, workflows: handleWorkflows })
         .map(([endpoint, handle]) => hostCtx.webServer.register({
           kind: "exact",
           path: `/clawnote/api/${endpoint}`,
@@ -415,6 +426,38 @@ function readJsonBody(request, limit = 1_000_000) {
     });
     request.on("error", reject);
   });
+}
+
+function readWorkflowToken(path) {
+  try { return readFileSync(expandHome(path), "utf8").trim(); }
+  catch { return ""; }
+}
+
+async function handleWorkflows(request, response, config) {
+  const url = new URL(request.url ?? "/", "http://localhost");
+  const path = "/api/agent/v1/production/workflows";
+  try {
+    if (request.method === "GET") {
+      const params = new URLSearchParams();
+      for (const key of ["projectId", "runId"]) {
+        if (url.searchParams.has(key)) params.set(key, url.searchParams.get(key));
+      }
+      const result = await clawnoteRequest({ ...config, workflowOnly:true }, path + (params.size ? "?" + params : ""));
+      sendJson(response, 200, result);
+      return;
+    }
+    if (request.method !== "POST" || !request.headers["content-type"]?.toLowerCase().startsWith("application/json")) {
+      sendJson(response, 405, { error:"请选择一条变更和一个需求开发模式。" });
+      return;
+    }
+    const body = await readJsonBody(request, 8_000);
+    const result = await clawnoteRequest({ ...config, workflowOnly:true }, path, {
+      method:"POST", body:{ projectId:body?.projectId, changeId:body?.changeId, mode:body?.mode, requestId:body?.requestId },
+    });
+    sendJson(response, 202, result);
+  } catch (failure) {
+    sendJson(response, failure?.status ?? 502, { error:failure?.message ?? String(failure) });
+  }
 }
 
 async function handleStatus(request, response, config) {

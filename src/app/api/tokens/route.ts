@@ -1,6 +1,8 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireWorkspaceAccess, permissionResponse } from "@/lib/permissions";
+import { listProductionProjects } from "@/lib/production-records";
 import { ensureWorkspace } from "@/lib/clawnote-store";
 import { AGENT_SCOPES, hashAgentToken } from "@/lib/agent-auth";
 
@@ -63,7 +65,15 @@ export async function POST(req: NextRequest) {
   const requestedProjectIds: string[] = Array.isArray(body.projectIds)
     ? Array.from(new Set<string>((body.projectIds as unknown[]).map((value) => String(value))))
     : [];
-  if (requestedProjectIds.length) {
+  if (scopes.includes("production:run")) {
+    try { await requireWorkspaceAccess(workspace.id, "write"); }
+    catch (error) { return permissionResponse(error); }
+    const projects = await listProductionProjects(workspace.id);
+    if (scopes.length !== 1 || !requestedProjectIds.length ||
+        requestedProjectIds.some(id => !projects.some(project => project.id === id))) {
+      return NextResponse.json({ error: "工作流密钥须单独授权，并绑定至少一个生产项目。" }, { status: 400 });
+    }
+  } else if (requestedProjectIds.length) {
     const allowedProjects = await prisma.document.count({
       where: { id: { in: requestedProjectIds }, workspaceId: workspace.id, type: "PROJECT", isArchived: false },
     });

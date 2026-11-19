@@ -1,0 +1,50 @@
+{
+  "environment": {
+    "platform": "MacIntel",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+    "width": 1280,
+    "height": 900
+  },
+  "checks": [
+    {
+      "name": "默认三条来源和原始 URL",
+      "pass": true,
+      "count": "全部资料 · 3 条"
+    },
+    {
+      "name": "首尾空格和大小写",
+      "pass": true,
+      "count": "搜索结果 · 2 条"
+    },
+    {
+      "name": "中文分类",
+      "pass": true
+    },
+    {
+      "name": "URL 搜索",
+      "pass": true
+    },
+    {
+      "name": "空状态和播报",
+      "pass": true,
+      "count": "搜索结果 · 0 条"
+    },
+    {
+      "name": "键盘到达恢复入口",
+      "pass": true
+    },
+    {
+      "name": "恢复默认列表及输入焦点",
+      "pass": true
+    },
+    {
+      "name": "键盘到达原始来源链接",
+      "pass": true
+    },
+    {
+      "name": "减少动态效果仍可搜索",
+      "pass": true
+    }
+  ],
+  "scope": "真实 Codex 生成的隔离页面；浏览器代理走查，VoiceOver 人工试听待验证"
+}

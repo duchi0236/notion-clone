@@ -6,11 +6,11 @@
 
 ## 从安装包安装
 
-准备 DeepSeek Harness 和 `dsh-clawnote-0.1.2.tgz`。完整线上工作台需要 DSH 桌面版，DSH Web 可以使用「快速搜索」。
+准备 DeepSeek Harness 和 `dsh-clawnote-0.1.3.tgz`。完整线上工作台需要 DSH 桌面版，DSH Web 可以使用「快速搜索」和「生产工作流」。
 
 如果已安装旧版，先在插件管理中卸载旧版。
 
-1. 把 `.tgz` 保存到运行 DSH 的机器上，例如 `/Users/你的用户名/Downloads/dsh-clawnote-0.1.2.tgz`，保留压缩包原样。
+1. 把 `.tgz` 保存到运行 DSH 的机器上，例如 `/Users/你的用户名/Downloads/dsh-clawnote-0.1.3.tgz`，保留压缩包原样。
 2. 在 DSH 左侧栏打开「插件」，点「添加插件」右侧的下拉箭头，选择「安装第三方插件」。首次启动时，可以关闭 DeepSeek 登录提示，继续安装。
 3. 在「包名或地址」填入安装包的绝对路径，点「安装」。出现「已安装」后点「立即启用」。
 4. 安装后重启 DSH，从左侧栏点「ClawNote」进入工作台。
@@ -34,6 +34,15 @@
 
 面板提示 Token 未配置时，检查文件是否保存在 DSH 进程所属用户的家目录，再点面板右上角的刷新按钮。若需要自定义路径，可在启动 DSH 时设置 `CLAWNOTE_PRODUCTION_AGENT_TOKEN_FILE`。
 
+## 生产工作流
+
+1. 在 ClawNote 的「生产记录 → 运行中心」保存要执行的变更。变更记录原因、目标、验收标准和内容基线。
+2. 打开 ClawNote 的「访问密钥」，在「授权用途」中选择「DSH 需求开发」及对应生产项目。将密钥保存在 DSH 主机，开发环境使用 `~/.clawnote/workflow-token`，线上环境使用 `~/.clawnote/workflow-token-production`。设置文件权限为 600。
+3. 在 DSH 左栏进入「ClawNote → 生产工作流」，选择匹配的环境、项目和变更。选择「手动选样式」或「AI 自动选样式」，点击「启动需求开发」。
+4. 通过「查看运行与确认规格」进入该轮 ClawNote 运行。资料来源、AI 思路说明、样式与动效规格、代码差异和测试验收回到原变更。两种模式均在规格确认后进入 Codex 开发。
+
+面板使用项目限定的 `production:run` 权限。技能启动与状态读取通过 DSH 主机的同源代理完成，浏览器不接收密钥。开发与线上均可通过 `workflowTokenFile` / `productionWorkflowTokenFile` 或 `CLAWNOTE_WORKFLOW_TOKEN_FILE` / `CLAWNOTE_PRODUCTION_WORKFLOW_TOKEN_FILE` 设置独立文件路径。
+
 ## 工具
 
 | 工具 | 权限 | 行为 |
@@ -43,7 +52,7 @@
 | `clawnote_query_records` | `records:read` | 分页查询表格（Collection）记录 |
 | `clawnote_create_draft` | `documents:draft` | 创建 `AI_DRAFT` 草稿，不直接改正式文档 |
 
-写操作只有“建草稿”。任务、表格、日历的 Preview/Apply 仍然只存在于 ClawNote 的 OpenClaw 插件路径，本插件不提供删除、归档或改权限工具。
+Agent 工具可在授权环境建立草稿。生产工作流由面板单独授权，在已有变更下创建运行。
 
 ## 可视化面板
 
@@ -56,7 +65,7 @@
 - 点开文档读正文；任务/记录用字段卡片展示；HTML 渲染文档会提示正文占位限制。
 - 交互：骨架屏加载、空状态、错误重试、复制 id、`/` 聚焦搜索、`Esc` 返回/清空。
 - 自适应深色主题、窄屏单列、`prefers-reduced-motion` 降级。
-- 面板通过 DSH 的浏览器会话访问同源接口 `/clawnote/api/{status,search,document}`。ClawNote Agent Token 保存在 DSH 宿主进程侧。
+- 面板通过 DSH 的浏览器会话访问同源接口 `/clawnote/api/{status,search,document,workflows}`。ClawNote Agent Token 保存在 DSH 宿主进程侧。
 
 客户端 bundle 是手写的 `window.__ModuleLoader__` 模块，不需要额外构建；修改 `client/client.js` 后刷新页面即可。`package.json` 的 `dsh.client` 声明让 DSH 把它作为 Web 客户端插件加载。
 

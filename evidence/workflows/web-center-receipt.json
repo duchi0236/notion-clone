@@ -1,0 +1,103 @@
+{
+  "run": {
+    "id": "workflow_5d072c917089a4760a81c0e4b08dca65abd3935b",
+    "status": "completed",
+    "sources": 5,
+    "selection": {
+      "by": "cmwkyh2gs0000o0unaszgmm5a",
+      "name": "通栏资料列表",
+      "reason": "以已有资料页的真实搜索任务验证 Web 运行中心。比较后采用推荐方向，便于保持默认列表与来源链接。"
+    },
+    "approved": {
+      "at": "2026-11-18T05:04:53.896Z",
+      "by": "cmwkyh2gs0000o0unaszgmm5a",
+      "specHash": "1ebf18599a82d4bb8ca827d652d631b47778b0bd42090b59b3b27c1e999813fa",
+      "hashVersion": 2
+    },
+    "development": {
+      "checkout": "/Users/duchi/Desktop/application/clawnote-production-workflows/.clawnote-data/workflow-deliveries/run-8g0IjR/checkout",
+      "changes": " M filter.mjs\n M index.html\n",
+      "tree": "6b001475b6f0b9aaad18b614da5d149ea94179838f153f44930e0245248018d3"
+    },
+    "test": {
+      "tree": "6b001475b6f0b9aaad18b614da5d149ea94179838f153f44930e0245248018d3",
+      "output": "\n[\"node\",\"--test\",\"tests/search.test.mjs\"]\nTAP version 13\n# Subtest: empty search preserves all original sources\nok 1 - empty search preserves all original sources\n  ---\n  duration_ms: 1.344583\n  type: 'test'\n  ...\n# Subtest: filters titles case-insensitively\nok 2 - filters titles case-insensitively\n  ---\n  duration_ms: 0.234292\n  type: 'test'\n  ...\n# Subtest: matches Chinese category and URL\nok 3 - matches Chinese category and URL\n  ---\n  duration_ms: 0.455542\n  type: 'test'\n  ...\n# Subtest: unmatched search returns empty and never mutates source data\nok 4 - unmatched search returns empty and never mutates source data\n  ---\n  duration_ms: 3.607\n  type: 'test'\n  ...\n# Subtest: normal entry exposes a labeled search and announces result feedback\nok 5 - normal entry exposes a labeled search and announces result feedback\n  ---\n  duration_ms: 15.977625\n  type: 'test'\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 175.363834\n",
+      "command": [
+        "[\"node\",\"--test\",\"tests/search.test.mjs\"]"
+      ],
+      "exitCode": 0
+    },
+    "acceptance": {
+      "at": "2026-11-18T05:06:47.077Z",
+      "by": "cmwkyh2gs0000o0unaszgmm5a",
+      "tree": "6b001475b6f0b9aaad18b614da5d149ea94179838f153f44930e0245248018d3",
+      "verdict": "pass",
+      "evidence": "Codex 实现的参考资料搜索页通过 5 项注册项目测试和 8 项真实浏览器断言。检查默认来源和顺序、大小写及首尾空白、分类和 URL 匹配、零匹配、Tab 到达清空入口、Enter 后恢复列表和焦点、减少动态效果时仍可用。aria-live 状态属性已检查。截图 evidence/workflows/web-center-generated-search.png。验收方式为浏览器代理。",
+      "environment": "本机 Chrome · Web 浏览器代理走查",
+      "reviewMethod": "browser-automation"
+    }
+  },
+  "change": {
+    "projectId": "prod_project_fc964c81a695cb02b5ef72ecbf3726f5620e034a",
+    "projectName": "AI 内容工作流闭环验证",
+    "runId": "workflow_5d072c917089a4760a81c0e4b08dca65abd3935b",
+    "id": "workflow_5d072c917089a4760a81c0e4b08dca65abd3935b:spec:0",
+    "title": "修订页面与交互规格",
+    "at": "2026-11-18T05:04:35.346Z",
+    "actor": "cmwkyh2gs0000o0unaszgmm5a",
+    "description": "对照现有仓库的三条真实资料，校准页面示例和搜索验收条件，供设计确认、Codex 开发和项目测试共同引用。",
+    "before": "{\n  \"页面\": {\n    \"items\": [\n      \"Search fields — Apple 桌面交互规范 · https://developer.apple.com/design/human-interface-guidelines/search-fields\",\n      \"Motion — Apple 动效与无障碍规范 · https://developer.apple.com/design/human-interface-guidelines/motion\",\n      \"Search — 资料收集产品参考 · https://help.raindrop.io/using-search\",\n      \"Quick Search — 桌面资料管理参考 · https://www.zotero.org/support/searching\",\n      \"Status Messages — 网页无障碍规范 · https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html\"\n    ],\n    \"title\": \"参考资料工作台\",\n    \"action\": \"搜索资料（按标题、分类或 URL）\",\n    \"section\": \"参考资料\"\n  },\n  \"UI\": [\n    {\n      \"title\": \"搜索入口\",\n      \"specification\": \"在「参考资料」标题与通栏列表之间放置带可见标签「搜索资料」的 `type=search` 输入框，辅助文字说明可按标题、分类或 URL 搜索。Tab 可进入输入框，键盘焦点清晰可见。\"\n    },\n    {\n      \"title\": \"单页通栏布局\",\n      \"specification\": \"搜索框下依次放置结果计数和资料列表。每条资料显示标题、分类和可直接访问的原始 URL。使用 macOS 系统字体，标题 15px 中等字重，分类、URL 和计数 13px。页面背景用 #F7F7F8，正文用 #1D1D1F，链接用 #005BC4。长标题和长 URL 可换行，窄窗口中仍能读到完整内容。\"\n    },\n    {\n      \"title\": \"默认、有结果与零结果状态\",\n      \"specification\": \"首次打开显示现有完整列表及「共 N 条资料」。输入非空查询后在原位置显示匹配项及「找到 N 条资料」。零结果时在列表原位置显示「未找到匹配的资料」和「清空搜索」按钮。计数与零结果提示通过同一个常驻 `aria-live=\\\"polite\\\"` 区域播报。\"\n    }\n  ],\n  \"交互动效\": [\n    {\n      \"action\": \"输入、粘贴或删除搜索词\",\n      \"feedback\": \"即时刷新列表与计数，输入焦点和光标留在搜索框。读屏器礼貌播报结果数量或零结果提示。\",\n      \"transition\": \"直接更新列表内容。进入零结果状态时，提示与清空按钮出现在列表原位置。\",\n      \"reducedMotion\": \"普通模式与减少动态效果模式均即时更新，无淡入、位移或平滑滚动。\"\n    },\n    {\n      \"action\": \"点击「清空搜索」，或聚焦后按 Enter 或空格\",\n      \"feedback\": \"清空查询并恢复完整列表。焦点回到搜索框，可立即重新输入，读屏器播报完整列表的条数。\",\n      \"transition\": \"在同一次更新中恢复列表和计数，再将焦点移回搜索框。\",\n      \"reducedMotion\": \"直接恢复内容与焦点，无滚动动画或高亮脉冲。\"\n    }\n  ],\n  \"验收条件\": [\n    \"从现有资料页入口打开页面，看到完整列表和与条目数一致的计数。用 Tab 聚焦任一来源链接并按 Enter，打开的目标与该条目原始 URL 一致。\",\n    \"从「搜索资料」输入框分别键入仅出现在某条资料标题、分类或 URL 中的片段。每次输入后无需提交即看到对应匹配项和正确计数。改变字母大小写、添加首尾空白后结果相同，纯空白恢复完整列表。\",\n    \"从搜索框输入确认无匹配的查询，看到「未找到匹配的资料」和「清空搜索」。按 Tab 到按钮并用 Enter 激活，确认完整列表和计数恢复、焦点回到输入框，随后可直接输入新查询。\",\n    \"在 macOS 开启 VoiceOver 和减少动态效果后，从搜索框依次触发有结果、零结果和清空恢复，确认读屏器播报每种状态，输入时焦点保持在搜索框，列表切换无动画。\",\n    \"从现有 `tests/search.test.mjs` 测试入口运行回归，现有用例全部通过，已有调用方仍可导入 `sources`。\"\n  ],\n  \"待验证\": [\n    \"小样使用任务资料中提供的五条公开参考。下一阶段读取 `index.html`、`filter.mjs` 和 `tests/search.test.mjs`，核对真实工作台标题、默认数据、条目顺序、来源链接和模块导出。\",\n    \"将搜索框放在列表正上方、清空后焦点返回搜索框是本草案采用的设计决定。下一阶段在现有页面中验证 Tab 顺序、原生搜索清除控件和 VoiceOver 播报是否衔接顺畅。\",\n    \"用实际数据验证窄窗口下长标题与长 URL 的换行、链接焦点可见性，以及即时筛选时列表区域的可读性。\"\n  ]\n}",
+    "after": "{\n  \"页面\": {\n    \"items\": [\n      \"Apple Human Interface Guidelines · 交互规范\",\n      \"Apple Motion · 动效参考\",\n      \"Milanote · 资料收集\"\n    ],\n    \"title\": \"参考资料工作台\",\n    \"action\": \"搜索资料（按标题、分类或 URL）\",\n    \"section\": \"全部资料 · 3 条\"\n  },\n  \"UI\": [\n    {\n      \"title\": \"搜索入口\",\n      \"specification\": \"在「参考资料」标题与通栏列表之间放置带可见标签「搜索资料」的 `type=search` 输入框，辅助文字说明可按标题、分类或 URL 搜索。Tab 可进入输入框，键盘焦点清晰可见。\"\n    },\n    {\n      \"title\": \"单页通栏布局\",\n      \"specification\": \"搜索框下依次放置结果计数和资料列表。每条资料显示标题、分类和可直接访问的原始 URL。使用 macOS 系统字体，标题 15px 中等字重，分类、URL 和计数 13px。页面背景用 #F7F7F8，正文用 #1D1D1F，链接用 #005BC4。长标题和长 URL 可换行，窄窗口中仍能读到完整内容。\"\n    },\n    {\n      \"title\": \"默认、有结果与零结果状态\",\n      \"specification\": \"首次打开显示现有完整列表及「共 N 条资料」。输入非空查询后在原位置显示匹配项及「找到 N 条资料」。零结果时在列表原位置显示「未找到匹配的资料」和「清空搜索」按钮。计数与零结果提示通过同一个常驻 `aria-live=\\\"polite\\\"` 区域播报。\"\n    }\n  ],\n  \"交互动效\": [\n    {\n      \"action\": \"输入、粘贴或删除搜索词\",\n      \"feedback\": \"即时刷新列表与计数，输入焦点和光标留在搜索框。读屏器礼貌播报结果数量或零结果提示。\",\n      \"transition\": \"直接更新列表内容。进入零结果状态时，提示与清空按钮出现在列表原位置。\",\n      \"reducedMotion\": \"普通模式与减少动态效果模式均即时更新，无淡入、位移或平滑滚动。\"\n    },\n    {\n      \"action\": \"点击「清空搜索」，或聚焦后按 Enter 或空格\",\n      \"feedback\": \"清空查询并恢复完整列表。焦点回到搜索框，可立即重新输入，读屏器播报完整列表的条数。\",\n      \"transition\": \"在同一次更新中恢复列表和计数，再将焦点移回搜索框。\",\n      \"reducedMotion\": \"直接恢复内容与焦点，无滚动动画或高亮脉冲。\"\n    }\n  ],\n  \"验收条件\": [\n    \"默认显示现有三条来源和顺序，保留原始链接与有标签的搜索输入。\",\n    \"输入带空格的 APPLE 匹配两条，输入「动效参考」或 milanote.com 分别匹配一条，aria-live 反馈结果数。\",\n    \"无匹配时显示恢复入口，用 Tab 和 Enter 清空后恢复三条来源及输入焦点。\",\n    \"减少动态效果开启时，筛选和清空保持响应。通过现有项目测试。\"\n  ],\n  \"待验证\": [\n    \"小样使用任务资料中提供的五条公开参考。下一阶段读取 `index.html`、`filter.mjs` 和 `tests/search.test.mjs`，核对真实工作台标题、默认数据、条目顺序、来源链接和模块导出。\",\n    \"将搜索框放在列表正上方、清空后焦点返回搜索框是本草案采用的设计决定。下一阶段在现有页面中验证 Tab 顺序、原生搜索清除控件和 VoiceOver 播报是否衔接顺畅。\",\n    \"用实际数据验证窄窗口下长标题与长 URL 的换行、链接焦点可见性，以及即时筛选时列表区域的可读性。\"\n  ]\n}",
+    "links": [
+      {
+        "runId": "workflow_5d072c917089a4760a81c0e4b08dca65abd3935b",
+        "documentId": "prod_prd_29575e8a7e4d16efcaab43fccf1b4ea1c1e4726d",
+        "projectId": "prod_project_fc964c81a695cb02b5ef72ecbf3726f5620e034a",
+        "step": "verify",
+        "app": "ClawNote",
+        "label": "检查与确认规格",
+        "runTitle": "为 Mac 桌面资料收集场景完善现有参考资料列表。本轮只实现一页本地即时搜索，保留默认列表及原始来源链接。先读现有 index.html 和 filter.mjs，实现已存在的 filterSources(items, query)，按标题、分类及 URL 搜索，忽略大小写和首尾空白，未命中呈现可恢复的空状态，清空回到完整列表。通过有标签的 type=search 输入、aria-live 结果计数和键盘操作反馈状态。保持 sources 导出与现有 tests/search.test.mjs 用例。不要扩大为登录、后端或新框架。"
+      },
+      {
+        "runId": "workflow_5d072c917089a4760a81c0e4b08dca65abd3935b",
+        "documentId": "prod_prd_29575e8a7e4d16efcaab43fccf1b4ea1c1e4726d",
+        "projectId": "prod_project_fc964c81a695cb02b5ef72ecbf3726f5620e034a",
+        "step": "develop",
+        "app": "Codex",
+        "label": "Codex 开发",
+        "runTitle": "为 Mac 桌面资料收集场景完善现有参考资料列表。本轮只实现一页本地即时搜索，保留默认列表及原始来源链接。先读现有 index.html 和 filter.mjs，实现已存在的 filterSources(items, query)，按标题、分类及 URL 搜索，忽略大小写和首尾空白，未命中呈现可恢复的空状态，清空回到完整列表。通过有标签的 type=search 输入、aria-live 结果计数和键盘操作反馈状态。保持 sources 导出与现有 tests/search.test.mjs 用例。不要扩大为登录、后端或新框架。"
+      },
+      {
+        "runId": "workflow_5d072c917089a4760a81c0e4b08dca65abd3935b",
+        "documentId": "prod_prd_29575e8a7e4d16efcaab43fccf1b4ea1c1e4726d",
+        "projectId": "prod_project_fc964c81a695cb02b5ef72ecbf3726f5620e034a",
+        "step": "test",
+        "app": "项目测试",
+        "label": "运行测试",
+        "runTitle": "为 Mac 桌面资料收集场景完善现有参考资料列表。本轮只实现一页本地即时搜索，保留默认列表及原始来源链接。先读现有 index.html 和 filter.mjs，实现已存在的 filterSources(items, query)，按标题、分类及 URL 搜索，忽略大小写和首尾空白，未命中呈现可恢复的空状态，清空回到完整列表。通过有标签的 type=search 输入、aria-live 结果计数和键盘操作反馈状态。保持 sources 导出与现有 tests/search.test.mjs 用例。不要扩大为登录、后端或新框架。"
+      }
+    ]
+  },
+  "legacyReceipts": [
+    {
+      "id": "prod_event_cf90508e5deb2265d53df81e563e5af30f890893",
+      "action": "start",
+      "revision": 2
+    },
+    {
+      "id": "prod_event_d09e85f719885903ccadb9b1cae299554c84351c",
+      "action": "evidence",
+      "revision": 3
+    },
+    {
+      "id": "prod_event_adf5376b34ee6d6fc658c39b6fb2a5e13796f4c1",
+      "action": "accept",
+      "revision": 4
+    }
+  ],
+  "previousRun": {
+    "id": "workflow_8bed71ae086772ade8c8222801288eae15e9cbe9",
+    "status": "completed"
+  },
+  "historyTotal": 56
+}
