@@ -43,7 +43,7 @@ export function SharePopover({
         isPublished: d.share.isPublished,
         agentReadable: d.share.agentReadable,
         agentWritable: d.share.agentWritable,
-        publicUrl: d.share.publicUrl,
+        publicUrl: d.share.isPublished ? new URL(`/share/${encodeURIComponent(documentId)}`, location.origin).href : null,
       }))
       .catch(() => setState({ isPublished: false, agentReadable: true, agentWritable: false, publicUrl: null }));
   }, [documentId]);
@@ -65,7 +65,7 @@ export function SharePopover({
     const merged = { ...state, ...next };
     // recompute publicUrl locally so the link appears immediately on publish
     if (next.isPublished !== undefined) {
-      merged.publicUrl = next.isPublished ? `${window.location.origin}/share/${documentId}` : null;
+      merged.publicUrl = next.isPublished ? new URL(`/share/${encodeURIComponent(documentId)}`, location.origin).href : null;
       onPublishedChange?.(next.isPublished);
     }
     setState(merged);

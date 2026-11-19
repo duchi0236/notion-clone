@@ -1,10 +1,22 @@
 # Astryx 组件覆盖与保留实现
 
+## 2026-11-19 · 4190 独立页面
+
+| 入口 | Astryx 界面 | 数据与权限 |
+| --- | --- | --- |
+| `/login` | TabList、SegmentedControl、Card、TextInput、Button | NextAuth 与原注册、验证码、微信入口 |
+| `/account` | Card、Badge、TextInput、Button | 读取当前会话，展示账号资料 |
+| `/settings` | Card、Selector、TextInput、TextArea、Button | 原工作区和成员 API 校验权限，保留最后一位所有者保护 |
+| `/database`、`/database/rows/:id` | TabList、Collapsible、Table、Card、共用表单组件 | 原集合、字段、视图和记录接口 |
+| `/share/:id`、`/public/docs/:id` | 玻璃顶栏、Badge、阅读布局和状态 Card | 只返回仍公开且未归档的文档。保留富文本、扩展块和整页 HTML 的沙箱交互 |
+
+登录把主操作集中在表单，账户保留栏目导航，成员页在宽屏并列显示设置与成员，在窄屏堆叠。数据库横向滚动限定在表格容器。公开分享使用稳定的纸面承载长文，工作台材质用于顶栏和导航。
+
 ## 2026-11-19 · 4190 全站复查
 
 - 工作台的主页、文档、多维表格、生产记录、日历、AI 助手和空间设置都使用真实 Astryx 组件。开发过程的步骤展开统一使用 Astryx `Collapsible`，窄字段汇总采用 `DropdownMenu` 的图标入口。
 - 文件管理与访问密钥在 4190 内使用 Astryx Button、Card、Stack、TextInput 和 Heading。两页分别调用原有的 `/api/files` 和 `/api/tokens`，沿用服务端的身份和权限校验。
-- `/account`、`/login`、`/settings` 的账户、登录和成员管理，以及独立数据库与已有公开分享页，继续由 32182 渲染。工作台的管理链接使用 4190 同源入口。独立数据库的目录和内容区在窄屏堆叠，避免标题与空态被固定宽度侧栏挤压。
+- 本次复查后，账户、登录、成员管理、独立数据库和公开分享继续迁入 4190，见上方独立页面记录。
 - 富文本继续使用 Tiptap。系统文件选择、日历排程、甘特、图表几何和拖放由浏览器或既有业务逻辑承担。可见界面仍复用 Astryx 组件组合。
 
 复查调整了手机文档的分享与标签、表格目录与窄列汇总、生产记录筛选与当前轮次、日历当天高亮、AI 当前栏目，以及文件和密钥列表的窄屏排版。由 Web 入口可达的 112 个源码文件引用 39 个 Astryx 模块入口（含主题和样式）。可达源码中的原生表单控件是共享输入适配器中的 file／hidden 分支。

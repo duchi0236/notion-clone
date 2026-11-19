@@ -1,0 +1,130 @@
+.claw-product.cn-utility-page:is(.cn-auth-page, .cn-route-wide, .cn-account-page, .cn-members-page, .cn-record-page, .cn-share-page) {
+  background: var(--cn-desktop-background);
+}
+html.dark .claw-product.cn-utility-page:is(.cn-auth-page, .cn-route-wide, .cn-account-page, .cn-members-page, .cn-record-page, .cn-share-page) {
+  --cn-paper: var(--color-background-card);
+  --cn-input: var(--color-background-muted);
+  --cn-divider: var(--cn-line);
+}
+.claw-product .cn-route-card {
+  min-width: 0;
+  border: 1px solid var(--cn-divider);
+  background: var(--cn-paper);
+}
+.claw-product .cn-route-primary {
+  padding-inline: 12px;
+  background: var(--cn-accent);
+  color: #fff;
+}
+.claw-product .cn-route-primary:not(:disabled):hover { background: var(--cn-accent-hover); }
+.cn-route-form { display: grid; gap: 12px; }
+.cn-route-form > .cn-route-primary { justify-self: start; }
+.claw-product :is(.cn-route-form, .cn-route-fields, .cn-route-main, .cn-route-card) :is(.astryx-text-input,textarea) {
+  border: 1px solid var(--cn-divider);
+  border-radius: var(--cn-control-radius);
+  background: var(--cn-input);
+  min-height: 36px;
+}
+.claw-product :is(.cn-route-form, .cn-route-fields, .cn-route-main, .cn-route-card) .astryx-text-input:has(:focus-visible),
+.claw-product :is(.cn-route-form, .cn-route-fields, .cn-route-main, .cn-route-card) textarea:focus-visible {
+  outline: 2px solid var(--cn-focus);
+  outline-offset: -1px;
+}
+.claw-product .cn-route-form textarea { padding-inline: 10px; }
+.claw-product :is(.cn-auth-page, .cn-route-wide, .cn-account-page, .cn-members-page, .cn-record-page) .cn-utility-notice[data-error] { color: var(--cn-error-ink); }
+.cn-route-fields, .cn-workspace-name-fields { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cn-workspace-name-fields { grid-template-columns: 88px minmax(0, 1fr); }
+.cn-route-main { min-width: 0; }
+.cn-route-wrap { min-width: 0; overflow-wrap: anywhere; }
+.cn-route-wide .cn-utility-content { width: min(1104px, calc(100% - 2 * var(--cn-module-pad))); }
+
+.cn-auth-page .cn-utility-content { width: min(432px, calc(100% - 2 * var(--cn-module-pad))); }
+.cn-auth-page .cn-module-topbar { justify-content: flex-start; }
+.cn-auth-page .cn-route-form .cn-route-primary { width: 100%; }
+.cn-auth-tabs { overflow-x: auto; }
+.cn-auth-tabs [role=tab] { min-height: 40px; padding-inline: 10px; gap: 6px; }
+.cn-auth-switch [role=radio] { min-width: 62px; min-height: 32px; padding-inline: 10px; }
+.cn-auth-switch [role=radio][aria-checked=true] { background: var(--cn-paper); color: var(--cn-accent); }
+.cn-auth-code { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+.cn-auth-code > button { white-space: nowrap; }
+
+.cn-account-layout, .cn-database-layout, .cn-members-layout { display: grid; gap: 20px; align-items: start; }
+.cn-account-layout, .cn-database-layout { grid-template-columns: minmax(160px, 208px) minmax(0, 1fr); }
+.cn-members-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 296px); }
+.cn-account-layout .cn-route-card[id] { scroll-margin-top: 72px; }
+.cn-account-action { align-self: flex-start; }
+.cn-route-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--cn-divider);
+  border-radius: var(--cn-radius-card);
+  background: var(--cn-paper);
+}
+html.glass .cn-route-rail {
+  background: var(--cn-glass-panel);
+  backdrop-filter: var(--cn-glass-panel-filter);
+}
+html[data-transparency=off] .cn-route-rail { background: var(--cn-glass-fallback); backdrop-filter: none; }
+@media (prefers-reduced-transparency: reduce) {
+  html.glass .cn-route-rail { background: var(--cn-glass-fallback); backdrop-filter: none; }
+}
+.claw-product .cn-route-rail > :is(a,button) { min-height: 36px; justify-content: flex-start; white-space: normal; text-align: left; }
+.claw-product .cn-route-rail [aria-current="page"] { background: var(--cn-accent-soft); color: var(--cn-accent); }
+.cn-member-row { display: grid; gap: 8px; padding-block: 12px; border-top: 1px solid var(--cn-divider); }
+.cn-member-actions > :first-child { min-width: 0; flex: 1; }
+.cn-member-actions > button { flex: none; }
+.cn-route-stats { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
+.cn-route-stats dt { color: var(--cn-ink-secondary); }
+.cn-route-stats dd { font-size: var(--cn-heading-size); margin: 2px 0 0; }
+
+.cn-db-schema, .cn-schema-editor { padding: 12px; }
+.cn-schema-field { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--cn-divider); }
+.cn-schema-controls { display: grid; gap: 8px; align-items: end; grid-template-columns: minmax(0, 1fr) minmax(0, 144px) auto; }
+.cn-database-empty { text-align: center; padding-block: 28px; }
+.cn-collection-table { overflow: auto; max-width: 100%; border: 1px solid var(--cn-divider); border-radius: var(--cn-radius-card); background: var(--cn-paper); }
+.cn-collection-table:focus-visible { outline: 2px solid var(--cn-accent); outline-offset: -2px; }
+.cn-collection-table table { width: 100%; }
+.cn-collection-table th { white-space: nowrap; }
+.cn-collection-table td:has(.astryx-text-input) { min-width: 160px; }
+.cn-collection-table td:has([role=combobox]) { min-width: 136px; }
+.cn-collection-table td:has([type="checkbox"]) { min-width: 72px; }
+.cn-collection-cell-input { min-width: 0; }
+.cn-database-tabs { overflow-x: auto; }
+.cn-database-tabs [role=tab] { min-height: 44px; padding-inline: 8px; gap: 5px; }
+.cn-collection-scroll-hint { display: none; }
+.cn-collection-board, .cn-collection-cards { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cn-collection-cards { grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); }
+
+.cn-share-page .cn-utility-content { width: min(720px, calc(100% - 2 * var(--cn-module-pad))); }
+.cn-share-page .cn-module-topbar { justify-content: flex-start; }
+.cn-share-page h1, .cn-share-paper { overflow-wrap: anywhere; }
+.cn-share-paper { padding: var(--cn-module-pad); border-radius: var(--cn-radius-card); background: var(--cn-paper); }
+.cn-share-cover { display: block; width: 100%; max-height: 224px; object-fit: cover; border-radius: var(--cn-radius-card); }
+.cn-share-paper .prose { min-width: 0; overflow-x: auto; font-size: var(--cn-body-size); line-height: var(--cn-body-line); }
+.cn-share-paper .prose :where(p,ul,ol,blockquote,pre) + :where(p,ul,ol,blockquote,pre) { margin-block-start: var(--cn-space-4); }
+.cn-share-paper .prose :where(h2,h3,h4) { margin-block: var(--cn-space-5) var(--cn-space-2); font-weight: var(--cn-weight-heading); }
+.cn-share-paper .prose :where(ul,ol) { padding-inline-start: var(--cn-space-6); }
+.cn-share-paper .prose ul { list-style: disc; }
+.cn-share-paper .prose ol { list-style: decimal; }
+.cn-share-paper .prose a { text-decoration: underline; text-underline-offset: 3px; }
+.cn-share-paper .prose iframe { max-width: 100%; }
+.cn-share-html .cn-utility-content { width: 100%; padding: 0; gap: 0; }
+.cn-share-html .cn-utility-content > div:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.cn-shared-html-frame { width: 100%; height: calc(100dvh - var(--cn-toolbar-height)); border: 0; }
+
+@media (max-width: 759px) {
+  .cn-account-layout, .cn-database-layout, .cn-members-layout { grid-template-columns: minmax(0, 1fr); }
+  .cn-collection-board { grid-template-columns: minmax(0, 1fr); }
+  .claw-product .cn-route-rail > :is(a,button), .claw-product :is(.cn-route-primary, .cn-account-action) { min-height: var(--cn-hit-touch); }
+  .cn-auth-code > button, .claw-product .cn-route-form .astryx-text-input { min-height: var(--cn-hit-touch); }
+  .claw-product .cn-route-form .astryx-text-input input { min-height: calc(var(--cn-hit-touch) - 2px); font-size: 16px; }
+  .cn-account-layout .cn-route-rail { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .cn-collection-scroll-hint { display: block; margin-block-end: var(--cn-space-2); }
+}
+@media (max-width: 459px) {
+  .cn-route-fields { grid-template-columns: minmax(0, 1fr); }
+  .cn-schema-controls { grid-template-columns: minmax(0, 1fr) minmax(0, 104px) auto; }
+}

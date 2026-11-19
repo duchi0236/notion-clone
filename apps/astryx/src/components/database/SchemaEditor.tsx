@@ -1,10 +1,12 @@
 "use client";
 
 
-import {UIButton,UIInput} from '@/components/clawnote/ui/controls';
+import { Button } from "@astryxdesign/core/Button";
+import { Selector } from "@astryxdesign/core/Selector";
+import { HStack, VStack } from "@astryxdesign/core/Stack";
+import { UIInput } from "@/components/clawnote/ui/controls";
 import { Plus, Trash2 } from "lucide-react";
 import { fieldOptionLabel, type FieldOption, type FieldSchema, type FieldType } from "./types";
-import { Select } from "@/components/ui/Select";
 
 const fieldTypes: FieldType[] = ["text", "select", "date", "number", "person", "people", "checkbox", "relation", "rollup", "formula"];
 const fieldTypeLabels: Record<FieldType, string> = {
@@ -32,7 +34,7 @@ export function SchemaEditor({
   deleteField: (id: string) => void;
 }) {
   function updateOptions(field: FieldSchema, rawValue: string) {
-    const names = rawValue.split(",").map((item) => item.trim()).filter(Boolean);
+    const names = rawValue.split(/[,，]/).map((item) => item.trim()).filter(Boolean);
     const objectMode = (field.options ?? []).some((option) => typeof option !== "string");
     const options: FieldOption[] = names.map((name, index) => {
       const existing = field.options?.[index];
@@ -44,46 +46,40 @@ export function SchemaEditor({
   }
 
   return (
-    <section className="rounded-3xl border border-slate-200 bg-white p-5">
-      <div className="mb-4 flex items-center justify-between">
-        <h3 className="font-bold">字段 Schema</h3>
-        <div className="flex gap-2">
-          <UIButton onClick={() => addField("text")} className="rounded-xl bg-blue-600 px-3 py-2 text-sm text-white"><Plus className="mr-1 inline h-4 w-4" />字段</UIButton>
-          <UIButton onClick={() => addField("relation")} className="rounded-xl border border-slate-200 px-3 py-2 text-sm">Relation</UIButton>
-          <UIButton onClick={() => addField("formula")} className="rounded-xl border border-slate-200 px-3 py-2 text-sm">Formula</UIButton>
-        </div>
-      </div>
-      <div className="space-y-2">
-        {schema.map((field) => (
-          <div key={field.id} className="rounded-2xl bg-slate-50 p-2">
-            <div className="grid grid-cols-[1fr_150px_40px] items-center gap-2">
-              <UIInput value={field.name} onChange={(event) => updateField(field.id, { name: event.target.value })} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm" />
-              <Select
-                value={field.type}
-                onChange={(type) => updateField(field.id, { type: type as FieldType })}
-                ariaLabel={`${field.name}字段类型`}
-                options={fieldTypes.map((type) => ({ value: type, label: fieldTypeLabels[type] }))}
-              />
-              <UIButton onClick={() => deleteField(field.id)} className="rounded-xl p-2 text-red-500 hover:bg-red-50"><Trash2 className="h-4 w-4" /></UIButton>
-            </div>
-            {field.type === "select" && (
-              <UIInput value={(field.options ?? []).map(fieldOptionLabel).join(",")} onChange={(event) => updateOptions(field, event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" placeholder="选项，逗号分隔" />
-            )}
-            {field.type === "relation" && (
-              <UIInput value={field.relationCollectionId ?? ""} onChange={(event) => updateField(field.id, { relationCollectionId: event.target.value })} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" placeholder="关联数据库 ID" />
-            )}
-            {field.type === "rollup" && (
-              <div className="mt-2 grid grid-cols-2 gap-2">
-                <UIInput value={field.relationFieldId ?? ""} onChange={(event) => updateField(field.id, { relationFieldId: event.target.value })} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" placeholder="Relation 字段 ID" />
-                <UIInput value={field.rollupFieldId ?? ""} onChange={(event) => updateField(field.id, { rollupFieldId: event.target.value })} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" placeholder="Rollup 字段 ID" />
-              </div>
-            )}
-            {field.type === "formula" && (
-              <UIInput value={field.formula ?? ""} onChange={(event) => updateField(field.id, { formula: event.target.value })} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" placeholder="公式，例如 progress / 100" />
-            )}
+    <VStack gap={3} className="cn-schema-editor">
+      <HStack gap={2} wrap="wrap">
+        <Button label="文本字段" icon={<Plus size={14} />} onClick={() => addField("text")} />
+        <Button label="关联字段" onClick={() => addField("relation")} />
+        <Button label="公式字段" onClick={() => addField("formula")} />
+      </HStack>
+      {schema.map(field => (
+        <div key={field.id} className="cn-schema-field">
+          <div className="cn-schema-controls">
+            <SchemaInput label="字段名称" value={field.name} save={name => updateField(field.id, { name })} />
+            <Selector label="字段类型" value={field.type} onChange={type => updateField(field.id, { type: type as FieldType })}
+              options={fieldTypes.map(value => ({ value, label: fieldTypeLabels[value] }))} />
+            <Button label="删除字段" icon={<Trash2 size={15} />} isIconOnly variant="ghost" onClick={() => deleteField(field.id)} />
           </div>
-        ))}
-      </div>
-    </section>
+          {field.type === "select" && <SchemaInput label="选项（逗号分隔）"
+            value={(field.options ?? []).map(fieldOptionLabel).join(", ")} save={value => updateOptions(field, value)} />}
+          {field.type === "relation" && <SchemaInput label="关联数据库 ID"
+            value={field.relationCollectionId ?? ""} save={relationCollectionId => updateField(field.id, { relationCollectionId })} />}
+          {field.type === "rollup" && <div className="cn-route-fields">
+            <SchemaInput label="关联字段 ID" value={field.relationFieldId ?? ""}
+              save={relationFieldId => updateField(field.id, { relationFieldId })} />
+            <SchemaInput label="汇总字段 ID" value={field.rollupFieldId ?? ""}
+              save={rollupFieldId => updateField(field.id, { rollupFieldId })} />
+          </div>}
+          {field.type === "formula" && <SchemaInput label="公式" value={field.formula ?? ""}
+            save={formula => updateField(field.id, { formula })} />}
+        </div>
+      ))}
+    </VStack>
   );
+}
+
+function SchemaInput({ label, value, save }: { label: string; value: string; save: (value: string) => void }) {
+  return <UIInput key={value} aria-label={label} isLabelHidden={false} defaultValue={value} onBlur={event => {
+    if (event.currentTarget.value !== value) save(event.currentTarget.value);
+  }} />;
 }

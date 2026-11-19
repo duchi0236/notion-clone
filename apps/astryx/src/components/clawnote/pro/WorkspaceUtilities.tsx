@@ -59,17 +59,20 @@ function useUtilitiesList<T>(path: string, key: string) {
   return { items, busy, setBusy, notice, setNotice, load, remove, copy };
 }
 
-function UtilityPage({ title, description, icon, children }: { title: string; description: string; icon: ReactNode; children: ReactNode }) {
+export function UtilityPage({ title, description, icon, children, backHref = "/clawnote", backLabel = "返回工作台", className = "", label = title }: {
+  title: string; description?: string; icon: ReactNode; children: ReactNode;
+  backHref?: string | null; backLabel?: string; className?: string; label?: string;
+}) {
   return (
-    <main className="claw-product cn-utility-page">
+    <main className={`claw-product cn-utility-page ${className}`}>
       <HStack as="header" gap={2} vAlign="center" className="cn-module-topbar">
-        <Button href="/clawnote" label="返回工作台" icon={<ArrowLeft size={16} />} variant="ghost" />
-        <HStack gap={2} vAlign="center" className="cn-utility-module">{icon}<span>{title}</span></HStack>
+        {backHref && <Button href={backHref} label={backLabel} icon={<ArrowLeft size={16} />} variant="ghost" />}
+        <HStack gap={2} vAlign="center" className="cn-utility-module">{icon}<span>{label}</span></HStack>
       </HStack>
       <VStack as="section" gap={5} className="cn-utility-content">
         <VStack gap={1}>
           <Heading level={1}>{title}</Heading>
-          <Text color="secondary">{description}</Text>
+          {description && <Text color="secondary">{description}</Text>}
         </VStack>
         {children}
       </VStack>
@@ -77,7 +80,7 @@ function UtilityPage({ title, description, icon, children }: { title: string; de
   );
 }
 
-function UtilityNotice({ notice }: { notice: Notice | null }) {
+export function UtilityNotice({ notice }: { notice: Notice | null }) {
   if (!notice) return null;
   return <Text role={notice.error ? "alert" : "status"} className="cn-utility-notice" data-error={notice.error || undefined}>{notice.text}</Text>;
 }

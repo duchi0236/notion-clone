@@ -1,17 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { apiResult } from "@/components/clawnote/pro/api";
 import type { Collection, CollectionRow, DatabaseView, FieldSchema, FieldType } from "./types";
-
-async function api<T>(url: string, init?: RequestInit): Promise<T | null> {
-  try {
-    const res = await fetch(url, { ...init, headers: { "Content-Type": "application/json", ...(init?.headers || {}) } });
-    if (!res.ok) return null;
-    return await res.json() as T;
-  } catch {
-    return null;
-  }
-}
 
 const defaultSchema: FieldSchema[] = [
   { id: "name", name: "名称", type: "text" },
@@ -27,15 +18,25 @@ export function useDatabaseWorkspace() {
   const [view, setView] = useState<DatabaseView>("table");
   const [filter, setFilter] = useState("");
   const [sortBy, setSortBy] = useState("name");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
 
-  async function load() {
-    const res = await api<{ collections: Collection[] }>("/api/collections");
-    const items = res?.collections ?? [];
+  const api = useCallback(async <T,>(url: string, init?: RequestInit) => {
+    const result = await apiResult<T>(url, init);
+    setError(result.ok ? "" : result.error);
+    return result.ok ? result.data : null;
+  }, []);
+
+  const load = useCallback(async () => {
+    const result = await api<{ collections: Collection[] }>("/api/collections");
+    setLoading(false);
+    if (!result) return;
+    const items = result.collections ?? [];
     setCollections(items);
-    if (!selectedId && items[0]) setSelectedId(items[0].id);
-  }
+    setSelectedId(current => items.some(item => item.id === current) ? current : items[0]?.id ?? null);
+  }, [api]);
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load(); }, [load]);
 
   const selected = useMemo(() => collections.find((item) => item.id === selectedId), [collections, selectedId]);
   const effectiveSortBy = selected?.schema.some((field) => field.id === sortBy)
@@ -93,19 +94,16 @@ export function useDatabaseWorkspace() {
     selected.schema.forEach((field) => {
       data[field.id] = field.id === "name" ? "未命名记录" : "";
     });
-    await api(`/api/collections/${selected.id}/rows`, { method: "POST", body: JSON.stringify({ data }) });
-    await load();
+    if (await api(`/api/collections/${selected.id}/rows`, { method: "POST", body: JSON.stringify({ data }) })) await load();
   }
 
   async function updateRow(row: CollectionRow, data: Record<string, unknown>) {
-    await api(`/api/collection-rows/${row.id}`, { method: "PUT", body: JSON.stringify({ data }) });
-    await load();
+    if (await api(`/api/collection-rows/${row.id}`, { method: "PUT", body: JSON.stringify({ data }) })) await load();
   }
 
   async function deleteRow(rowId: string) {
-    await api(`/api/collection-rows/${rowId}`, { method: "DELETE" });
-    await load();
+    if (await api(`/api/collection-rows/${rowId}`, { method: "DELETE" })) await load();
   }
 
-  return { collections, selected, selectedId, setSelectedId, view, setView, filter, setFilter, sortBy: effectiveSortBy, setSortBy, rows, load, createCollection, updateCollection, createRow, updateRow, deleteRow, addField, updateField, deleteField };
+  return { collections, selected, selectedId, setSelectedId, view, setView, filter, setFilter, sortBy: effectiveSortBy, setSortBy, rows, error, loading, load, createCollection, updateCollection, createRow, updateRow, deleteRow, addField, updateField, deleteField };
 }
