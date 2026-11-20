@@ -102,11 +102,11 @@ export function WorkspaceSettingsPage() {
 
   const disabled = busy || !workspace;
   return (
-    <UtilityPage title="成员与权限" icon={<Users size={16} />} description="管理工作区信息、成员和角色。" className="cn-members-page">
+    <UtilityPage workbench title="成员与权限" icon={<Users size={16} />} description="管理工作区信息、成员和角色。" className="cn-members-page">
       <UtilityNotice notice={notice} />
       <div className="cn-members-layout">
         <VStack gap={4} className="cn-route-main">
-          <Card padding={5} className="cn-route-card">
+          <Card padding={5} className="cn-route-surface cn-route-card">
             <form onSubmit={saveWorkspace} className="cn-route-form">
               <Heading level={2}>基础信息</Heading>
               <div className="cn-workspace-name-fields">
@@ -117,7 +117,7 @@ export function WorkspaceSettingsPage() {
               <Button type="submit" label="保存信息" icon={<Save size={15} />} variant="primary" className="cn-route-primary" isDisabled={disabled} />
             </form>
           </Card>
-          <Card padding={5} className="cn-route-card">
+          <Card padding={5} className="cn-route-surface cn-route-card">
             <form onSubmit={addMember} className="cn-route-form">
               <Heading level={2}>添加成员</Heading>
               <div className="cn-route-fields">
@@ -130,7 +130,7 @@ export function WorkspaceSettingsPage() {
           </Card>
         </VStack>
         <VStack gap={4} className="cn-route-main">
-          <Card padding={5} className="cn-route-card">
+          <Card padding={5} className="cn-route-surface cn-route-card">
             <VStack gap={3}>
               <HStack gap={2} vAlign="center" justify="between">
                 <Heading level={2}>当前成员</Heading>
@@ -153,7 +153,7 @@ export function WorkspaceSettingsPage() {
               ))}
             </VStack>
           </Card>
-          {workspace?._count && <Card padding={5} className="cn-route-card">
+          {workspace?._count && <Card padding={5} className="cn-route-surface cn-route-card">
             <VStack gap={3}>
               <Heading level={2}>工作区统计</Heading>
               <dl className="cn-route-stats">

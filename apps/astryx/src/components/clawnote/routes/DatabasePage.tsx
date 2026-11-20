@@ -32,16 +32,16 @@ export function DatabasePage() {
   }
 
   return (
-    <UtilityPage title="独立数据库" icon={<Table2 size={16} />} description="查看和编辑工作区里的数据库与记录。" className="cn-route-wide">
+    <UtilityPage workbench title="独立数据库" icon={<Table2 size={16} />} description="查看和编辑工作区里的数据库与记录。" className="cn-route-wide">
       <UtilityNotice notice={database.error ? { text: database.error, error: true } : null} />
       <div className="cn-database-layout">
-        <nav aria-label="数据库目录" className="cn-route-rail">
+        <nav aria-label="数据库目录" className="cn-route-surface cn-route-rail">
           <Button label="新建数据库" icon={<Plus size={16} />} variant="primary" className="cn-route-primary"
             isDisabled={database.loading} onClick={() => void database.createCollection()} />
           {database.collections.map(item => <Button key={item.id} label={item.name} tooltip={item.name} icon={<Table2 size={15} />}
             aria-current={item.id === database.selectedId ? "page" : undefined} variant="ghost" onClick={() => database.setSelectedId(item.id)} />)}
         </nav>
-        {!selected ? <Card padding={5} className="cn-route-card cn-database-empty">
+        {!selected ? <Card padding={5} className="cn-route-surface cn-route-card cn-database-empty">
           <Text role="status" color="secondary">{database.loading ? "正在读取数据库…" : database.error ? "数据库暂时无法读取。" : "请选择或新建数据库。"}</Text>
         </Card> : <VStack gap={4} className="cn-route-main">
           <HStack gap={3} wrap="wrap" vAlign="end" justify="between">
@@ -60,14 +60,14 @@ export function DatabasePage() {
             {selected.schema.length > 0 && <Selector label="记录排序字段" value={database.sortBy} onChange={database.setSortBy}
               options={selected.schema.map(field => ({ value: field.id, label: field.name }))} />}
           </div>
-          <Collapsible defaultIsOpen={false} className="cn-route-card cn-db-schema" trigger={<span className="cn-disclosure-label">字段设置</span>}>
+          <Collapsible defaultIsOpen={false} className="cn-route-surface cn-route-card cn-db-schema" trigger={<span className="cn-disclosure-label">字段设置</span>}>
             <SchemaEditor schema={selected.schema} addField={database.addField} updateField={database.updateField} deleteField={database.deleteField} />
           </Collapsible>
           <TabList role="tablist" aria-label="数据库视图" className="cn-database-tabs" value={database.view} onChange={value => database.setView(value as DatabaseView)}>
             {views.map(({ id, label, Icon }) => <Tab key={id} id={`db-${id}`} panelId="database-view" value={id} label={label} icon={<Icon size={15} />} />)}
           </TabList>
           <section id="database-view" role="tabpanel" aria-labelledby={`db-${database.view}`}>
-            {!database.rows.length && <Card padding={4} className="cn-route-card"><Text color="secondary">暂无符合条件的记录。</Text></Card>}
+            {!database.rows.length && <Card padding={4} className="cn-route-surface cn-route-card"><Text color="secondary">暂无符合条件的记录。</Text></Card>}
             {database.view === "table" && <>
               {selected.schema.length > 1 && <Text color="secondary" type="supporting" className="cn-collection-scroll-hint">左右滑动可查看其他字段。</Text>}
               <TableView schema={selected.schema} rows={database.rows} updateRow={database.updateRow} deleteRow={removeRow} showDetails />

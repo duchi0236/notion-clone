@@ -25,7 +25,7 @@ export function TableView({ schema, rows, updateRow, deleteRow, readOnly = false
         <TableHeader>
           <TableRow>
             {schema.map(field => <TableHeaderCell key={field.id}>{field.name}</TableHeaderCell>)}
-            {!readOnly && <TableHeaderCell>操作</TableHeaderCell>}
+            {!readOnly && <TableHeaderCell className="cn-collection-action-header">操作</TableHeaderCell>}
           </TableRow>
         </TableHeader>
         <TableBody>

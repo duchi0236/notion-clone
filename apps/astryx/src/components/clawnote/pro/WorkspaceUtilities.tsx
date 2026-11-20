@@ -59,23 +59,26 @@ function useUtilitiesList<T>(path: string, key: string) {
   return { items, busy, setBusy, notice, setNotice, load, remove, copy };
 }
 
-export function UtilityPage({ title, description, icon, children, backHref = "/clawnote", backLabel = "返回工作台", className = "", label = title }: {
+export function UtilityPage({ title, description, icon, children, backHref = "/clawnote", backLabel = "返回工作台", className = "", label = title, workbench = false }: {
   title: string; description?: string; icon: ReactNode; children: ReactNode;
-  backHref?: string | null; backLabel?: string; className?: string; label?: string;
+  backHref?: string | null; backLabel?: string; className?: string; label?: string; workbench?: boolean;
 }) {
+  const content = (
+    <VStack as="section" gap={5} className="cn-utility-content">
+      <VStack gap={1}>
+        <Heading level={1}>{title}</Heading>
+        {description && <Text color="secondary">{description}</Text>}
+      </VStack>
+      {children}
+    </VStack>
+  );
   return (
-    <main className={`claw-product cn-utility-page ${className}`}>
+    <main className={`claw-product cn-utility-page ${workbench ? "cn-utility-workbench" : ""} ${className}`}>
       <HStack as="header" gap={2} vAlign="center" className="cn-module-topbar">
         {backHref && <Button href={backHref} label={backLabel} icon={<ArrowLeft size={16} />} variant="ghost" />}
         <HStack gap={2} vAlign="center" className="cn-utility-module">{icon}<span>{label}</span></HStack>
       </HStack>
-      <VStack as="section" gap={5} className="cn-utility-content">
-        <VStack gap={1}>
-          <Heading level={1}>{title}</Heading>
-          {description && <Text color="secondary">{description}</Text>}
-        </VStack>
-        {children}
-      </VStack>
+      {workbench ? <div className="cn-utility-workspace">{content}</div> : content}
     </main>
   );
 }

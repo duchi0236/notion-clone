@@ -137,9 +137,9 @@ export function LoginPage() {
   }
 
   return (
-    <UtilityPage title="登录工作台" label="ClawNote" icon={<BookOpen size={17} />} backHref={null}
+    <UtilityPage workbench title="登录工作台" label="ClawNote" icon={<BookOpen size={17} />} backHref={null}
       className="cn-auth-page" description="登录后继续使用你的工作区。">
-      <Card padding={5} className="cn-route-card">
+      <Card padding={5} className="cn-route-surface cn-route-card">
         <VStack gap={4}>
           <TabList role="tablist" aria-label="登录方式" value={method} onChange={value => {
             if (busy) return;

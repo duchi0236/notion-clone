@@ -60,15 +60,15 @@ export function SharedDocumentPage({ documentId, advanced }: { documentId: strin
   const markup = useMemo(() => entry && !fullHtml ? { __html: sanitizePublicHtml(entry.contentHtml) } : null, [entry, fullHtml]);
 
   return (
-    <UtilityPage title={entry?.title || "公开分享"} label="ClawNote · 公开分享" icon={<BookOpen size={16} />}
+    <UtilityPage workbench title={entry?.title || "公开分享"} label="ClawNote · 公开分享" icon={<BookOpen size={16} />}
       backHref={null} className={fullHtml ? "cn-share-page cn-share-html" : "cn-share-page"}>
-      {!entry ? <Card padding={5} className="cn-route-card">
+      {!entry ? <Card padding={5} className="cn-route-surface cn-route-card">
         <Text role={error ? "alert" : "status"} color="secondary">{error || "正在读取公开文档…"}</Text>
       </Card> : fullHtml ? (
         <iframe title={entry.title || "公开文档"} className="cn-shared-html-frame"
           sandbox={documentSandbox} srcDoc={stripSentinel(entry.contentHtml)} />
       ) : (
-        <VStack gap={4} as="article" className="cn-share-paper">
+        <VStack gap={4} as="article" className="cn-route-surface cn-share-paper">
           {entry.coverImage && <img className="cn-share-cover" src={entry.coverImage} alt="" />}
           <HStack gap={2} wrap="wrap" vAlign="center">
             <PageIcon icon={entry.icon ?? "📄"} />

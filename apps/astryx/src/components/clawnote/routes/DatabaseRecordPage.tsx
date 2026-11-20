@@ -86,7 +86,7 @@ export function DatabaseRecordPage({ rowId }: { rowId: string }) {
   }
 
   return (
-    <UtilityPage title={row ? String(draft.name ?? "未命名记录") : "数据库记录"} label="数据库记录" backHref="/database"
+    <UtilityPage workbench title={row ? String(draft.name ?? "未命名记录") : "数据库记录"} label="数据库记录" backHref="/database"
       backLabel="返回数据库" icon={<Table2 size={16} />} description={row?.collection?.name} className="cn-record-page">
       <UtilityNotice notice={notice} />
       {!row && !notice && <Text role="status" color="secondary">正在读取记录…</Text>}
@@ -99,7 +99,7 @@ export function DatabaseRecordPage({ rowId }: { rowId: string }) {
                 onClick={() => void act(linkDocument, "已关联页面")} />}
           <Button label="删除记录" icon={<Trash2 size={15} />} variant="ghost" isDisabled={busy} onClick={() => void remove()} />
         </HStack>
-        <Card padding={5} className="cn-route-card">
+        <Card padding={5} className="cn-route-surface cn-route-card">
           <VStack gap={4}>
             <Heading level={2}>记录属性</Heading>
             {row.collection?.schema.map(field => {

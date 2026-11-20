@@ -78,8 +78,9 @@
 .claw-product .cn-settings-primary {align-items:start}
 
 /* One material at every module boundary. Glass cannot invent content behind it. */
-html.glass .claw-product .cn-workspace {background:var(--cn-content)}
-html.glass .claw-product :is(.cn-sidebar,.cn-document-panel>aside[data-inspector=agent]) {
+html.glass .claw-product .cn-workspace,
+.claw-product .cn-utility-workspace {background:var(--cn-content)}
+html.glass .claw-product :is(.cn-sidebar,.cn-document-panel>aside[data-inspector=agent],.cn-utility-workspace .cn-route-surface) {
   background:var(--cn-glass-panel);
   backdrop-filter:var(--cn-glass-panel-filter); -webkit-backdrop-filter:var(--cn-glass-panel-filter);
 }
@@ -92,17 +93,17 @@ html.glass .claw-product :is(.cn-topbar,.cn-module-topbar,.cn-document-toolbar,.
 html:not(.glass),html[data-transparency=off] {
   --cn-glass-panel-filter:none; --cn-glass-filter:none;
 }
-html:not(.glass) :is(.claw-product .cn-sidebar,.claw-product .cn-topbar,.claw-product .cn-module-topbar,.claw-product .cn-document-toolbar,.claw-product .cn-calendar-toolbar,.claw-product [data-inspector=agent],.cn-record-drawer),
-html[data-transparency=off] :is(.claw-product .cn-sidebar,.claw-product .cn-topbar,.claw-product .cn-module-topbar,.claw-product .cn-document-toolbar,.claw-product .cn-calendar-toolbar,.claw-product [data-inspector=agent],.cn-record-drawer) {
+html:not(.glass) :is(.claw-product .cn-sidebar,.claw-product .cn-topbar,.claw-product .cn-module-topbar,.claw-product .cn-document-toolbar,.claw-product .cn-calendar-toolbar,.claw-product [data-inspector=agent],.cn-record-drawer,.claw-product .cn-route-surface),
+html[data-transparency=off] :is(.claw-product .cn-sidebar,.claw-product .cn-topbar,.claw-product .cn-module-topbar,.claw-product .cn-document-toolbar,.claw-product .cn-calendar-toolbar,.claw-product [data-inspector=agent],.cn-record-drawer,.claw-product .cn-route-surface) {
   background:var(--cn-glass-fallback)!important; backdrop-filter:none!important; -webkit-backdrop-filter:none!important;
 }
 @media(prefers-reduced-transparency:reduce) {
-  .claw-product :is(.cn-sidebar,.cn-topbar,.cn-module-topbar,.cn-document-toolbar,.cn-calendar-toolbar,[data-inspector=agent]),.cn-record-drawer {
+  .claw-product :is(.cn-sidebar,.cn-topbar,.cn-module-topbar,.cn-document-toolbar,.cn-calendar-toolbar,[data-inspector=agent],.cn-route-surface),.cn-record-drawer {
     background:var(--cn-glass-fallback)!important; backdrop-filter:none!important; -webkit-backdrop-filter:none!important;
   }
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-  .claw-product :is(.cn-sidebar,.cn-topbar,.cn-module-topbar,.cn-document-toolbar,.cn-calendar-toolbar,[data-inspector=agent]),.cn-record-drawer {background:var(--cn-glass-fallback)!important}
+  .claw-product :is(.cn-sidebar,.cn-topbar,.cn-module-topbar,.cn-document-toolbar,.cn-calendar-toolbar,[data-inspector=agent],.cn-route-surface),.cn-record-drawer {background:var(--cn-glass-fallback)!important}
 }
 @media(max-width:1199px) {.claw-product {--cn-toolbar-padding:24px}}
 @media(max-width:759px) {

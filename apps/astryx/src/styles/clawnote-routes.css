@@ -1,7 +1,18 @@
-.claw-product.cn-utility-page:is(.cn-auth-page, .cn-route-wide, .cn-account-page, .cn-members-page, .cn-record-page, .cn-share-page) {
+.claw-product.cn-utility-page.cn-utility-workbench {
   background: var(--cn-desktop-background);
 }
-html.dark .claw-product.cn-utility-page:is(.cn-auth-page, .cn-route-wide, .cn-account-page, .cn-members-page, .cn-record-page, .cn-share-page) {
+.cn-utility-workspace {
+  /* The sticky toolbar samples the workspace from its first scroll position. */
+  min-height: 100dvh;
+  margin-block-start: calc(-1 * var(--cn-toolbar-height));
+  padding-block-start: var(--cn-toolbar-height);
+}
+.cn-utility-workbench .cn-utility-content h1 {
+  font-weight: var(--cn-title-weight);
+  letter-spacing: var(--cn-title-tracking);
+}
+.cn-utility-workbench .cn-utility-content h2 { font-weight: var(--cn-weight-heading); }
+html.dark .claw-product.cn-utility-page.cn-utility-workbench {
   --cn-paper: var(--color-background-card);
   --cn-input: var(--color-background-muted);
   --cn-divider: var(--cn-line);
@@ -31,7 +42,7 @@ html.dark .claw-product.cn-utility-page:is(.cn-auth-page, .cn-route-wide, .cn-ac
   outline-offset: -1px;
 }
 .claw-product .cn-route-form textarea { padding-inline: 10px; }
-.claw-product :is(.cn-auth-page, .cn-route-wide, .cn-account-page, .cn-members-page, .cn-record-page) .cn-utility-notice[data-error] { color: var(--cn-error-ink); }
+.claw-product.cn-utility-workbench .cn-utility-notice[data-error] { color: var(--cn-error-ink); }
 .cn-route-fields, .cn-workspace-name-fields { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .cn-workspace-name-fields { grid-template-columns: 88px minmax(0, 1fr); }
 .cn-route-main { min-width: 0; }
@@ -63,14 +74,6 @@ html.dark .claw-product.cn-utility-page:is(.cn-auth-page, .cn-route-wide, .cn-ac
   border-radius: var(--cn-radius-card);
   background: var(--cn-paper);
 }
-html.glass .cn-route-rail {
-  background: var(--cn-glass-panel);
-  backdrop-filter: var(--cn-glass-panel-filter);
-}
-html[data-transparency=off] .cn-route-rail { background: var(--cn-glass-fallback); backdrop-filter: none; }
-@media (prefers-reduced-transparency: reduce) {
-  html.glass .cn-route-rail { background: var(--cn-glass-fallback); backdrop-filter: none; }
-}
 .claw-product .cn-route-rail > :is(a,button) { min-height: 36px; justify-content: flex-start; white-space: normal; text-align: left; }
 .claw-product .cn-route-rail [aria-current="page"] { background: var(--cn-accent-soft); color: var(--cn-accent); }
 .cn-member-row { display: grid; gap: 8px; padding-block: 12px; border-top: 1px solid var(--cn-divider); }
@@ -88,6 +91,10 @@ html[data-transparency=off] .cn-route-rail { background: var(--cn-glass-fallback
 .cn-collection-table:focus-visible { outline: 2px solid var(--cn-accent); outline-offset: -2px; }
 .cn-collection-table table { width: 100%; }
 .cn-collection-table th { white-space: nowrap; }
+.cn-collection-table .cn-collection-action-header {
+  width: calc(2 * var(--cn-hit-standard) + var(--cn-space-7));
+  min-width: calc(2 * var(--cn-hit-standard) + var(--cn-space-7));
+}
 .cn-collection-table td:has(.astryx-text-input) { min-width: 160px; }
 .cn-collection-table td:has([role=combobox]) { min-width: 136px; }
 .cn-collection-table td:has([type="checkbox"]) { min-width: 72px; }
@@ -101,7 +108,7 @@ html[data-transparency=off] .cn-route-rail { background: var(--cn-glass-fallback
 .cn-share-page .cn-utility-content { width: min(720px, calc(100% - 2 * var(--cn-module-pad))); }
 .cn-share-page .cn-module-topbar { justify-content: flex-start; }
 .cn-share-page h1, .cn-share-paper { overflow-wrap: anywhere; }
-.cn-share-paper { padding: var(--cn-module-pad); border-radius: var(--cn-radius-card); background: var(--cn-paper); }
+.cn-share-paper { padding: var(--cn-module-pad); border: 1px solid var(--cn-divider); border-radius: var(--cn-radius-card); background: var(--cn-paper); }
 .cn-share-cover { display: block; width: 100%; max-height: 224px; object-fit: cover; border-radius: var(--cn-radius-card); }
 .cn-share-paper .prose { min-width: 0; overflow-x: auto; font-size: var(--cn-body-size); line-height: var(--cn-body-line); }
 .cn-share-paper .prose :where(p,ul,ol,blockquote,pre) + :where(p,ul,ol,blockquote,pre) { margin-block-start: var(--cn-space-4); }
