@@ -2,11 +2,12 @@
 import bcrypt from "bcryptjs";
 import { uid } from "./util";
 import type {
+  ActionTokenRecord,
   AuthIdentity,
-  AuthProvider,
   AuthStore,
   AuthUser,
   Captcha,
+  EmailSender,
   Hasher,
   OtpRecord,
   RateLimiter,
@@ -18,6 +19,7 @@ import type {
 export function createMemoryStore(): AuthStore {
   const users = new Map<string, AuthUser>();
   const identities: AuthIdentity[] = [];
+  const actionTokens: ActionTokenRecord[] = [];
   const otps: OtpRecord[] = [];
   const tickets: WechatTicketRecord[] = [];
 
@@ -28,28 +30,70 @@ export function createMemoryStore(): AuthStore {
       const user = users.get(identity.userId);
       return user ? { identity, user } : null;
     },
+    async listIdentitiesByUser(userId) {
+      return identities.filter((i) => i.userId === userId).map((i) => ({ ...i }));
+    },
     async findUserById(id) {
-      return users.get(id) ?? null;
+      const u = users.get(id);
+      return u ? { ...u } : null;
+    },
+    async findUserByEmail(email) {
+      for (const u of users.values()) {
+        if (u.email === email) return { ...u };
+      }
+      return null;
     },
     async createUserWithIdentity({ user, identity }) {
       const id = uid("usr");
       const u: AuthUser = {
         id,
         email: user.email ?? null,
+        emailVerifiedAt: user.emailVerifiedAt ?? null,
         phone: user.phone ?? null,
         name: user.name ?? null,
         avatarUrl: user.avatarUrl ?? null,
         tokenVersion: 0,
       };
       users.set(id, u);
-      const idn: AuthIdentity = { id: uid("idn"), userId: id, ...identity };
+      const idn: AuthIdentity = { id: uid("idn"), userId: id, createdAt: Date.now(), ...identity };
       identities.push(idn);
-      return { user: u, identity: idn };
+      return { user: { ...u }, identity: { ...idn } };
     },
     async addIdentity(userId, identity) {
-      const idn: AuthIdentity = { id: uid("idn"), userId, ...identity };
+      const idn: AuthIdentity = { id: uid("idn"), userId, createdAt: Date.now(), ...identity };
       identities.push(idn);
-      return idn;
+      const u = users.get(userId);
+      if (u && identity.provider === "PHONE" && !u.phone) {
+        u.phone = identity.providerAccountId;
+      }
+      return { ...idn };
+    },
+    async upsertPasswordIdentity(userId, email, secretHash) {
+      const u = users.get(userId);
+      if (u && !u.email) u.email = email;
+      const existing = identities.find((i) => i.userId === userId && i.provider === "PASSWORD");
+      if (existing) {
+        existing.providerAccountId = email;
+        existing.secretHash = secretHash;
+        return { ...existing };
+      }
+      const created: AuthIdentity = {
+        id: uid("idn"),
+        userId,
+        provider: "PASSWORD",
+        providerAccountId: email,
+        secretHash,
+        unionid: null,
+        openid: null,
+        isPrimary: identities.every((i) => i.userId !== userId),
+        createdAt: Date.now(),
+      };
+      identities.push(created);
+      return { ...created };
+    },
+    async markEmailVerified(userId, email, verifiedAt) {
+      const u = users.get(userId);
+      if (u && u.email === email) u.emailVerifiedAt = verifiedAt;
     },
     async bumpTokenVersion(userId) {
       const u = users.get(userId);
@@ -57,6 +101,29 @@ export function createMemoryStore(): AuthStore {
     },
     async touchLogin() {
       /* no-op in memory */
+    },
+    async saveActionToken(rec) {
+      const r: ActionTokenRecord = { id: uid("tok"), ...rec };
+      actionTokens.push(r);
+      return { ...r };
+    },
+    async findActionTokenByHash(tokenHash) {
+      const r = actionTokens.find((t) => t.tokenHash === tokenHash);
+      return r ? { ...r } : null;
+    },
+    async consumeActionToken(id) {
+      const r = actionTokens.find((t) => t.id === id && !t.consumedAt && t.expiresAt > Date.now());
+      if (!r) return false;
+      r.consumedAt = Date.now();
+      return true;
+    },
+    async invalidateActionTokens(userId, purpose) {
+      const now = Date.now();
+      for (const r of actionTokens) {
+        if (r.userId === userId && r.purpose === purpose && !r.consumedAt) {
+          r.consumedAt = now;
+        }
+      }
     },
     async saveOtp(rec) {
       const r: OtpRecord = { id: uid("otp"), ...rec };
@@ -124,11 +191,26 @@ export function createMemoryRateLimiter(): RateLimiter {
   };
 }
 
-export function createMockSms(sink: { lastPhone?: string; lastCode?: string }): SmsSender {
+export function createMockEmail(sink: {
+  lastVerify?: { email: string; token: string };
+  lastReset?: { email: string; token: string };
+}): EmailSender {
   return {
-    async send(phone, code) {
+    async sendVerification({ email, token }) {
+      sink.lastVerify = { email, token };
+    },
+    async sendPasswordReset({ email, token }) {
+      sink.lastReset = { email, token };
+    },
+  };
+}
+
+export function createMockSms(sink: { lastPhone?: string; lastCode?: string; lastPurpose?: string }): SmsSender {
+  return {
+    async send(phone, code, purpose) {
       sink.lastPhone = phone;
       sink.lastCode = code;
+      sink.lastPurpose = purpose;
     },
   };
 }

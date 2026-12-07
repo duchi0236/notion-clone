@@ -2,7 +2,7 @@
 // 验证：密码注册/登录、手机验证码登录、账号归并、防接管(未验证拒绝)、微信票据兑换、JWT/JWKS 验签。
 import { createAuthCore, AuthError } from "../src/index";
 import { hmac } from "../src/util";
-import { createMemoryStore, bcryptHasher, createMemoryRateLimiter, createMockSms, createMockWechat, allowCaptcha } from "../src/memory-store";
+import { createMemoryStore, bcryptHasher, createMemoryRateLimiter, createMockEmail, createMockSms, createMockWechat, allowCaptcha } from "../src/memory-store";
 
 const OTP_SECRET = "test-otp-secret";
 
@@ -24,12 +24,14 @@ async function expectThrow(name: string, fn: () => Promise<unknown>, code?: stri
 }
 
 async function main() {
-  const smsSink: { lastPhone?: string; lastCode?: string } = {};
+  const emailSink: { lastVerify?: { email: string; token: string }; lastReset?: { email: string; token: string } } = {};
+  const smsSink: { lastPhone?: string; lastCode?: string; lastPurpose?: string } = {};
   const store = createMemoryStore();
   const core = await createAuthCore({
     store,
     hasher: bcryptHasher,
     rateLimiter: createMemoryRateLimiter(),
+    email: createMockEmail(emailSink),
     sms: createMockSms(smsSink),
     wechat: createMockWechat({ openid: "ox_123", unionid: "un_abc", name: "微信用户" }),
     captcha: allowCaptcha,
@@ -118,6 +120,70 @@ async function main() {
   });
   await expectThrow("未配置微信客户端时 start 拒绝", () => coreNoWx.wechat.start(), "PROVIDER_UNAVAILABLE");
   await expectThrow("未配置时 callback 拒绝", () => coreNoWx.wechat.callback({ code: "x", state: "s" }), "PROVIDER_UNAVAILABLE");
+
+  console.log("【邮箱验证】");
+  const sentVerify = await core.emailVerification.send({ userId: reg.user.id, ip: "1.2.3.4" });
+  ok("发送验证邮件成功", sentVerify.sent && !sentVerify.alreadyVerified && emailSink.lastVerify?.email === "alice@x.com");
+  const verifyToken = emailSink.lastVerify!.token;
+  await expectThrow("60s 内重复发送验证邮件被限流", () => core.emailVerification.send({ userId: reg.user.id, ip: "1.2.3.4" }), "RATE_LIMITED");
+  const verified = await core.emailVerification.verify({ token: verifyToken });
+  ok("验证后写入 emailVerifiedAt", Boolean(verified.user.emailVerifiedAt));
+  await expectThrow("验证链接一次性（不可重放）", () => core.emailVerification.verify({ token: verifyToken }), "TOKEN_INVALID");
+  const alreadyVerified = await core.emailVerification.send({ userId: reg.user.id, ip: "1.2.3.4" });
+  ok("已验证邮箱不重复发信", !alreadyVerified.sent && alreadyVerified.alreadyVerified);
+
+  console.log("【修改密码 & 找回重置密码】");
+  await expectThrow("当前密码错误拒绝修改", () => core.password.change({ userId: reg.user.id, currentPassword: "wrongpassword1", newPassword: "newsecret12345" }), "INVALID_CREDENTIALS");
+  await expectThrow("新旧密码相同拒绝修改", () => core.password.change({ userId: reg.user.id, currentPassword: "supersecret123", newPassword: "supersecret123" }), "WEAK_PASSWORD");
+  const changed = await core.password.change({ userId: reg.user.id, currentPassword: "supersecret123", newPassword: "newsecret12345" });
+  ok("改密后递增 tokenVersion", changed.user.tokenVersion === reg.user.tokenVersion + 1);
+  await expectThrow("旧密码登录失败", () => core.password.login({ email: "alice@x.com", password: "supersecret123" }), "INVALID_CREDENTIALS");
+  const loginNew = await core.password.login({ email: "alice@x.com", password: "newsecret12345" });
+  ok("新密码登录成功", loginNew.user.id === reg.user.id);
+
+  // 无密码手机账号设置密码
+  await expectThrow("无邮箱手机账号设密缺少邮箱被拒", () => core.password.change({ userId: phoneLogin.user.id, newPassword: "phonesetpass123" }), "INVALID_CREDENTIALS");
+  await expectThrow("设密时占用他人邮箱被拒", () => core.password.change({ userId: phoneLogin.user.id, email: "alice@x.com", newPassword: "phonesetpass123" }), "IDENTITY_TAKEN");
+  const phoneWithPwd = await core.password.change({ userId: phoneLogin.user.id, email: "phoneuser@x.com", newPassword: "phonesetpass123" });
+  ok("纯手机账号成功设置邮箱与密码", phoneWithPwd.user.email === "phoneuser@x.com" && phoneWithPwd.user.tokenVersion === 1);
+
+  // 找回密码（防枚举 + 一次性重置）
+  const unknownReset = await core.password.requestReset({ email: "nonexistent@x.com", ip: "1.2.3.4" });
+  ok("不存在邮箱找回密码仍静默返回 accepted", unknownReset.accepted && !emailSink.lastReset);
+  const reqReset = await core.password.requestReset({ email: "alice@x.com", ip: "1.2.3.4" });
+  ok("已注册邮箱发出重置令牌", reqReset.accepted && emailSink.lastReset?.email === "alice@x.com");
+  const resetToken = emailSink.lastReset!.token;
+  const resetDone = await core.password.reset({ token: resetToken, newPassword: "resetpass98765" });
+  ok("重置密码后递增 tokenVersion", resetDone.user.tokenVersion === changed.user.tokenVersion + 1);
+  await expectThrow("重置令牌一次性（不可重放）", () => core.password.reset({ token: resetToken, newPassword: "resetpass99999" }), "TOKEN_INVALID");
+  const loginAfterReset = await core.password.login({ email: "alice@x.com", password: "resetpass98765" });
+  ok("重置后新密码可登录", loginAfterReset.user.id === reg.user.id);
+  await expectThrow("未配置邮件通道时找回密码返回 PROVIDER_UNAVAILABLE", () => coreNoWx.password.requestReset({ email: "alice@x.com" }), "PROVIDER_UNAVAILABLE");
+
+  console.log("【手机号绑定】");
+  await expectThrow("无效手机号被拒", () => core.phone.sendOtp({ phone: "123", ip: "1.2.3.4" }), "INVALID_CREDENTIALS");
+  await core.phone.sendOtp({ phone: "13900139000", ip: "1.2.3.4", purpose: "BIND" });
+  const boundPhone = await core.phone.login({ phone: "13900139000", code: smsSink.lastCode!, purpose: "BIND", currentUserId: reg.user.id });
+  ok("已登录账号成功绑定手机号", boundPhone.user.id === reg.user.id && boundPhone.user.phone === "+8613900139000");
+  await store.saveOtp({ phone: "+8613900139000", purpose: "BIND", codeHash: hmac("112233", OTP_SECRET), expiresAt: Date.now() + 60000, attempts: 0, consumedAt: null });
+  await expectThrow("已被占用的手机号不可绑到其他账号", () => core.phone.login({ phone: "13900139000", code: "112233", purpose: "BIND", currentUserId: phoneLogin.user.id }), "IDENTITY_TAKEN");
+
+  console.log("【Google OAuth & 一次性票据】");
+  await expectThrow("Google 邮箱与既有账号冲突时拒绝自动接管", () => core.google.authenticate({ sub: "g_conflict", email: "alice@x.com", emailVerified: true, name: "Alice G" }), "IDENTITY_TAKEN");
+  const googleNew = await core.google.authenticate({ sub: "g_fresh_001", email: "fresh-google@x.com", emailVerified: true, name: "Fresh Google" });
+  ok("新 Google 账号建号并标记邮箱已验证", googleNew.user.email === "fresh-google@x.com" && Boolean(googleNew.user.emailVerifiedAt));
+  const googleAgain = await core.google.authenticate({ sub: "g_fresh_001", email: "fresh-google@x.com", emailVerified: true });
+  ok("重复 Google 登录命中同一 User", googleAgain.user.id === googleNew.user.id);
+  const googleBind = await core.google.authenticate({ sub: "g_bound_alice", email: "alice@x.com", emailVerified: true, currentUserId: reg.user.id });
+  ok("已登录邮箱账号可显式绑定 Google", googleBind.user.id === reg.user.id);
+  await expectThrow("已绑定的 Google 不可绑给他人", () => core.google.authenticate({ sub: "g_bound_alice", currentUserId: phoneLogin.user.id }), "IDENTITY_TAKEN");
+
+  const issuedTicket = await core.oauthTicket.issue(googleNew.user.id);
+  const ticketRaces = await Promise.allSettled([
+    core.oauthTicket.exchange(issuedTicket.ticket),
+    core.oauthTicket.exchange(issuedTicket.ticket),
+  ]);
+  ok("Google 一次性票据并发兑换只能成功一次", ticketRaces.filter((r) => r.status === "fulfilled").length === 1);
 
   console.log("【防接管：未验证凭证不得归并】");
   const { linkOrCreateUser } = await import("../src/identity");

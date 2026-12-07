@@ -2,11 +2,12 @@
 // 与存储、短信、微信、限流、验证码全部解耦：宿主注入实现；本包只负责认证编排、
 // 身份归并（防接管）与 JWT 签发/校验。web / mobile / desktop 共用本包。
 
-export type AuthProvider = "PASSWORD" | "PHONE" | "WECHAT";
+export type AuthProvider = "PASSWORD" | "PHONE" | "WECHAT" | "GOOGLE";
 
 export interface AuthUser {
   id: string;
   email: string | null;
+  emailVerifiedAt?: number | null;
   phone: string | null;
   name: string | null;
   avatarUrl?: string | null;
@@ -17,11 +18,25 @@ export interface AuthIdentity {
   id: string;
   userId: string;
   provider: AuthProvider;
-  providerAccountId: string; // PASSWORD=email / PHONE=E.164 / WECHAT=unionid||openid
+  providerAccountId: string; // PASSWORD=email / PHONE=E.164 / WECHAT=unionid||openid / GOOGLE=sub
   secretHash?: string | null; // 仅 PASSWORD
   unionid?: string | null;
   openid?: string | null;
   isPrimary: boolean;
+  createdAt?: number;
+  lastUsedAt?: number | null;
+}
+
+export type ActionTokenPurpose = "EMAIL_VERIFY" | "PASSWORD_RESET" | "OAUTH_LOGIN_TICKET";
+
+export interface ActionTokenRecord {
+  id: string;
+  userId: string;
+  email: string;
+  purpose: ActionTokenPurpose;
+  tokenHash: string; // HMAC-SHA256，不存明文
+  expiresAt: number; // epoch ms
+  consumedAt: number | null;
 }
 
 export interface OtpRecord {
@@ -49,11 +64,20 @@ export interface WechatTicketRecord {
 // ---- 注入接口（宿主用 Prisma / 内存等实现）-------------------------------
 export interface AuthStore {
   findIdentity(provider: AuthProvider, providerAccountId: string): Promise<{ identity: AuthIdentity; user: AuthUser } | null>;
+  listIdentitiesByUser(userId: string): Promise<AuthIdentity[]>;
   findUserById(id: string): Promise<AuthUser | null>;
+  findUserByEmail(email: string): Promise<AuthUser | null>;
   createUserWithIdentity(input: { user: Partial<AuthUser>; identity: Omit<AuthIdentity, "id" | "userId"> }): Promise<{ user: AuthUser; identity: AuthIdentity }>;
   addIdentity(userId: string, identity: Omit<AuthIdentity, "id" | "userId">): Promise<AuthIdentity>;
+  upsertPasswordIdentity(userId: string, email: string, secretHash: string): Promise<AuthIdentity>;
+  markEmailVerified(userId: string, email: string, verifiedAt: number): Promise<void>;
   bumpTokenVersion(userId: string): Promise<void>;
   touchLogin(userId: string): Promise<void>;
+  // Action tokens (email verify / password reset / OAuth login ticket)
+  saveActionToken(rec: Omit<ActionTokenRecord, "id">): Promise<ActionTokenRecord>;
+  findActionTokenByHash(tokenHash: string): Promise<ActionTokenRecord | null>;
+  consumeActionToken(id: string): Promise<boolean>;
+  invalidateActionTokens(userId: string, purpose: ActionTokenPurpose): Promise<void>;
   // OTP
   saveOtp(rec: Omit<OtpRecord, "id">): Promise<OtpRecord>;
   latestOtp(phone: string, purpose: string): Promise<OtpRecord | null>;
@@ -67,8 +91,13 @@ export interface AuthStore {
   consumeTicket(ticket: string): Promise<boolean>;
 }
 
+export interface EmailSender {
+  sendVerification(input: { email: string; name?: string | null; token: string; expiresInMinutes: number }): Promise<void>;
+  sendPasswordReset(input: { email: string; name?: string | null; token: string; expiresInMinutes: number }): Promise<void>;
+}
+
 export interface SmsSender {
-  send(phone: string, code: string): Promise<void>;
+  send(phone: string, code: string, purpose?: string): Promise<void>;
 }
 
 export interface Captcha {
@@ -118,6 +147,8 @@ export type AuthErrorCode =
   | "OTP_INVALID"
   | "OTP_EXPIRED"
   | "TICKET_INVALID"
+  | "TOKEN_INVALID"
+  | "TOKEN_EXPIRED"
   | "WEAK_PASSWORD"
   | "STATE_INVALID";
 

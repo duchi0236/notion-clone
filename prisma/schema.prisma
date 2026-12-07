@@ -11,16 +11,17 @@ datasource db {
 }
 
 model User {
-  id           String    @id @default(cuid())
-  email        String?   @unique // 可空：纯手机/纯微信用户无邮箱
-  phone        String?   @unique // E.164，手机号登录归并键
-  name         String?
-  avatarUrl    String?
-  password     String? // 旧字段，迁移期与 AuthIdentity(PASSWORD) 双读
-  tokenVersion Int       @default(0) // 改密/解绑后 +1，旧会话失效
-  lastLoginAt  DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id              String    @id @default(cuid())
+  email           String?   @unique // 可空：纯手机/纯微信用户无邮箱
+  emailVerifiedAt DateTime? // 邮箱验证完成时间
+  phone           String?   @unique // E.164，手机号登录归并键
+  name            String?
+  avatarUrl       String?
+  password        String? // 旧字段，迁移期与 AuthIdentity(PASSWORD) 双读
+  tokenVersion    Int       @default(0) // 改密/解绑后 +1，旧会话失效
+  lastLoginAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   ownedWorkspaces Workspace[]       @relation("WorkspaceOwner")
   memberships     WorkspaceMember[]
@@ -30,12 +31,14 @@ model User {
   apiTokens       ApiToken[]
   calendarEvents  CalendarEvent[]   @relation("CalendarEventCreator")
   authIdentities  AuthIdentity[]
+  actionTokens    AuthActionToken[]
 }
 
 enum AuthProvider {
   PASSWORD
   PHONE
   WECHAT
+  GOOGLE
 }
 
 // 统一身份：每种登录凭证一行，(provider, providerAccountId) 全局唯一
@@ -44,7 +47,7 @@ model AuthIdentity {
   userId            String
   user              User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   provider          AuthProvider
-  providerAccountId String // PASSWORD=email / PHONE=E.164 / WECHAT=unionid||openid
+  providerAccountId String // PASSWORD=email / PHONE=E.164 / WECHAT=unionid||openid / GOOGLE=sub
   secretHash        String?
   unionid           String?
   openid            String?
@@ -55,6 +58,22 @@ model AuthIdentity {
   @@unique([provider, providerAccountId])
   @@index([userId])
   @@index([unionid])
+}
+
+// 一次性安全令牌：邮箱验证 / 找回密码 / OAuth 登录票据（只存 HMAC 哈希）
+model AuthActionToken {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email      String
+  purpose    String // EMAIL_VERIFY | PASSWORD_RESET | OAUTH_LOGIN_TICKET
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId, purpose])
+  @@index([email, purpose])
 }
 
 model PhoneOtp {

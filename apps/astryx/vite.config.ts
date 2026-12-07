@@ -2,12 +2,13 @@ import {defineConfig} from 'vite';
 import react from '@vitejs/plugin-react';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
-const target='http://127.0.0.1:32182';
+const target=process.env.CLAWNOTE_API_TARGET||'http://127.0.0.1:32182';
+const extraPort=process.env.CLAWNOTE_PREVIEW_PORT||'';
+const allowedOrigins=new Set(['http://127.0.0.1:4188','http://localhost:4188','http://127.0.0.1:4190','http://localhost:4190',...(extraPort?[`http://127.0.0.1:${extraPort}`,`http://localhost:${extraPort}`]:[])]);
 export default defineConfig({
  plugins:[react(),{name:'clawnote-preview-origin-guard',configureServer(server){server.middlewares.use((req,res,next)=>{
    if(req.url?.startsWith('/api/')&&['POST','PUT','PATCH','DELETE'].includes(req.method||'')){
-     const allowed=new Set(['http://127.0.0.1:4188','http://localhost:4188','http://127.0.0.1:4190','http://localhost:4190']);
-     if(!allowed.has(req.headers.origin||'')){res.statusCode=403;res.setHeader('content-type','application/json');res.end(JSON.stringify({error:'Preview requires a same-origin request'}));return;}
+     if(!allowedOrigins.has(req.headers.origin||'')){res.statusCode=403;res.setHeader('content-type','application/json');res.end(JSON.stringify({error:'Preview requires a same-origin request'}));return;}
    }
    next();
  })}}, {
@@ -35,7 +36,8 @@ export default defineConfig({
  server:{proxy:Object.fromEntries(['/api','/uploads','/_next','/s/','^/database/[^/?]+/?(?:\\?|$)'].map(key=>[key,{target,changeOrigin:true,timeout:0,proxyTimeout:0,configure(proxy){proxy.on('proxyReq',(upstream,req)=>{
    // Incoming mutations are validated by the origin guard above. Translate
    // that trusted origin to the backend origin; preserve cookies and auth.
-   if(req.headers.origin&&['http://127.0.0.1:4188','http://localhost:4188','http://127.0.0.1:4190','http://localhost:4190'].includes(req.headers.origin))upstream.setHeader('origin',target);
+   if(req.headers.origin&&allowedOrigins.has(req.headers.origin))upstream.setHeader('origin',target);
+   if(req.headers.host)upstream.setHeader('x-clawnote-preview-host',req.headers.host);
  })}}]))},
  build:{outDir:'dist',chunkSizeWarningLimit:2000},
 });

@@ -5,6 +5,7 @@
   "main": "desktop/main.cjs",
   "scripts": {
     "dev": "npm run dev:preview",
+    "dev:unified": "node scripts/start-unified-local.cjs",
     "dev:next": "next dev",
     "dev:preview": "node scripts/local-preview.cjs",
     "dev:all": "concurrently \"npm run dev:next\" \"npm run collab\"",
@@ -29,6 +30,7 @@
     "docker:down": "docker compose down",
     "collab": "node scripts/collab-server.cjs",
     "test:auth": "node --import tsx packages/auth-core/test/smoke.ts",
+    "test:auth:providers": "node --import tsx --test src/lib/auth-providers.test.ts",
     "test:auth:integration": "node scripts/test-auth.mjs",
     "test:agent": "node --test tests/agent-runtime.test.ts",
     "test:agent:smoke": "node --env-file-if-exists=.env --import tsx scripts/smoke-deepseek-runtime.mts",

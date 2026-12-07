@@ -16,21 +16,38 @@ enum AuthProvider {
   PASSWORD
   PHONE
   WECHAT
-  // 预留：GITHUB / GOOGLE …
+  GOOGLE
 }
 
 model User {
-  id           String   @id @default(cuid())
-  email        String?  @unique // 可空：纯手机/纯微信用户无邮箱
-  phone        String?  @unique // E.164
-  name         String?
-  avatarUrl    String?
-  tokenVersion Int      @default(0) // 改密/解绑后 +1，使旧 JWT 失效（全端登出）
-  lastLoginAt  DateTime?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id              String    @id @default(cuid())
+  email           String?   @unique // 可空：纯手机/纯微信用户无邮箱
+  emailVerifiedAt DateTime?
+  phone           String?   @unique // E.164
+  name            String?
+  avatarUrl       String?
+  tokenVersion    Int       @default(0) // 改密/解绑后 +1，使旧 JWT 失效（全端登出）
+  lastLoginAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   identities   AuthIdentity[]
+  actionTokens AuthActionToken[]
+}
+
+model AuthActionToken {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email      String
+  purpose    String // EMAIL_VERIFY | PASSWORD_RESET | OAUTH_LOGIN_TICKET
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId, purpose])
+  @@index([email, purpose])
 }
 
 model AuthIdentity {

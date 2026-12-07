@@ -10,7 +10,9 @@ import { AccountPage } from './components/clawnote/routes/AccountPage';
 import { DatabasePage } from './components/clawnote/routes/DatabasePage';
 import { DatabaseRecordPage } from './components/clawnote/routes/DatabaseRecordPage';
 import { LoginPage } from './components/clawnote/routes/LoginPage';
+import { ResetPasswordPage } from './components/clawnote/routes/ResetPasswordPage';
 import { SharedDocumentPage } from './components/clawnote/routes/SharedDocumentPage';
+import { VerifyEmailPage } from './components/clawnote/routes/VerifyEmailPage';
 import { WorkspaceSettingsPage } from './components/clawnote/routes/WorkspaceSettingsPage';
 import '@astryxdesign/core/reset.css';
 import '@astryxdesign/core/astryx.css';
@@ -35,8 +37,11 @@ try{
   if(Number.isFinite(saved.radius))s.setProperty('--cn-user-control-radius',`${Math.min(16,Math.max(4,saved.radius))}px`);
  }
 }catch{}
-const screens = { '/files': WorkspaceFiles, '/tokens': WorkspaceAccessKeys, '/login': LoginPage, '/account': AccountPage,
-  '/settings': WorkspaceSettingsPage, '/database': DatabasePage };
+const screens = {
+  '/files': WorkspaceFiles, '/tokens': WorkspaceAccessKeys, '/login': LoginPage, '/account': AccountPage,
+  '/reset-password': ResetPasswordPage, '/verify-email': VerifyEmailPage,
+  '/settings': WorkspaceSettingsPage, '/database': DatabasePage,
+};
 function routeContent(path: string) {
  const share = path.match(/^\/(share|public\/docs)\/([^/]+)$/);
  const record = path.match(/^\/database\/rows\/([^/]+)$/);

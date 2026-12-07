@@ -3,10 +3,11 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import { getAuthCore } from "@/lib/auth-core";
 import { AuthError } from "../../packages/auth-core/src/index";
 import { prisma } from "@/lib/prisma";
+import { googleOAuthConfig, readGoogleTicket } from "@/lib/google-oauth";
 import { readWechatTicket, wechatLoginMode } from "@/lib/wechat-web";
 
-// 三种登录方式统一经 @clawnote/auth-core；NextAuth 负责 Web 会话（JWT cookie）。
-// 重校验（OTP/微信 ticket）在各自 API 路由完成，这里只消费结果换 user。
+// 四种登录方式统一经 @clawnote/auth-core；NextAuth 负责 Web 会话（JWT cookie）。
+// 重校验（OTP / 微信 ticket / Google OAuth ticket）在各自 API 路由完成，这里只消费结果换 user。
 export const authOptions: NextAuthOptions = {
   session: { strategy: "jwt", maxAge: 7 * 24 * 60 * 60 },
   secret: process.env.NEXTAUTH_SECRET,
@@ -62,6 +63,23 @@ export const authOptions: NextAuthOptions = {
         }
       },
     }),
+    CredentialsProvider({
+      id: "google",
+      name: "Google",
+      credentials: { ticket: { label: "Ticket", type: "text" } },
+      async authorize(credentials, request) {
+        try {
+          const secure = Boolean(googleOAuthConfig()?.origin.startsWith("https://"));
+          const ticket = readGoogleTicket(request.headers?.cookie, secure) || credentials?.ticket || "";
+          if (!ticket) return null;
+          const core = await getAuthCore();
+          const { user } = await core.oauthTicket.exchange(ticket);
+          return { id: user.id, email: user.email ?? undefined, name: user.name ?? user.email ?? undefined, image: user.avatarUrl ?? undefined, tv: user.tokenVersion } as never;
+        } catch {
+          return null;
+        }
+      },
+    }),
   ],
   callbacks: {
     async jwt({ token, user }) {
@@ -85,6 +103,7 @@ export const authOptions: NextAuthOptions = {
         session.user.name = token.name;
         session.user.email = token.email;
         session.user.image = token.picture;
+        (session.user as { tv?: number }).tv = typeof token.tv === "number" ? token.tv : 0;
       }
       return session;
     },

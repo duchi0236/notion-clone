@@ -55,7 +55,7 @@ export async function middleware(request: NextRequest) {
         const originUrl = originHost ? new URL(origin) : null;
         const loopbackHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
         const isEquivalentLocalOrigin =
-          LOCAL_MODE &&
+          (LOCAL_MODE || process.env.NODE_ENV !== "production") &&
           originUrl !== null &&
           loopbackHosts.has(originUrl.hostname) &&
           loopbackHosts.has(request.nextUrl.hostname) &&
@@ -76,8 +76,12 @@ export async function middleware(request: NextRequest) {
   }
 
   const response = NextResponse.next();
-  if (isPrivateRoute(pathname) || pathname.startsWith("/api/") || pathname === "/login") {
+  const isAuthTokenPage = pathname === "/reset-password" || pathname === "/verify-email";
+  if (isPrivateRoute(pathname) || pathname.startsWith("/api/") || pathname === "/login" || isAuthTokenPage) {
     response.headers.set("Cache-Control", "private, no-store, max-age=0");
+  }
+  if (isAuthTokenPage) {
+    response.headers.set("Referrer-Policy", "no-referrer");
   }
   return response;
 }

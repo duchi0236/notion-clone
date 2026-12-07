@@ -64,6 +64,17 @@ html.dark .claw-product.cn-utility-page.cn-utility-workbench {
 .cn-members-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 296px); }
 .cn-account-layout .cn-route-card[id] { scroll-margin-top: 72px; }
 .cn-account-action { align-self: flex-start; }
+.cn-dev-link { align-self: flex-start; }
+.cn-account-bind-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 12px;
+  border-top: 1px solid var(--cn-divider);
+}
+.cn-account-bind-stack { flex-direction: column; align-items: stretch; }
 .cn-route-rail {
   display: flex;
   flex-direction: column;

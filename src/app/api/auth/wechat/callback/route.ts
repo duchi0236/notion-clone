@@ -11,7 +11,11 @@ export const runtime = "nodejs";
 export async function GET(req: NextRequest) {
   const mode = wechatLoginMode();
   if (mode === "disabled") return NextResponse.json({ error: "微信登录未配置" }, { status: 503 });
-  const origin = wechatWebConfig()?.origin ?? req.nextUrl.origin;
+  const previewHost = req.headers.get("x-clawnote-preview-host")?.trim() ?? "";
+  const loopbackPreview = mode === "mock" && /^(127\.0\.0\.1|localhost)(:\d+)?$/.test(previewHost)
+    ? `http://${previewHost}`
+    : null;
+  const origin = wechatWebConfig()?.origin ?? loopbackPreview ?? req.nextUrl.origin;
   const secure = mode === "website";
   const names = wechatCookieNames(secure);
   const options = wechatCookieOptions(secure);

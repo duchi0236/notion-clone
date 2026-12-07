@@ -4,7 +4,8 @@
 import {UIButton,UIInput,UITextarea} from '@/components/clawnote/ui/controls';
 import { createPortal } from "react-dom";
 import { forwardRef, useEffect, useRef, useState } from "react";
-import { Check, ChevronRight, Clock3, Code2, Copy, Download, Image, List, Loader2, Lock, Menu, MoreHorizontal, MessageSquare, PanelRightClose, Plus, Search, Share2, Star, Trash2, Unlock, X } from "lucide-react";
+import { Check, ChevronRight, Clock3, Code2, Copy, Download, FileText, FolderOpen, Image, List, Loader2, Lock, Menu, MoreHorizontal, MessageSquare, PanelRightClose, Plus, Search, Share2, Star, Trash2, Unlock, X } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
 import { HStack,VStack } from "@astryxdesign/core/Stack";
 import { Heading,Text } from "@astryxdesign/core/Text";
@@ -56,6 +57,7 @@ export function DocumentPanel({
   autoFocusTitle = false,
   onTitleFocused,
   onToggleNavigation,
+  onCreateDoc,
 }: {
   doc?: Doc;
   workspaceId?: string;
@@ -73,6 +75,7 @@ export function DocumentPanel({
   autoFocusTitle?: boolean;
   onTitleFocused?: () => void;
   onToggleNavigation?: () => void;
+  onCreateDoc?: () => void;
 }) {
   const [coverDocumentKey, setCoverDocumentKey] = useState<string | null>(null);
   const [inspector, setInspector] = useState<InspectorMode | null>(null);
@@ -211,11 +214,36 @@ export function DocumentPanel({
   if (!doc) {
     return (
       <VStack gap={0} hAlign="center" vAlign="center" className="cn-document-empty">
-        <Card padding={6}>
-          <VStack gap={2} hAlign="center">
-            <Plus size={20} />
-            <Heading level={2}>还没有打开文档</Heading>
-            <Text type="large" color="secondary" justify="center">从左侧选择一篇文档，或新建一页开始写作。</Text>
+        <Card padding={6} className="cn-document-empty-card">
+          <VStack gap={3} hAlign="center">
+            <span className="cn-document-empty-icon" aria-hidden="true">
+              <FileText size={20} strokeWidth={1.6} />
+            </span>
+            <VStack gap={1} hAlign="center">
+              <Heading level={2} className="cn-document-empty-title">还没有打开文档</Heading>
+              <Text type="supporting" color="secondary" justify="center">从左侧选择一篇文档，或新建一页开始写作。</Text>
+            </VStack>
+            {(onCreateDoc || onToggleNavigation) && (
+              <HStack gap={2} wrap="wrap" hAlign="center" className="cn-document-empty-actions">
+                {onCreateDoc && (
+                  <Button
+                    variant="primary"
+                    label="新建文档"
+                    icon={<Plus size={15} />}
+                    className="cn-route-primary"
+                    onClick={onCreateDoc}
+                  />
+                )}
+                {onToggleNavigation && (
+                  <Button
+                    variant="secondary"
+                    label="打开目录"
+                    icon={<FolderOpen size={15} />}
+                    onClick={onToggleNavigation}
+                  />
+                )}
+              </HStack>
+            )}
           </VStack>
         </Card>
       </VStack>

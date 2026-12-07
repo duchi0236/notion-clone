@@ -11,7 +11,6 @@ import { cn,formatDateTime } from "@/lib/utils";
 import { Button } from "@astryxdesign/core/Button";
 import { Dialog } from "@astryxdesign/core/Dialog";
 import { List, ListItem } from "@astryxdesign/core/List";
-import { CommandRows } from "@/components/clawnote/ui/CommandRows";
 import { Grid } from "@astryxdesign/core/Grid";
 import { HStack,VStack } from "@astryxdesign/core/Stack";
 import { Heading,Text } from "@astryxdesign/core/Text";
@@ -280,7 +279,7 @@ export default function ClawNotePro() {
           <span>{store.loadState === "ready" ? `${activeDocs.length} 篇文档${store.canWrite ? "" : " · 只读"}` : store.loadState === "loading" ? "正在加载目录…" : "目录未确认"}</span>
           {store.workspaceNotice && <p role="alert">{store.workspaceNotice}</p>}
         </div>
-        <UIButton className="cn-sidebar-search" onClick={() => setPaletteOpen(true)} label="搜索工作空间" aria-label="搜索工作空间" icon={<Search size={16} />} endContent={<kbd>⌘ K</kbd>} />
+        <UIButton className="cn-icon-button cn-sidebar-search" onClick={() => setPaletteOpen(true)} label="搜索工作空间" aria-label="搜索工作空间" title="搜索工作空间 (⌘K)" icon={<Search size={16} />} isIconOnly />
         <nav id="workspace-primary-navigation" className="cn-primary-nav" aria-label="主要功能" hidden={moduleNavigationOpen}>
           {([
             { key: "home", label: "主页", icon: <Home />, count: undefined },
@@ -387,6 +386,7 @@ export default function ClawNotePro() {
             autoFocusTitle={!!store.selectedDoc && (store.selectedDoc.clientKey ?? store.selectedDoc.id) === store.lastCreatedKey}
             onTitleFocused={store.clearLastCreated}
             onToggleNavigation={() => { if (window.innerWidth < 1000) setMobileTreeOpen(true); else if (!documentNavigationOpen) openDocumentNavigation(); else setSidebarCollapsed(true); }}
+            onCreateDoc={createRootDoc}
             deleteDoc={deleteDocWithUndo}
             createChild={() => store.selectedDoc && createChildDoc(store.selectedDoc.id)}
             duplicateDoc={() => store.selectedDoc && void store.duplicateDoc(store.selectedDoc.id)}
@@ -1020,7 +1020,7 @@ function CommandPalette({
         group: "页面",
         label: docDisplayTitle(doc),
         sub: cleanExcerpt(doc.summary),
-        icon: <PageIcon icon={doc.icon} size="md" />,
+        icon: <PageIcon icon={doc.icon} size="sm" />,
         keywords: `${doc.title} ${doc.text}`,
         run: () => onSelectDoc(doc.id),
       }));
@@ -1056,55 +1056,72 @@ function CommandPalette({
     <Dialog isOpen onOpenChange={open=>{if(!open)onClose()}} width={560} padding={0} aria-label="命令面板">
       <div
         ref={dialogRef}
-        className="cn-command-content"
+        className="cn-cmd"
         onMouseDown={(event) => event.stopPropagation()}
       >
-        <HStack vAlign="center" gap={3}>
-          <Search size={20} />
-          <UIInput
-            ref={inputRef}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            role="combobox"
-            aria-expanded
-            aria-controls={listboxId}
-            aria-activedescendant={commands[active] ? `claw-cmd-${commands[active].id}` : undefined}
-            aria-label="搜索文档或命令"
-            placeholder="搜索文档，或输入命令：新建、日历、表格…"
-          />
-          <Text type="supporting">ESC</Text>
-        </HStack>
-        {documentSearch.pending && <Text role="status" type="supporting">正在搜索正文…</Text>}
-        {documentSearch.error && <Text role="alert" type="supporting">{documentSearch.error}</Text>}
-        <div ref={listRef} id={listboxId} role="listbox" aria-label="命令与页面" className="cn-caret-scroll">
+        <div className="cn-cmd-search">
+          <div className="cn-cmd-field">
+            <Search size={16} aria-hidden="true" />
+            <input
+              ref={inputRef}
+              className="cn-cmd-input"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              role="combobox"
+              aria-expanded
+              aria-autocomplete="list"
+              aria-controls={listboxId}
+              aria-activedescendant={commands[active] ? `claw-cmd-${commands[active].id}` : undefined}
+              aria-label="搜索文档或命令"
+              placeholder="搜索文档，或输入命令：新建、日历、表格…"
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </div>
+          <span className="cn-cmd-esc" aria-hidden="true">ESC</span>
+        </div>
+        <div ref={listRef} id={listboxId} role="listbox" aria-label="命令与页面" className="cn-cmd-list">
+          {documentSearch.error && <div role="alert" className="cn-cmd-alert">{documentSearch.error}</div>}
           {groups.map((group) => {
             const items = commands.filter((c) => c.group === group);
+            if (!items.length) return null;
             return (
-              <CommandRows
-                key={group}
-                title={group}
-                rows={items.map((cmd) => {
+              <div key={group} className="cn-cmd-group" role="group" aria-label={group}>
+                <div className="cn-cmd-group-title" aria-hidden="true">{group}</div>
+                {items.map((cmd) => {
                   const idx = commands.indexOf(cmd);
-                  return {
-                    id: `claw-cmd-${cmd.id}`,
-                    label: cmd.label,
-                    description: cmd.sub,
-                    icon: cmd.icon,
-                    selected: idx === active,
-                    marker: true,
-                    onMouseEnter: () => setActive(idx),
-                    onClick: cmd.run,
-                  };
+                  const selected = idx === active;
+                  return (
+                    <div
+                      key={cmd.id}
+                      id={`claw-cmd-${cmd.id}`}
+                      role="option"
+                      aria-selected={selected}
+                      data-cmd=""
+                      className="cn-cmd-row"
+                      onMouseEnter={() => setActive(idx)}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={cmd.run}
+                    >
+                      <span className="cn-cmd-icon" aria-hidden="true">{cmd.icon}</span>
+                      <span className="cn-cmd-text">
+                        <span className="cn-cmd-label">{cmd.label}</span>
+                        {cmd.sub ? <span className="cn-cmd-desc">{cmd.sub}</span> : null}
+                      </span>
+                    </div>
+                  );
                 })}
-              />
+              </div>
             );
           })}
-          {commands.length === 0 && <EmptyState>没有匹配的命令或页面</EmptyState>}
+          {commands.length === 0 && <div className="cn-cmd-empty">没有匹配的命令或页面</div>}
         </div>
-        <HStack vAlign="center" justify="between">
-          <Text type="supporting">↑↓ 选择 · Enter 执行</Text>
-          <Text type="supporting">⌘K 随时唤起</Text>
-        </HStack>
+        <div className="cn-cmd-footer">
+          {documentSearch.pending
+            ? <span role="status" className="cn-cmd-hint">正在搜索正文…</span>
+            : <span className="cn-cmd-hint">↑↓ 选择 · Enter 执行</span>}
+          <span className="cn-cmd-hint">⌘K 随时唤起</span>
+        </div>
       </div>
     </Dialog>
   );

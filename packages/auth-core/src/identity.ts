@@ -42,6 +42,7 @@ export async function linkOrCreateUser(store: AuthStore, p: LinkParams): Promise
   const { user } = await store.createUserWithIdentity({
     user: {
       email: p.provider === "PASSWORD" ? p.providerAccountId : p.profile?.email ?? null,
+      emailVerifiedAt: p.profile?.emailVerifiedAt ?? null,
       phone: p.provider === "PHONE" ? p.providerAccountId : p.profile?.phone ?? null,
       name: p.profile?.name ?? null,
       avatarUrl: p.profile?.avatarUrl ?? null,
