@@ -42,17 +42,21 @@ export async function middleware(request: NextRequest) {
     if (["POST", "PUT", "PATCH", "DELETE"].includes(request.method)) {
       const origin = request.headers.get("origin");
       if (origin) {
+        let originUrl: URL | null = null;
         let originHost = "";
-        let authHost = "";
+        let publicHost = "";
         try {
-          originHost = new URL(origin).host;
-          if (!LOCAL_MODE && /^\/api\/auth(\/|$)/.test(pathname) && process.env.NEXTAUTH_URL) {
-            authHost = new URL(process.env.NEXTAUTH_URL).host;
+          originUrl = new URL(origin);
+          originHost = originUrl.host;
+          const appUrl = process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_APP_URL;
+          if (!LOCAL_MODE && appUrl) {
+            publicHost = new URL(appUrl).host;
           }
         } catch {
           /* malformed origin → reject below */
         }
-        const originUrl = originHost ? new URL(origin) : null;
+        const requestHost = request.headers.get("host")?.trim() || "";
+        const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() || "";
         const loopbackHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
         const isEquivalentLocalOrigin =
           (LOCAL_MODE || process.env.NODE_ENV !== "production") &&
@@ -60,7 +64,12 @@ export async function middleware(request: NextRequest) {
           loopbackHosts.has(originUrl.hostname) &&
           loopbackHosts.has(request.nextUrl.hostname) &&
           originUrl.port === request.nextUrl.port;
-        const matchesHost = originHost === request.nextUrl.host || (authHost !== "" && originHost === authHost);
+        const matchesHost =
+          originHost !== "" &&
+          (originHost === request.nextUrl.host ||
+            originHost === requestHost ||
+            originHost === forwardedHost ||
+            (publicHost !== "" && originHost === publicHost));
         if (!matchesHost && !isEquivalentLocalOrigin) {
           return NextResponse.json({ error: "Cross-origin request rejected" }, { status: 403 });
         }
