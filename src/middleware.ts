@@ -12,10 +12,14 @@ const LOCAL_MODE = process.env.CLAWNOTE_LOCAL_MODE === "1";
 // - /api/register: email registration on the auth-tightened line
 // - /api/health: container / uptime probes
 // - /api/agent/*: authenticated separately via Bearer token (verifyAgentRequest)
-const PUBLIC_API = [/^\/api\/auth(\/|$)/, /^\/api\/register$/, /^\/api\/health$/, /^\/api\/agent(\/|$)/];
+const PUBLIC_API = [/^\/api\/auth(\/|$)/, /^\/api\/register$/, /^\/api\/health$/, /^\/api\/agent(\/|$)/, /^\/api\/mcp(\/|$)/];
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  if (request.method === "OPTIONS" && (pathname.startsWith("/api/mcp") || pathname.startsWith("/api/auth/oidc") || pathname.startsWith("/.well-known/"))) {
+    return NextResponse.next();
+  }
 
   // User-facing dev preview must not expose diagnostic pages or evidence writers.
   if (process.env.CLAWNOTE_USER_PREVIEW === "1" && ["/document-audit", "/loading-audit", "/api/diagnostic-evidence"].some(route => pathname === route || pathname.startsWith(route + "/"))) {
@@ -35,11 +39,18 @@ export async function middleware(request: NextRequest) {
     }
   }
 
+  const isBearerOrTokenEndpoint =
+    pathname === "/api/mcp" ||
+    pathname.startsWith("/api/mcp/") ||
+    pathname === "/api/auth/oidc/register" ||
+    pathname === "/api/auth/oidc/token";
+
   if (pathname.startsWith("/api/")) {
     // CSRF hardening: browsers always send Origin on cross-site mutating
     // requests; reject when it doesn't match. Server-to-server calls (agent,
-    // OIDC token exchange, mobile apps) send no Origin header and pass.
-    if (["POST", "PUT", "PATCH", "DELETE"].includes(request.method)) {
+    // OIDC token exchange, mobile apps) and Bearer/OAuth endpoints exempt from
+    // ambient cookie auth pass through.
+    if (["POST", "PUT", "PATCH", "DELETE"].includes(request.method) && !isBearerOrTokenEndpoint) {
       const origin = request.headers.get("origin");
       if (origin) {
         let originUrl: URL | null = null;

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { getClient, isValidRedirect, issueCode } from "@/lib/oidc";
+import { getClient, isValidRedirect, issueCode, issuerUrl } from "@/lib/oidc";
 
 export const runtime = "nodejs";
 
@@ -15,6 +15,7 @@ export async function GET(req: NextRequest) {
   const state = sp.get("state") || "";
   const nonce = sp.get("nonce") || undefined;
   const codeChallenge = sp.get("code_challenge") || undefined;
+  const codeChallengeMethod = sp.get("code_challenge_method") || "";
 
   const client = getClient(clientId);
   if (!client) return NextResponse.json({ error: "invalid_client" }, { status: 400 });
@@ -26,11 +27,18 @@ export async function GET(req: NextRequest) {
     if (state) u.searchParams.set("state", state);
     return NextResponse.redirect(u);
   }
+  if (codeChallengeMethod && codeChallengeMethod !== "S256") {
+    const u = new URL(redirectUri);
+    u.searchParams.set("error", "invalid_request");
+    u.searchParams.set("error_description", "Only S256 PKCE is supported");
+    if (state) u.searchParams.set("state", state);
+    return NextResponse.redirect(u);
+  }
 
   const session = await getServerSession(authOptions);
   const userId = (session?.user as { id?: string } | undefined)?.id;
   if (!userId) {
-    const login = new URL("/login", req.url);
+    const login = new URL("/login", `${issuerUrl()}/`);
     login.searchParams.set("callbackUrl", req.nextUrl.pathname + req.nextUrl.search);
     return NextResponse.redirect(login);
   }
