@@ -437,9 +437,11 @@ export function ClawTipTapEditor({
     ],
     content: collab ? undefined : content,
     onUpdate: ({ editor }) => {
-      onChange(editor.getHTML());
-      onTextChange?.(editor.getText());
-      onJsonChange?.(editor.getJSON());
+      if (collabReadyRef.current) {
+        onChange(editor.getHTML());
+        onTextChange?.(editor.getText());
+        onJsonChange?.(editor.getJSON());
+      }
       // Input transactions include IME composition and paste, not only keydown.
       if (showMenuRef.current) refreshSlashQuery();
       const nextMention = getMentionQuery(editor);
@@ -534,6 +536,7 @@ export function ClawTipTapEditor({
 
   useEffect(() => {
     if (!editor || !collabError) return;
+    collabReadyRef.current = true;
     editor.commands.setContent(content, false);
   }, [editor, collabError, content]);
 
@@ -611,6 +614,9 @@ export function ClawTipTapEditor({
 
   const contentRef = useRef(content);
   contentRef.current = content;
+  // Suppress pre-sync ProseMirror initialization updates in collab mode so
+  // initial "<p></p>" transactions never overwrite stored HTML before seed().
+  const collabReadyRef = useRef(!collab);
 
   useEffect(() => {
     if (!editor || collab) return; // in collab mode the Y.Doc is the source of truth
@@ -621,9 +627,14 @@ export function ClawTipTapEditor({
   // and tear the provider down on unmount. Keep `content` out of deps so async body
   // loads never destroy the active Y.Doc/WebsocketProvider.
   useEffect(() => {
-    if (!editor || !collab || !yState) return;
+    if (!editor || !collab || !yState) {
+      if (!collab) collabReadyRef.current = true;
+      return;
+    }
+    collabReadyRef.current = false;
     const { provider, ydoc } = yState;
-    const seed = () => {
+    const seed = (isSynced?: unknown) => {
+      if (isSynced === false) return;
       const fragment = ydoc.getXmlFragment("default");
       // Seed only when the shared doc is empty AND we are the only connected
       // peer — prevents two first-openers from double-seeding the content.
@@ -632,7 +643,11 @@ export function ClawTipTapEditor({
       if (fragment.length === 0 && peers <= 1 && latestHtml) {
         editor.commands.setContent(latestHtml, false);
       }
+      collabReadyRef.current = true;
     };
+    if (provider.synced) {
+      seed(true);
+    }
     provider.on("sync", seed);
     return () => {
       provider.off("sync", seed);
