@@ -466,7 +466,9 @@ export function DocumentPanel({
           )}
           <Backlinks docs={docs ?? []} doc={doc} onOpen={onOpenGalleryPage} />
 
-          {isFullHtmlDoc(doc.html) ? (
+          {doc.contentLoaded === false ? (
+            <div className="py-6 text-sm text-slate-400">正在加载正文…</div>
+          ) : isFullHtmlDoc(doc.html) ? (
             <HtmlDocView
               key={doc.clientKey ?? doc.id}
               html={doc.html}

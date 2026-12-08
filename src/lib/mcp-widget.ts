@@ -332,10 +332,11 @@ export function renderClawNoteWidgetHtml(): string {
       const d = state.data || {};
       const userName = d.userName || "你";
       const workspaceName = d.workspaceName || "ClawNote";
+      const brandLabel = workspaceName.includes(userName) ? workspaceName : (userName + " 的 " + workspaceName);
       const openUrl = (d.document && d.document.url) || d.workspaceUrl || "https://clawnote.ink/clawnote";
 
       let inner = '<div class="topbar">' +
-        '<div class="brand"><span class="brand-badge">C</span><span>' + esc(userName) + ' 的 ' + esc(workspaceName) + '</span></div>' +
+        '<div class="brand"><span class="brand-badge">C</span><span>' + esc(brandLabel) + '</span></div>' +
         '<button class="open-btn" id="openExtBtn" type="button">在 ClawNote 中打开 ↗</button>' +
       '</div>';
 

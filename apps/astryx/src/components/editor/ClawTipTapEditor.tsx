@@ -609,13 +609,17 @@ export function ClawTipTapEditor({
     };
   }, [editor]);
 
+  const contentRef = useRef(content);
+  contentRef.current = content;
+
   useEffect(() => {
     if (!editor || collab) return; // in collab mode the Y.Doc is the source of truth
     if (content !== editor.getHTML()) editor.commands.setContent(content, false);
   }, [content, editor, collab]);
 
   // Collaboration: seed the shared doc from stored HTML once (first client only),
-  // and tear the provider down on unmount.
+  // and tear the provider down on unmount. Keep `content` out of deps so async body
+  // loads never destroy the active Y.Doc/WebsocketProvider.
   useEffect(() => {
     if (!editor || !collab || !yState) return;
     const { provider, ydoc } = yState;
@@ -624,8 +628,9 @@ export function ClawTipTapEditor({
       // Seed only when the shared doc is empty AND we are the only connected
       // peer — prevents two first-openers from double-seeding the content.
       const peers = provider.awareness.getStates().size;
-      if (fragment.length === 0 && peers <= 1 && content) {
-        editor.commands.setContent(content, false);
+      const latestHtml = contentRef.current;
+      if (fragment.length === 0 && peers <= 1 && latestHtml) {
+        editor.commands.setContent(latestHtml, false);
       }
     };
     provider.on("sync", seed);
@@ -634,7 +639,7 @@ export function ClawTipTapEditor({
       provider.destroy();
       ydoc.destroy();
     };
-  }, [editor, collab, yState, content]);
+  }, [editor, collab, yState]);
 
   useEffect(() => {
     function handlePointerDown(event: MouseEvent) {
