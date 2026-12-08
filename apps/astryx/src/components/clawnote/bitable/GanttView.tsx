@@ -6,7 +6,7 @@ import {UIButton} from '@/components/clawnote/ui/controls';
 import { useMemo } from "react";
 import { CalendarDays, FileText } from "lucide-react";
 
-const BAR_COLORS = ["#7b61ff", "#ff7a1a", "#3b82f6", "#e6b325", "#64748b", "#14a36a"];
+const BAR_COLORS = ["#5f5e5b", "#c96442", "#448361", "#b4822c", "#8a6d8d", "#9a7b63"];
 import type { Field, Row } from "./types";
 import { primaryField } from "./types";
 import { Select } from "./Select";

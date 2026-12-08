@@ -6,21 +6,25 @@ import { Tab,TabList } from "@astryxdesign/core/TabList";
 import { Heading,Text } from "@astryxdesign/core/Text";
 
 import { cn } from "@/lib/utils";
-import { CalendarPlus,ChevronLeft,ChevronRight,Download,Loader2,Plus,Search,Sparkles,Upload,X } from "lucide-react";
-import { useCallback,useEffect,useMemo,useRef,useState } from "react";
-import { api,uid } from "../pro/api";
-import { COLOR_KEYS,colorStyle,type EventColor } from "./colors";
+import { Popover as AstryxPopover } from "@astryxdesign/core/Popover";
+import { CalendarPlus, Check, ChevronLeft, ChevronRight, Download, Loader2, MoreHorizontal, PanelLeft, Plus, Search, Sparkles, Upload, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { api, uid } from "../pro/api";
+import { COLOR_KEYS, colorStyle, resolveColorKey, type EventColor } from "./colors";
 import {
-MONTHS,
-addDays,
-addMonths,
-endOfDay,
-expandEvents,
-fmtTime,
-startOfDay,
-startOfMonth,
-startOfWeek,
-weekDays,
+  MONTHS,
+  addDays,
+  addMonths,
+  endOfDay,
+  expandEvents,
+  fmtTime,
+  isSameDay,
+  isToday,
+  miniMonthGrid,
+  startOfDay,
+  startOfMonth,
+  startOfWeek,
+  weekDays,
 } from "./dates";
 import { EventEditor,eventToDraft,type EditorDraft } from "./EventEditor";
 import { eventsToIcs,icsToEvents } from "./ics";
@@ -72,10 +76,24 @@ export default function CalendarApp() {
   const [importing, setImporting] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [quickError, setQuickError] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [calSidebarOpen, setCalSidebarOpen] = useState(() => (typeof window !== "undefined" ? window.innerWidth >= 960 : true));
+  const [miniMonth, setMiniMonth] = useState(() => new Date(anchor.getFullYear(), anchor.getMonth(), 1));
   const notified = useRef<Set<string>>(new Set());
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const searchPanelRef = useRef<HTMLDivElement>(null);
   const searchTriggerRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    setMiniMonth(new Date(anchor.getFullYear(), anchor.getMonth(), 1));
+  }, [anchor]);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 960px)");
+    const sync = () => setCalSidebarOpen(mq.matches);
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   const closeSearch = useCallback(() => {
     setSearchOpen(false);
@@ -417,60 +435,17 @@ export default function CalendarApp() {
   return (
     <VStack gap={0} className="cn-calendar">
       {mutationError && <Text role="alert" className="cn-calendar-mutation-error">{mutationError}</Text>}
-      <HStack as="header" gap={2} vAlign="center" wrap="wrap" className="cn-calendar-toolbar">
-        <Heading level={2}>{title}</Heading>
-        {timeZone && <span className="cn-calendar-timezone" title={`浏览器本地时区：${timeZone}`}>{timeZone}</span>}
-        <UIButton
-          onClick={() => shift(-1)}
-          aria-label="上一段时间"
-          className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 active:bg-slate-200"
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </UIButton>
-        <UIButton
-          onClick={() => setAnchor(new Date())}
-          className="rounded-lg border border-slate-200 px-3 py-1 text-sm text-slate-700 hover:bg-slate-100 active:bg-slate-200"
-        >
-          今天
-        </UIButton>
-        <UIButton
-          onClick={() => shift(1)}
-          aria-label="下一段时间"
-          className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 active:bg-slate-200"
-        >
-          <ChevronRight className="h-4 w-4" />
-        </UIButton>
-
-        <TabList role="tablist" aria-label="视图" value={view} onChange={value=>setView(value as CalendarView)} hasDivider={false} className="cn-calendar-view-tabs">
-          {(["day","week","month","year"] as CalendarView[]).map(value=><Tab key={value} value={value} label={value === "day" ? "日" : value === "week" ? "周" : value === "month" ? "月" : "年"}/>)}
-        </TabList>
-
-        <HStack gap={2} vAlign="center" className="ml-auto">
-          {offline && <span className="rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-700">离线模式（本地存储）</span>}
-          {/* Calendar filter chips */}
-          <div className="flex flex-wrap items-center gap-1">
-            {calendars.map((c) => {
-              const s = colorStyle(c.color);
-              const off = hidden.has(c.id);
-              return (
-                <UIButton
-                  key={c.id}
-                  onClick={() => toggleCalendar(c.id)}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs",
-                    off ? "border-slate-200 text-slate-400" : "border-slate-300 text-slate-700",
-                  )}
-                  title={off ? "显示" : "隐藏"}
-                >
-                  <span className={cn("h-2.5 w-2.5 rounded-full", off ? "bg-slate-300" : s.dot)} />
-                  {c.name}
-                </UIButton>
-              );
-            })}
-            <UIButton onClick={addCalendar} className="rounded-full p-1 text-slate-400 hover:bg-slate-100" title="新建日历">
-              <CalendarPlus className="h-4 w-4" />
-            </UIButton>
-          </div>
+      <HStack as="header" gap={2} vAlign="center" className="cn-calendar-toolbar">
+        <HStack gap={1.5} vAlign="center" className="cn-cal-toolbar-left">
+          <UIButton
+            onClick={() => setCalSidebarOpen((v) => !v)}
+            aria-label={calSidebarOpen ? "隐藏日历边栏" : "显示日历边栏"}
+            aria-expanded={calSidebarOpen}
+            className={cn("cn-cal-icon-btn", calSidebarOpen && "is-active")}
+            title={calSidebarOpen ? "隐藏日历边栏" : "显示日历边栏"}
+          >
+            <PanelLeft className="h-4 w-4" />
+          </UIButton>
 
           <UIButton
             onClick={() => {
@@ -478,73 +453,151 @@ export default function CalendarApp() {
               start.setHours(9, 0, 0, 0);
               setDraft(newDraft(start, new Date(start.getTime() + 60 * 60 * 1000)));
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-700"
+            aria-label="新建事件"
+            title="新建事件"
+            className="cn-cal-icon-btn"
           >
-            <Plus className="h-4 w-4" /> 新建事件
+            <Plus className="h-4 w-4" />
           </UIButton>
-        </HStack>
-      </HStack>
 
-      <HStack gap={2} vAlign="center" wrap="wrap" className="cn-calendar-quickbar">
-        <div
-          className={cn(
-            "cn-calendar-capture flex min-w-[260px] flex-1 items-center gap-2 rounded-lg border bg-white px-3 py-1.5",
-            quickError ? "border-red-300" : "border-slate-200",
-          )}
-        >
-          <Sparkles className={cn("h-4 w-4", quickError ? "text-red-400" : "text-blue-500")} />
-          <UIInput
-            value={quickText}
-            onChange={(e) => {
-              setQuickText(e.target.value);
-              if (quickError) setQuickError(false);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") runQuickAdd();
-            }}
-            aria-invalid={quickError}
-            placeholder={quickError ? "无法识别时间，已用原文新建，请补充时间" : "快速添加：明天 下午3点 和张三开会 1小时"}
-            className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400"
-          />
-          {quickText && (
-            <UIButton onClick={runQuickAdd} className="rounded-md bg-slate-900 px-2 py-0.5 text-xs text-white hover:bg-slate-700 active:bg-slate-600">
-              添加
-            </UIButton>
-          )}
+          <AstryxPopover
+            label="智能快速添加"
+            isOpen={quickOpen}
+            onOpenChange={setQuickOpen}
+            width={360}
+            padding={3}
+            content={
+              <div className="space-y-2.5">
+                <div className="text-xs font-medium text-slate-600">自然语言快速添加日程</div>
+                <div
+                  className={cn(
+                    "cn-calendar-capture flex items-center gap-2 rounded-lg border px-2.5 py-1.5",
+                    quickError ? "border-red-300" : "border-slate-200",
+                  )}
+                >
+                  <Sparkles className={cn("h-4 w-4 shrink-0", quickError ? "text-red-400" : "text-slate-400")} />
+                  <UIInput
+                    autoFocus
+                    value={quickText}
+                    onChange={(e) => {
+                      setQuickText(e.target.value);
+                      if (quickError) setQuickError(false);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        runQuickAdd();
+                        setQuickOpen(false);
+                      }
+                    }}
+                    aria-invalid={quickError}
+                    placeholder="如：明天 下午3点 和张三开会 1小时"
+                    className="min-w-0 flex-1 bg-transparent text-sm outline-none"
+                  />
+                </div>
+                <div className="flex items-center justify-between text-xs text-slate-400">
+                  <span>按 Enter 解析并编辑详情</span>
+                  <UIButton
+                    onClick={() => {
+                      runQuickAdd();
+                      setQuickOpen(false);
+                    }}
+                    className="rounded-md bg-blue-600 px-2.5 py-1 text-xs font-medium text-white"
+                  >
+                    添加
+                  </UIButton>
+                </div>
+              </div>
+            }
+          >
+            {(props) => (
+              <UIButton {...props} className="cn-cal-icon-btn" title="智能快速添加" aria-label="智能快速添加">
+                <Sparkles className="h-4 w-4" />
+              </UIButton>
+            )}
+          </AstryxPopover>
+
+          <Heading level={2} className="cn-cal-heading">
+            <span title={timeZone ? `当前时区：${timeZone}` : undefined}>{title}</span>
+          </Heading>
+        </HStack>
+
+        <div className="cn-cal-toolbar-center">
+          <TabList role="tablist" aria-label="视图" value={view} onChange={(value) => setView(value as CalendarView)} hasDivider={false} className="cn-calendar-view-tabs">
+            {(["day", "week", "month", "year"] as CalendarView[]).map((value) => (
+              <Tab key={value} value={value} label={value === "day" ? "日" : value === "week" ? "周" : value === "month" ? "月" : "年"} />
+            ))}
+          </TabList>
         </div>
 
-        <UIButton
-          ref={searchTriggerRef}
-          onClick={() => setSearchOpen((v) => !v)}
-          aria-expanded={searchOpen}
-          aria-haspopup="dialog"
-          className={cn(
-            "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm active:bg-slate-100",
-            searchOpen ? "border-slate-300 bg-white text-slate-900" : "border-slate-200 text-slate-600 hover:bg-white",
-          )}
-        >
-          <Search className="h-4 w-4" /> 搜索
-        </UIButton>
+        <HStack gap={1.5} vAlign="center" className="cn-cal-toolbar-right">
+          {offline && <span className="cn-cal-offline-badge">离线</span>}
+          {importNote && <span className="rounded-full bg-green-100 px-2.5 py-0.5 text-xs text-green-700">{importNote}</span>}
 
-        <UIButton
-          onClick={() => fileInputRef.current?.click()}
-          disabled={importing}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-600 hover:bg-white active:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
-          title="从 .ics 文件导入"
-        >
-          {importing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-          {importing ? "导入中…" : "导入"}
-        </UIButton>
-        <UIButton
-          onClick={exportIcs}
-          disabled={exporting}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-600 hover:bg-white active:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
-          title="导出为 .ics 文件"
-        >
-          {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-          {exporting ? "导出中…" : "导出"}
-        </UIButton>
-        {importNote && <span className="rounded bg-green-100 px-2 py-0.5 text-xs text-green-700">{importNote}</span>}
+          <UIButton
+            ref={searchTriggerRef}
+            onClick={() => setSearchOpen((v) => !v)}
+            aria-expanded={searchOpen}
+            aria-haspopup="dialog"
+            className={cn("cn-cal-search-pill", searchOpen && "is-active")}
+            title="搜索日程"
+          >
+            <Search className="h-3.5 w-3.5" />
+            <span className="cn-cal-search-label">搜索</span>
+          </UIButton>
+
+          <AstryxPopover
+            label="日历操作"
+            isOpen={moreOpen}
+            onOpenChange={setMoreOpen}
+            width={200}
+            padding={1}
+            content={
+              <div className="flex flex-col gap-0.5 py-1">
+                <UIButton
+                  onClick={() => {
+                    setMoreOpen(false);
+                    fileInputRef.current?.click();
+                  }}
+                  disabled={importing}
+                  className="flex w-full items-center justify-start gap-2 rounded-md px-2.5 py-1.5 text-sm hover:bg-slate-100"
+                >
+                  {importing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                  <span>{importing ? "导入中…" : "导入 .ics 日历"}</span>
+                </UIButton>
+                <UIButton
+                  onClick={() => {
+                    setMoreOpen(false);
+                    void exportIcs();
+                  }}
+                  disabled={exporting}
+                  className="flex w-full items-center justify-start gap-2 rounded-md px-2.5 py-1.5 text-sm hover:bg-slate-100"
+                >
+                  {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                  <span>{exporting ? "导出中…" : "导出全部 .ics"}</span>
+                </UIButton>
+              </div>
+            }
+          >
+            {(props) => (
+              <UIButton {...props} className="cn-cal-icon-btn" title="导入 / 导出 .ics" aria-label="导入或导出日历">
+                <MoreHorizontal className="h-4 w-4" />
+              </UIButton>
+            )}
+          </AstryxPopover>
+
+          <div className="cn-cal-nav-group" role="group" aria-label="日期翻页">
+            <UIButton onClick={() => shift(-1)} aria-label="上一段时间" className="cn-cal-nav-arrow">
+              <ChevronLeft className="h-3.5 w-3.5" />
+            </UIButton>
+            <UIButton onClick={() => setAnchor(new Date())} className="cn-cal-nav-today">
+              今天
+            </UIButton>
+            <UIButton onClick={() => shift(1)} aria-label="下一段时间" className="cn-cal-nav-arrow">
+              <ChevronRight className="h-3.5 w-3.5" />
+            </UIButton>
+          </div>
+        </HStack>
+
         <UIInput
           ref={fileInputRef}
           type="file"
@@ -559,7 +612,7 @@ export default function CalendarApp() {
 
         {/* Search dropdown */}
         {searchOpen && (
-          <Dialog isOpen onOpenChange={open=>{if(!open)closeSearch()}} width={640} padding={3} aria-label="搜索事件" className="cn-module-dialog">
+          <Dialog isOpen onOpenChange={(open) => { if (!open) closeSearch(); }} width={640} padding={3} aria-label="搜索事件" className="cn-module-dialog">
             <div className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-1.5">
               <Search className="h-4 w-4 text-slate-400" />
               <UIInput
@@ -618,62 +671,143 @@ export default function CalendarApp() {
         )}
       </HStack>
 
-      <div className="cn-calendar-body">
-        {view !== "year" && occurrences.length === 0 && (
-          <div className="cn-calendar-empty">
-            <VStack gap={2} hAlign="center" className="cn-calendar-empty-card">
-              <Text type="supporting">这段时间还没有事件</Text>
-              <UIButton
-                onClick={() => {
-                  const start = new Date(anchor);
-                  start.setHours(9, 0, 0, 0);
-                  setDraft(newDraft(start, new Date(start.getTime() + 60 * 60 * 1000)));
-                }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-600 shadow-sm hover:bg-slate-50 active:bg-slate-100"
-              >
-                <Plus className="h-4 w-4" /> 新建事件
-              </UIButton>
-            </VStack>
-          </div>
+      <div className="cn-calendar-shell">
+        {calSidebarOpen && (
+          <aside className="cn-cal-sidebar" aria-label="日历导航">
+            {/* macOS Mini Month */}
+            <div className="cn-cal-mini">
+              <div className="cn-cal-mini-head">
+                <span className="cn-cal-mini-title">
+                  {miniMonth.getFullYear()}年 {MONTHS[miniMonth.getMonth()]}
+                </span>
+                <div className="cn-cal-mini-arrows">
+                  <UIButton
+                    onClick={() => setMiniMonth((m) => addMonths(m, -1))}
+                    aria-label="上个月"
+                    className="cn-cal-mini-arrow"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                  </UIButton>
+                  <UIButton
+                    onClick={() => setMiniMonth((m) => addMonths(m, 1))}
+                    aria-label="下个月"
+                    className="cn-cal-mini-arrow"
+                  >
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </UIButton>
+                </div>
+              </div>
+              <div className="cn-cal-mini-weekdays">
+                {["日", "一", "二", "三", "四", "五", "六"].map((w) => (
+                  <span key={w}>{w}</span>
+                ))}
+              </div>
+              <div className="cn-cal-mini-grid">
+                {miniMonthGrid(miniMonth.getFullYear(), miniMonth.getMonth()).map((day, idx) => {
+                  if (!day) return <span key={idx} className="cn-cal-mini-empty" />;
+                  const today = isToday(day);
+                  const active = isSameDay(day, anchor);
+                  const has = eventDays.has(startOfDay(day).getTime());
+                  return (
+                    <UIButton
+                      key={day.getTime()}
+                      onClick={() => {
+                        setAnchor(day);
+                        if (view === "year") setView("day");
+                      }}
+                      aria-current={today ? "date" : undefined}
+                      className={cn(
+                        "cn-cal-mini-day",
+                        today && "is-today",
+                        active && !today && "is-selected",
+                      )}
+                    >
+                      <span>{day.getDate()}</span>
+                      {has && !today && <span className="cn-cal-mini-dot" />}
+                    </UIButton>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* macOS Calendar List with square colored checkboxes */}
+            <div className="cn-cal-list-sec">
+              <div className="cn-cal-list-head">
+                <span>我的日历</span>
+                <UIButton onClick={addCalendar} className="cn-cal-list-add" title="新建日历" aria-label="新建日历">
+                  <CalendarPlus className="h-3.5 w-3.5" />
+                </UIButton>
+              </div>
+              <div className="cn-cal-list">
+                {calendars.map((c) => {
+                  const colorKey = resolveColorKey(c.color);
+                  const cStyle = colorStyle(colorKey);
+                  const off = hidden.has(c.id);
+                  return (
+                    <UIButton
+                      key={c.id}
+                      onClick={() => toggleCalendar(c.id)}
+                      aria-pressed={!off}
+                      className={cn("cn-cal-list-item", off && "is-hidden")}
+                    >
+                      <span
+                        className="cn-cal-checkbox"
+                        style={{
+                          borderColor: cStyle.hex,
+                          backgroundColor: off ? "transparent" : cStyle.hex,
+                        }}
+                      >
+                        {!off && <Check className="h-3 w-3 text-white" strokeWidth={3} />}
+                      </span>
+                      <span className="cn-cal-list-name">{c.name}</span>
+                    </UIButton>
+                  );
+                })}
+              </div>
+            </div>
+          </aside>
         )}
-        {view === "year" ? (
-          <YearView
-            year={anchor.getFullYear()}
-            eventDays={eventDays}
-            onSelectDay={(day) => {
-              setAnchor(day);
-              setView("day");
-            }}
-            onSelectMonth={(month) => {
-              setAnchor(new Date(anchor.getFullYear(), month, 1));
-              setView("month");
-            }}
-          />
-        ) : view === "month" ? (
-          <MonthView
-            anchor={anchor}
-            occurrences={occurrences}
-            onCreate={(day) => {
-              const start = new Date(day);
-              start.setHours(9, 0, 0, 0);
-              setDraft(newDraft(start, new Date(start.getTime() + 60 * 60 * 1000)));
-            }}
-            onOpen={(occ) => setDraft(eventToDraft(occ.event))}
-            onMoveToDay={moveToDay}
-            onExpandDay={(day) => {
-              setAnchor(day);
-              setView("day");
-            }}
-          />
-        ) : (
-          <TimeGridView
-            days={view === "week" ? weekDays(anchor) : [startOfDay(anchor)]}
-            occurrences={occurrences}
-            onCreateRange={(start, end) => setDraft(newDraft(start, end))}
-            onOpen={(occ) => setDraft(eventToDraft(occ.event))}
-            onUpdate={quickUpdate}
-          />
-        )}
+
+        <div className="cn-calendar-body">
+          {view === "year" ? (
+            <YearView
+              year={anchor.getFullYear()}
+              eventDays={eventDays}
+              onSelectDay={(day) => {
+                setAnchor(day);
+                setView("day");
+              }}
+              onSelectMonth={(month) => {
+                setAnchor(new Date(anchor.getFullYear(), month, 1));
+                setView("month");
+              }}
+            />
+          ) : view === "month" ? (
+            <MonthView
+              anchor={anchor}
+              occurrences={occurrences}
+              onCreate={(day) => {
+                const start = new Date(day);
+                start.setHours(9, 0, 0, 0);
+                setDraft(newDraft(start, new Date(start.getTime() + 60 * 60 * 1000)));
+              }}
+              onOpen={(occ) => setDraft(eventToDraft(occ.event))}
+              onMoveToDay={moveToDay}
+              onExpandDay={(day) => {
+                setAnchor(day);
+                setView("day");
+              }}
+            />
+          ) : (
+            <TimeGridView
+              days={view === "week" ? weekDays(anchor) : [startOfDay(anchor)]}
+              occurrences={occurrences}
+              onCreateRange={(start, end) => setDraft(newDraft(start, end))}
+              onOpen={(occ) => setDraft(eventToDraft(occ.event))}
+              onUpdate={quickUpdate}
+            />
+          )}
+        </div>
       </div>
 
       {draft && (

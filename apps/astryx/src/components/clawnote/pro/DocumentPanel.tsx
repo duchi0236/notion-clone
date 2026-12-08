@@ -252,6 +252,8 @@ export function DocumentPanel({
 
   const currentDoc = doc;
   const breadcrumbs = buildBreadcrumbs(docs ?? [], currentDoc);
+  const fullBreadcrumbLabel = breadcrumbs.map((item) => docDisplayTitle(item)).join(" / ");
+  const displayBreadcrumbs = breadcrumbs.length > 2 ? breadcrumbs.slice(-2) : breadcrumbs;
 
   return (
     <div className="cn-document-panel flex h-full min-w-0 bg-transparent">
@@ -259,10 +261,16 @@ export function DocumentPanel({
         <HStack as="header" gap={3} vAlign="center" justify="between" className="cn-document-toolbar">
           <HStack gap={1} vAlign="center" className="cn-document-location">
             {onToggleNavigation && <UIButton className="cn-icon-button" title="显示页面导航" aria-label="显示页面导航" onClick={onToggleNavigation}><Menu size={19} /></UIButton>}
-            {breadcrumbs.map((item, index) => (
+            {breadcrumbs.length > 2 && (
+              <span className="flex shrink-0 items-center gap-1 text-slate-400" title={fullBreadcrumbLabel}>
+                <span>···</span>
+                <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-300" />
+              </span>
+            )}
+            {displayBreadcrumbs.map((item, index) => (
               <span key={item.id} className="flex min-w-0 items-center gap-1">
                 {index > 0 && <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-300" />}
-                <span className={index === breadcrumbs.length - 1 ? "truncate text-slate-900" : "truncate"}>{docDisplayTitle(item)}</span>
+                <span className={index === displayBreadcrumbs.length - 1 ? "truncate font-medium text-slate-900" : "truncate text-slate-500"}>{docDisplayTitle(item)}</span>
               </span>
             ))}
           </HStack>
@@ -304,6 +312,26 @@ export function DocumentPanel({
           {doc.coverImage && <div className="cn-document-cover">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={doc.coverImage} alt="" />
+            {workspaceId && !locked && (
+              <div className="cn-document-cover-actions" role="group" aria-label="封面操作">
+                <UIButton
+                  type="button"
+                  className="cn-document-cover-btn"
+                  onClick={() => setCoverDocumentKey(doc.clientKey ?? doc.id)}
+                >
+                  <Image size={14} aria-hidden="true" />
+                  <span>更换封面</span>
+                </UIButton>
+                <UIButton
+                  type="button"
+                  className="cn-document-cover-btn cn-document-cover-btn-remove"
+                  onClick={() => updateDoc({ coverImage: null })}
+                >
+                  <Trash2 size={14} aria-hidden="true" />
+                  <span>移除封面</span>
+                </UIButton>
+              </div>
+            )}
           </div>}
 
         <div className="cn-document-page mx-auto max-w-[820px] px-6 pb-28 pt-8 sm:px-10 lg:pt-10" data-gallery-document={/data-(?:asset|collection)-gallery=/.test(doc.html) || undefined}>
@@ -313,7 +341,19 @@ export function DocumentPanel({
             onClose={() => setCoverDocumentKey(null)}
             onChange={coverImage => { updateDoc({ coverImage }); setCoverDocumentKey(null); }}
           />, document.body)}
-          <div className="mb-7">
+          <div className="cn-document-header mb-7">
+            {workspaceId && !locked && !doc.coverImage && (
+              <div className="cn-document-quick-actions" role="group" aria-label="页面快捷设置">
+                <UIButton
+                  type="button"
+                  className="cn-document-quick-btn"
+                  onClick={() => setCoverDocumentKey(doc.clientKey ?? doc.id)}
+                >
+                  <Image size={14} aria-hidden="true" />
+                  <span>添加封面</span>
+                </UIButton>
+              </div>
+            )}
             <div className="cn-document-heading flex items-start gap-3">
               <div ref={iconPickerWrapRef} className="cn-document-icon relative mt-1">
                 <UIButton

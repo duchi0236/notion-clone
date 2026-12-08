@@ -125,12 +125,10 @@ export function ProductionSchedule({ rows, statusLabel, onOpenStage }: {
             <UIButton type="button" className="cn-production-button" aria-label="下一时段" onClick={() => setPeriod(day => addDays(day, dayCount))}><ChevronRight size={15} aria-hidden="true" /></UIButton>
           </div>
           <label className="cn-production-gantt-view">
-            <CalendarDays size={15} aria-hidden="true" />
             <UISelect aria-label="排期视图" value={dayCount} onChange={event => setDayCount(Number(event.target.value))}>
               <option value={7}>周视图</option>
               <option value={14}>双周视图</option>
             </UISelect>
-            <ChevronDown size={13} aria-hidden="true" />
           </label>
           <UIButton type="button" className="cn-production-button" onClick={goToToday}>今天</UIButton>
         </HStack>
@@ -172,7 +170,7 @@ export function ProductionSchedule({ rows, statusLabel, onOpenStage }: {
                     <UIButton type="button" title={title} onClick={() => onOpenStage(row.id)}>{title}</UIButton>
                   </th>
                   <TableCell className="cn-production-gantt-fixed cn-production-gantt-status">
-                    <Badge variant={status === "accepted" ? "green" : status === "in_progress" ? "blue" : "neutral"} label={statusLabel[status] ?? (status || "未知")} className="cn-production-badge" data-state={status}/>
+                    <Badge variant={status === "accepted" ? "green" : "neutral"} label={statusLabel[status] ?? (status || "未知")} className="cn-production-badge" data-state={status}/>
                   </TableCell>
                   <TableCell colSpan={dayCount} className="cn-production-gantt-timeline">
                     <Grid columns={dayCount} gap={0} className="cn-production-gantt-track">
@@ -223,7 +221,7 @@ export function ProductionSchedule({ rows, statusLabel, onOpenStage }: {
                 <li key={row.id}>
                   <UIButton type="button" className="cn-production-schedule-row" onClick={() => onOpenStage(row.id)}>
                     <strong>{rowTitle(row)}</strong>
-                    <Badge variant={status === "accepted" ? "green" : status === "in_progress" ? "blue" : "neutral"} label={statusLabel[status] ?? (status || "未知")} className="cn-production-badge" data-state={status}/>
+                    <Badge variant={status === "accepted" ? "green" : "neutral"} label={statusLabel[status] ?? (status || "未知")} className="cn-production-badge" data-state={status}/>
                     <span className="cn-production-schedule-actual">
                       {typeof actualEnd === "string" ? `${formatDateTime(actualEnd)} 完成`
                         : typeof actualStart === "string" ? `${formatDateTime(actualStart)} 开始` : ""}

@@ -94,7 +94,7 @@ export function DocumentDatabaseGallery({ workspaceId, collectionId, viewId, onO
         : current.gallery.cards.length ? (
           <ul className="cn-database-gallery-cards">
             {current.gallery.cards.map(card => {
-              const content = <>
+              const content = <span className="cn-database-card-inner">
                 <div className="cn-database-card-cover">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {card.coverImage ? <img src={card.coverImage} alt="" loading="lazy" /> : <FileText size={22} aria-hidden="true" />}
@@ -106,7 +106,7 @@ export function DocumentDatabaseGallery({ workspaceId, collectionId, viewId, onO
                     <dd data-property-type={property.type}>{property.value}</dd>
                   </div>)}
                 </dl>}
-              </>;
+              </span>;
               return <li key={card.rowId}>
                 {card.id ? <a className="cn-database-page-card" href={pageUrl(card.id)} onClick={event => {
                   if (!onOpenPage || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;

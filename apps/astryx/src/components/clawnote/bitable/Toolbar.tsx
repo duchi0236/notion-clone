@@ -138,7 +138,7 @@ function Popover({
   const [open, setOpen] = useState(false);
   return <AstryxPopover label={label} isOpen={open} onOpenChange={setOpen} width={wide ? 480 : 416} padding={3}
     content={<div className="cn-table-popover-content">{typeof children === "function" ? children(() => setOpen(false)) : children}</div>}>
-    {props => <UIButton {...props} label={label} icon={icon} className={cn("inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm",active ? "border-blue-300 bg-blue-50 text-blue-700" : "border-slate-200 text-slate-600 hover:bg-slate-50")} />}
+    {props => <UIButton {...props} label={label} icon={icon} className={cn("inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm transition-colors",active ? "border-blue-200 bg-blue-50 text-blue-700" : "border-transparent text-slate-600 hover:bg-slate-100")} />}
   </AstryxPopover>;
 }
 

@@ -1,21 +1,21 @@
 "use client";
 import { UIButton } from '@/components/clawnote/ui/controls';
-import {HStack,VStack} from '@astryxdesign/core/Stack';
-import {Badge} from '@astryxdesign/core/Badge';
+import { HStack, VStack } from '@astryxdesign/core/Stack';
 import { Card } from "@astryxdesign/core/Card";
 
 import { cn } from "@/lib/utils";
 import {
-DragDropContext,
-Draggable,
-Droppable,
-type DragUpdate,
-type DropResult,
+  DragDropContext,
+  Draggable,
+  Droppable,
+  type DragUpdate,
+  type DropResult,
 } from "@hello-pangea/dnd";
-import { GripVertical,Plus } from "lucide-react";
+import { GripVertical, Plus } from "lucide-react";
 import { useState } from "react";
 import { CellValue } from "./Cell";
-import type { BitableContext,Field,Row,SelectOption } from "./types";
+import { optionColor } from "./fieldMeta";
+import type { BitableContext, Field, Row, SelectOption } from "./types";
 
 const UNGROUPED = "__ungrouped__";
 
@@ -114,11 +114,14 @@ export function KanbanView({
         {columns.map(col => {
           const items = grouped.get(col.key) ?? [];
           const color = col.option?.color ?? "gray";
-          const variant = ["blue","cyan","green","orange","pink","purple","red","teal","yellow"].includes(color) ? color as "blue" : "neutral";
+          const colStyle = optionColor(color);
           const dropAtEnd = dropTarget !== null && dropTarget.col === col.key && dropTarget.index >= items.length;
           return <Card key={col.key} padding={0} variant="muted" className="cn-kanban-column" aria-label={col.option?.name ?? "未分组"}>
             <HStack gap={2} justify="between" className="cn-kanban-column-heading">
-              <Badge variant={variant} label={col.option?.name ?? "未分组"}/>
+              <span className={cn("cn-chip cn-kanban-col-badge", colStyle.chip)}>
+                <span className={cn("cn-chip-dot", colStyle.dot)} aria-hidden="true" />
+                <span>{col.option?.name ?? "未分组"}</span>
+              </span>
               <span className="cn-kanban-count" aria-label={`${items.length} 条记录`}>{items.length}</span>
             </HStack>
             <Droppable droppableId={col.key}>

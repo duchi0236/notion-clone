@@ -1,7 +1,8 @@
 "use client";
-import {Grid} from '@astryxdesign/core/Grid';
-import {Card} from '@astryxdesign/core/Card';
-import {UIButton} from '@/components/clawnote/ui/controls';
+import { Grid } from '@astryxdesign/core/Grid';
+import { Card } from '@astryxdesign/core/Card';
+import { UIButton } from '@/components/clawnote/ui/controls';
+import { cn } from '@/lib/utils';
 
 import { MONTHS, isToday, miniMonthGrid, startOfDay } from "./dates";
 
@@ -24,7 +25,10 @@ export function YearView({
         <Card padding={3} variant="transparent" className="cn-year-month" key={month}>
           <UIButton
             onClick={() => onSelectMonth(month)}
-            className="cn-year-month-label mb-1 text-sm font-semibold hover:underline"
+            className={cn(
+              "cn-year-month-label mb-1 text-sm font-semibold hover:underline",
+              year === new Date().getFullYear() && month === new Date().getMonth() && "is-current-month",
+            )}
           >
             {MONTHS[month]}
           </UIButton>

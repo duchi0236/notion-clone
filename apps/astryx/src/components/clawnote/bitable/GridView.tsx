@@ -316,7 +316,7 @@ function AggFooterCell({
   const value=agg === "none" ? "" : aggregate(agg,field,rows,schema);
   const options = aggOptions(field).map(value => ({ value, label: value === "none" ? "汇总" : AGG_LABELS[value] }));
   const compact = (field.width ?? 160) < 96;
-  return <TableCell className="cn-grid-aggregate">
+  return <TableCell className="cn-grid-aggregate" data-empty={agg === "none" ? "true" : "false"}>
     {compact ? (
       <DropdownMenu menuWidth={144} placement="above" button={{
         label: agg === "none" ? `${field.name}汇总` : `${field.name}汇总：${AGG_LABELS[agg]}`,

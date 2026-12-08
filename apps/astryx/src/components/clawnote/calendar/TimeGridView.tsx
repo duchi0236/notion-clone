@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { localTimeAtMinute, passedDragThreshold } from "./time-grid-utils";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
-import { colorStyle } from "./colors";
+import { resolveColorKey } from "./colors";
 import type { Occurrence } from "./types";
 import { WEEKDAYS, fmtHour, fmtTime, isSameDay, isToday, startOfDay } from "./dates";
 
@@ -204,38 +204,45 @@ export function TimeGridView({
   return (
     <VStack gap={0} className="cn-time-grid flex h-full flex-col">
       {/* Header: weekday + date */}
-      <HStack gap={0} align="stretch" className="flex border-b border-slate-200 pr-3">
+      <HStack gap={0} align="stretch" className="cn-time-header flex pr-3">
         <div className="w-14 shrink-0" />
-        {days.map((day) => (
-          <div key={day.getTime()} className="flex-1 py-2 text-center">
-            <div className="text-xs text-slate-500">{WEEKDAYS[day.getDay()]}</div>
-            <div aria-current={isToday(day) ? "date" : undefined}
-              className="cn-time-day mx-auto mt-0.5 inline-flex h-7 w-7 items-center justify-center rounded-full text-sm text-slate-800">
-              {day.getDate()}
+        {days.map((day) => {
+          const weekend = day.getDay() === 0 || day.getDay() === 6;
+          const today = isToday(day);
+          return (
+            <div key={day.getTime()} className={cn("cn-time-header-col flex-1 py-2 text-center", weekend && "is-weekend")}>
+              <div className={cn("cn-time-weekday text-xs", today && "is-today")}>{WEEKDAYS[day.getDay()]}</div>
+              <div
+                aria-current={today ? "date" : undefined}
+                className="cn-time-day mx-auto mt-0.5 inline-flex h-7 w-7 items-center justify-center rounded-full text-sm font-medium"
+              >
+                {day.getDate()}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </HStack>
 
       {/* All-day row */}
       {allDay.length > 0 && (
-        <HStack gap={0} align="stretch" className="flex border-b border-slate-200 bg-slate-50/50">
-          <div className="flex w-14 shrink-0 items-center justify-end pr-2 text-[10px] text-slate-400">全天</div>
+        <HStack gap={0} align="stretch" className="cn-time-allday-row flex">
+          <div className="cn-time-allday-label flex w-14 shrink-0 items-center justify-end pr-2 text-xs">全天</div>
           {days.map((day) => {
             const dayStart = startOfDay(day).getTime();
             const dayEnd = localTimeAtMinute(day, DAY_MIN).getTime();
             const items = allDay.filter((o) => o.start.getTime() < dayEnd && o.end.getTime() > dayStart);
             return (
-              <div key={day.getTime()} className="flex-1 space-y-0.5 border-l border-slate-100 p-1">
+              <div key={day.getTime()} className="cn-time-allday-cell flex-1 space-y-1 p-1">
                 {items.map((occ) => {
-                  const c = colorStyle(occ.event.color);
+                  const colorKey = resolveColorKey(occ.event.color);
                   return (
                     <UIButton
                       key={occ.key}
+                      data-cal-color={colorKey}
                       onClick={() => onOpen(occ)}
-                      className={cn("block w-full truncate rounded px-1.5 py-0.5 text-left text-[11px] text-white", c.dot)}
+                      className="cn-cal-pill is-allday"
                     >
-                      {occ.event.title}
+                      <span className="cn-cal-pill-title">{occ.event.title}</span>
                     </UIButton>
                   );
                 })}
@@ -270,7 +277,7 @@ export function TimeGridView({
                 ref={(el) => {
                   colRefs.current[dayIndex] = el;
                 }}
-                className="relative flex-1 cursor-cell border-l border-slate-100"
+                className={cn("cn-time-day-col relative flex-1 cursor-cell", (day.getDay() === 0 || day.getDay() === 6) && "is-weekend")}
                 onMouseDown={(e) => {
                   if (e.button !== 0 || e.target !== e.currentTarget) return;
                   const m = yToMinutes(dayIndex, e.clientY);
@@ -279,7 +286,7 @@ export function TimeGridView({
               >
                 {/* Hour lines */}
                 {Array.from({ length: 24 }, (_, h) => (
-                  <div key={h} className="pointer-events-none border-b border-slate-100" style={{ height: HOUR_H }} />
+                  <div key={h} className="cn-time-hour-slot pointer-events-none" style={{ height: HOUR_H }} />
                 ))}
 
                 {/* Now indicator */}
@@ -300,7 +307,7 @@ export function TimeGridView({
 
                 {/* Timed events */}
                 {dayOccs.map((occ) => {
-                  const c = colorStyle(occ.event.color);
+                  const colorKey = resolveColorKey(occ.event.color);
                   const lay = layout.get(occ.key) ?? { col: 0, cols: 1 };
                   const isDragging = (drag?.mode === "move" || drag?.mode === "resize") && drag.key === occ.key;
 
@@ -318,7 +325,7 @@ export function TimeGridView({
                   const widthPct = 100 / lay.cols;
                   const timeLabel = isDragging ? `${fmtMin(startMin)} – ${fmtMin(endMin)}` : fmtTime(occ.start);
                   return (
-                    <Card padding={0} variant="transparent" data-event-key={occ.key}
+                    <Card padding={0} variant="transparent" data-event-key={occ.key} data-cal-color={colorKey}
                       key={occ.key}
                       role="button"
                       tabIndex={0}
@@ -350,22 +357,20 @@ export function TimeGridView({
                         }
                       }}
                       className={cn(
-                        "group absolute cursor-grab overflow-hidden rounded-md border-l-2 px-1.5 py-0.5 text-[11px] leading-4 shadow-sm active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
-                        c.soft,
-                        c.border,
-                        c.text,
+                        "cn-cal-time-block group absolute cursor-grab overflow-hidden active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2",
                         !isDragging && !reduced && "transition-[top,height] duration-150",
-                        isDragging && "opacity-80 ring-2 ring-blue-400",
+                        isDragging && "is-dragging",
                       )}
                       style={{
                         top: (startMin / 60) * HOUR_H,
-                        height: Math.max(((endMin - startMin) / 60) * HOUR_H, 16),
+                        height: Math.max(((endMin - startMin) / 60) * HOUR_H, 20),
                         left: `calc(${lay.col * widthPct}% + 2px)`,
                         width: `calc(${widthPct}% - 4px)`,
                       }}
                     >
-                      <div className="truncate font-medium">{occ.event.title}</div>
-                      <div className="truncate opacity-70">{timeLabel}</div>
+                      <span className="cn-cal-time-bar" aria-hidden="true" />
+                      <div className="cn-cal-time-title truncate font-medium">{occ.event.title}</div>
+                      <div className="cn-cal-time-meta truncate">{timeLabel}</div>
                       {/* Resize handle */}
                       <div
                         onMouseDown={(e) => {
@@ -397,10 +402,10 @@ function NowLine() {
     return () => clearInterval(t);
   }, []);
   return (
-    <div className="pointer-events-none absolute inset-x-0 z-10" style={{ top: (min / 60) * HOUR_H }}>
+    <div className="cn-time-now pointer-events-none absolute inset-x-0 z-10" style={{ top: (min / 60) * HOUR_H }}>
       <div className="relative">
-        <div className="absolute -left-1 -top-1 h-2 w-2 rounded-full bg-red-500" />
-        <div className="border-t border-red-500" />
+        <div className="cn-time-now-dot" />
+        <div className="cn-time-now-line" />
       </div>
     </div>
   );

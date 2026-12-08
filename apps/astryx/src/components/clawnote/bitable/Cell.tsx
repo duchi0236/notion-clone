@@ -69,7 +69,12 @@ function Chip({ field, id }: { field: Field; id: unknown }) {
   const opt = findOption(field, id);
   if (!opt) return null;
   const c = optionColor(opt.color);
-  return <span className={cn("inline-block rounded px-1.5 py-0.5 text-xs", c.chip)}>{opt.name}</span>;
+  return (
+    <span className={cn("cn-chip", c.chip)}>
+      <span className={cn("cn-chip-dot", c.dot)} aria-hidden="true" />
+      <span>{opt.name}</span>
+    </span>
+  );
 }
 
 function asAttachments(value: unknown): AttachmentValue[] {
@@ -142,7 +147,7 @@ export function CellValue({
     }
     case "checkbox":
       return (
-        <span className={cn("inline-flex h-4 w-4 items-center justify-center rounded border", value ? "border-blue-500 bg-blue-500 text-white" : "border-slate-300")}>
+        <span className={cn("cn-bitable-check inline-flex h-4 w-4 items-center justify-center rounded", value ? "is-checked" : "is-unchecked")}>
           {value ? "✓" : ""}
         </span>
       );
@@ -190,8 +195,8 @@ export function CellValue({
       return value ? <span className="truncate text-blue-600">{String(value)}</span> : null;
     case "person":
       return value ? (
-        <span className="inline-flex items-center gap-1">
-          <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-slate-200 text-[10px] text-slate-600">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="cn-person-avatar inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-medium">
             {String(value).slice(0, 1)}
           </span>
           <span className="truncate">{String(value)}</span>

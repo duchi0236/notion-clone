@@ -56,11 +56,11 @@
 }
 .claw-product .cn-document-tags-row::before { content: none; }
 .claw-product .cn-document-tags-row > .cn-document-tags-label {
-  padding: 0 0 0 24px;
+  padding: 0;
   border-radius: 0;
   color: var(--cn-secondary);
   background: transparent;
-  font-size: 14px;
+  font-size: 12px;
   line-height: 22px;
   font-weight: 400;
 }
@@ -139,11 +139,13 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 32px;
-  padding: 4px 6px;
+  min-height: 34px;
+  padding: 4px 8px;
+  border-radius: 0 !important;
   border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
   color: var(--cn-secondary);
-  font-size: 14px;
+  font-size: 13px;
   line-height: 20px;
   font-weight: 400;
 }
@@ -151,6 +153,20 @@
   border-bottom-color: var(--cn-ink);
   color: var(--cn-ink);
   font-weight: 500;
+}
+.cn-html-source,
+.cn-html-document .cn-ui-textarea-field { width: 100%; }
+.cn-html-document .cn-ui-textarea { background: #1f1f1d !important; border: 1px solid var(--cn-divider); border-radius: 10px; padding: 12px 14px; }
+.cn-html-document .cn-ui-textarea textarea {
+  min-height: 66vh !important;
+  height: 66vh !important;
+  width: 100%;
+  background: transparent !important;
+  color: #e6e6e4 !important;
+  font-family: var(--cn-font-code);
+  font-size: 13px;
+  line-height: 1.65;
+  resize: vertical;
 }
 .cn-html-actions { display: flex; flex-wrap: wrap; gap: 2px; margin-left: auto; }
 .cn-html-actions > button {

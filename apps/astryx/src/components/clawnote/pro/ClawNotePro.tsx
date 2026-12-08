@@ -254,7 +254,7 @@ export default function ClawNotePro() {
   }
 
   return (
-    <div className="claw-product" data-view={view}>
+    <div className="claw-product" data-view={view} data-design="soft-white">
       <a className="cn-skip-link" href="#workspace-content">跳转到内容</a>
       <div className="cn-workspace" data-collapsed={sidebarCollapsed}>
       <aside id="workspace-navigation" className="cn-sidebar" data-level={moduleNavigationOpen ? view : "root"} aria-label={moduleNavigationOpen ? `${moduleLabel}导航` : "工作空间导航"} onKeyDown={event => {
@@ -264,10 +264,19 @@ export default function ClawNotePro() {
         else { setSidebarCollapsed(true); requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(".cn-collapse")?.focus()); }
       }}>
         <div className="cn-sidebar-brand">
-          {moduleNavigationOpen ? <div className="cn-sidebar-heading">{view === "bitable" ? <Grid3x3 size={16} /> : view === "ai" ? <Bot size={16} /> : <FileText size={16} />}<span>{moduleLabel}</span></div> : <UIButton className="cn-brand" onClick={() => setView("home")} aria-label="ClawNote 主页">
-            <span className="cn-brand-mark"><BookOpen size={19} strokeWidth={1.8} /></span>
-            <span className="cn-brand-name">ClawNote<span title={store.workspace?.name}>{store.workspace?.name || "文档工作区"}</span></span>
-          </UIButton>}
+          {moduleNavigationOpen ? (
+            <div className="cn-sidebar-heading">
+              <UIButton className="cn-icon-button cn-sidebar-back" onClick={backToMainNavigation} aria-label="返回功能导航" title="返回功能导航 (Esc)" aria-controls="workspace-primary-navigation">
+                <ArrowLeft size={16} />
+              </UIButton>
+              <span>{moduleLabel}</span>
+            </div>
+          ) : (
+            <UIButton className="cn-brand" onClick={() => setView("home")} aria-label="ClawNote 主页">
+              <span className="cn-brand-mark"><BookOpen size={19} strokeWidth={1.8} /></span>
+              <span className="cn-brand-name">ClawNote<span title={store.workspace?.name}>{store.workspace?.name || "文档工作区"}</span></span>
+            </UIButton>
+          )}
           {!moduleNavigationOpen && <UIButton className="cn-icon-button cn-collapse" aria-controls="workspace-navigation" aria-expanded={!sidebarCollapsed} onClick={() => setSidebarCollapsed(!sidebarCollapsed)} aria-label={sidebarCollapsed ? "展开侧栏" : "收起侧栏"} title={sidebarCollapsed ? "展开侧栏" : "收起侧栏"}>
             {sidebarCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
           </UIButton>}
@@ -338,9 +347,7 @@ export default function ClawNotePro() {
         {view === "ai" && <div className="cn-module-navigation" hidden={!moduleNavigationOpen}><AgentSidebar tab={aiTab} setTab={setAiTab} /></div>}
         <div className="cn-sidebar-footer">
           <div className="cn-sidebar-tools">
-            {moduleNavigationOpen && <UIButton className="cn-icon-button cn-sidebar-back" onClick={backToMainNavigation} aria-label="返回功能导航" title="返回功能导航" aria-controls="workspace-primary-navigation"><ArrowLeft size={16} /></UIButton>}
             <UIButton className="cn-icon-button" onClick={toggleTheme} aria-label={dark ? "浅色模式" : "深色模式"} title={dark ? "浅色模式" : "深色模式"}>{dark ? <Sun size={16} /> : <Moon size={16} />}</UIButton>
-            <UIButton className="cn-icon-button" data-active={glass} onClick={toggleGlass} aria-label={glass ? "关闭玻璃质感" : "液体玻璃"} title="玻璃质感"><Droplets size={16} /></UIButton>
             <UIButton className="cn-icon-button" data-active={view === "settings"} onClick={() => setView("settings")} aria-label="设置" title="设置"><Settings size={16} /></UIButton>
           </div>
           <Link href="/account" className="cn-account"><span className="cn-account-avatar">C</span><span>我的工作空间<small>账户与偏好设置</small></span><ChevronRight size={14} /></Link>
@@ -571,9 +578,19 @@ function MobileTab({ active, onClick, icon, label }: { active: boolean; onClick:
 }
 
 function DirectoryStatus({ status, error, onRetry }: { status: string; error: string; onRetry: () => unknown }) {
+  const loginHref = typeof window !== "undefined"
+    ? `/login?callbackUrl=${encodeURIComponent(window.location.pathname + window.location.search + window.location.hash)}`
+    : "/login";
   return <VStack gap={2} className="cn-directory-status" role={status === "loading" ? "status" : "alert"}>
     <Text type="label" weight="medium">{status === "loading" ? "正在加载文档目录…" : status === "forbidden" ? "无法访问这个文档工作区" : "文档目录加载失败"}</Text>
-    {status !== "loading" && <><Text>{error}</Text><Text type="supporting">未将请求失败当作空文档库。请检查连接或使用有权限的账户。</Text><UIButton onClick={() => void onRetry()}>重试加载</UIButton></>}
+    {status !== "loading" && <>
+      <Text>{error}</Text>
+      <Text type="supporting">未将请求失败当作空文档库。请检查连接或使用有权限的账户。</Text>
+      <HStack gap={2}>
+        {status === "forbidden" && <UIButton className="cn-route-primary" onClick={() => window.location.assign(loginHref)}>前往登录</UIButton>}
+        <UIButton onClick={() => void onRetry()}>重试加载</UIButton>
+      </HStack>
+    </>}
   </VStack>;
 }
 

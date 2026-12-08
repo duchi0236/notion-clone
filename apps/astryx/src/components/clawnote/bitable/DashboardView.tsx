@@ -88,18 +88,18 @@ function CondSelect({
 
 // OPTION_COLORS 的 dot 色对应实色（SVG fill 需要具体色值）。
 const DOT_HEX: Record<string, string> = {
-  gray: "#94a3b8",
-  red: "#ef4444",
-  orange: "#f97316",
-  yellow: "#eab308",
-  green: "#22c55e",
-  teal: "#14b8a6",
-  blue: "#3b82f6",
-  purple: "#a855f7",
-  pink: "#ec4899",
+  gray: "#787774",
+  red: "#d44c47",
+  orange: "#c96442",
+  yellow: "#b4822c",
+  green: "#448361",
+  teal: "#4c7c77",
+  blue: "#5f5e5b",
+  purple: "#8a6d8d",
+  pink: "#b86b77",
 };
 // 非 select 分组时循环使用的调色板。
-const PALETTE = ["#3b82f6", "#22c55e", "#f97316", "#a855f7", "#14b8a6", "#ef4444", "#eab308", "#ec4899", "#94a3b8"];
+const PALETTE = ["#5f5e5b", "#448361", "#c96442", "#b4822c", "#8a6d8d", "#d44c47", "#4c7c77", "#9a7b63", "#787774"];
 
 const NUMERIC_TYPES = new Set<Field["type"]>(["number", "currency", "rating", "progress", "autoNumber", "formula"]);
 const CHART_KINDS: { kind: ChartKind; label: string }[] = [

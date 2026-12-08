@@ -43,7 +43,7 @@
   }
   .cn-mobile-nav .cn-ui-button svg { width: 16px; height: 16px; }
   .cn-mobile-nav .cn-ui-button[aria-current="page"] {
-    color: #225b9c;
+    color: var(--cn-ink);
     font-weight: 500;
     background: transparent;
   }
@@ -134,8 +134,8 @@
     white-space: nowrap;
   }
   .claw-product .cn-ai-workspace > nav[aria-label="AI 工作区"] .cn-ui-button[aria-current="page"] {
-    background: #eaf1fa;
-    color: #225b9c;
+    background: var(--cn-selection);
+    color: var(--cn-ink);
     font-weight: 500;
   }
   .claw-product .cn-table-toolbar,

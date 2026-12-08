@@ -78,7 +78,7 @@ export function HtmlDocView({ html, onChange }: { html: string; onChange: (html:
           <UIButton onClick={embedUrl} className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm text-slate-500 hover:bg-slate-100" title="内嵌网址">
             <Link2 className="h-4 w-4" /> 网址
           </UIButton>
-          <UIButton onClick={aiGenerate} disabled={busy} className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm text-indigo-600 hover:bg-indigo-50 disabled:opacity-50" title="AI 生成整页 HTML">
+          <UIButton onClick={aiGenerate} disabled={busy} className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm text-slate-600 hover:bg-slate-100 disabled:opacity-50" title="AI 生成整页 HTML">
             <Sparkles className="h-4 w-4" /> {busy ? "生成中…" : "AI 生成"}
           </UIButton>
           <UIButton onClick={openFull} className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm text-slate-500 hover:bg-slate-100" title="在新标签页全屏打开">
@@ -98,9 +98,10 @@ export function HtmlDocView({ html, onChange }: { html: string; onChange: (html:
       ) : (
         <UITextarea
           value={srcDoc}
+          rows={24}
           onChange={(e) => onChange(ensureSentinel(e.target.value))}
           spellCheck={false}
-          className="min-h-[70vh] w-full flex-1 rounded-xl border border-slate-200 bg-slate-950 p-4 font-mono text-[13px] leading-relaxed text-slate-100 outline-none"
+          className="cn-html-source w-full flex-1 font-mono text-[13px] leading-relaxed outline-none"
           placeholder="粘贴 / 编写完整 HTML（含 <style> 与 <script>）…"
         />
       )}

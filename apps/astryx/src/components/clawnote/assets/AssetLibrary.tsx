@@ -88,11 +88,13 @@ function AssetGrid({ assets, pick, selection, action, onSelect }: { assets: Work
       {assets.map(asset => (
         <li key={asset.id}>
           <UIButton type="button" className="cn-asset-tile" onClick={() => onSelect(asset)} aria-label={`${action ?? (selection ? "选择" : pick ? "插入" : "查看")} ${asset.name}`} aria-pressed={selection?.has(asset.id)} title={asset.name}>
-            <AssetArtwork asset={asset} />
-            <div className="cn-asset-tile-caption">
-              <strong>{asset.name}</strong>
-              <span>{asset.extension.toUpperCase()} · {formatSize(asset.size)}{!pick && asset.tags.length > 0 ? ` · ${asset.tags.join("、")}` : ""}</span>
-            </div>
+            <span className="cn-asset-tile-inner">
+              <AssetArtwork asset={asset} />
+              <div className="cn-asset-tile-caption">
+                <strong>{asset.name}</strong>
+                <span>{asset.extension.toUpperCase()} · {formatSize(asset.size)}{!pick && asset.tags.length > 0 ? ` · ${asset.tags.join("、")}` : ""}</span>
+              </div>
+            </span>
           </UIButton>
         </li>
       ))}

@@ -185,7 +185,7 @@ export function AgentSkillPanel() {
                 setEnabledSkills(availableSkills.map((skill) => skill.id));
                 setSaveState("idle");
               }}
-              className="rounded-md px-2 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60"
+              className="rounded-md px-2 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950"
             >
               全部启用
             </UIButton>
@@ -200,7 +200,7 @@ export function AgentSkillPanel() {
                   <UIButton
                     type="button"
                     onClick={() => setSelectedId(skill.id)}
-                    className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500/60"
+                    className="cn-skill-item flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left"
                   >
                     <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg [&_svg]:h-4 [&_svg]:w-4", selected ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600")}>
                       {SKILL_ICONS[skill.id] ?? <Wrench />}

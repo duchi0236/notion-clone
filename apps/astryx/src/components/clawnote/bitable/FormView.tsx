@@ -35,9 +35,9 @@ export function FormView({
   return (
     <div className="mx-auto max-w-xl overflow-y-auto p-6">
       <Card padding={0} className="cn-entry-form">
-        <div className="rounded-t-2xl border-b border-slate-100 bg-slate-900 px-6 py-5 text-white">
-          <h2 className="text-lg font-semibold">{tableName}</h2>
-          <p className="mt-0.5 text-sm text-slate-300">填写下面的表单以新增一条记录</p>
+        <div className="cn-entry-form-header rounded-t-xl border-b border-slate-200 bg-[#f7f7f5] px-6 py-5">
+          <h2 className="text-lg font-semibold text-slate-900">{tableName}</h2>
+          <p className="mt-1 text-sm text-slate-500">填写下面的表单以新增一条记录</p>
         </div>
         <FormLayout className="p-6">
           {entryFields.map((field) => (
@@ -47,7 +47,7 @@ export function FormView({
                 {field.name}
                 {field.primary && <span className="text-red-500">*</span>}
               </span>
-              <div className="rounded-lg border border-slate-200 px-3 py-2">
+              <div className="cn-form-field-box">
                 <CellInput
                   field={field}
                   value={data[field.id] ?? emptyValue(field)}

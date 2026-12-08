@@ -1,16 +1,16 @@
 import type { AttachmentValue, BitableContext, Field, Filter, FilterGroup, FilterOp, FormatRule, Row, SelectOption, Sort } from "./types";
 
-// Option color palette for select / multiSelect chips.
+// Option color palette for select / multiSelect chips (Sequoia cool-mist semantic tones).
 export const OPTION_COLORS: Record<string, { chip: string; dot: string }> = {
-  gray: { chip: "bg-slate-100 text-slate-700", dot: "bg-slate-400" },
-  red: { chip: "bg-red-100 text-red-700", dot: "bg-red-500" },
-  orange: { chip: "bg-orange-100 text-orange-700", dot: "bg-orange-500" },
-  yellow: { chip: "bg-yellow-100 text-yellow-700", dot: "bg-yellow-500" },
-  green: { chip: "bg-green-100 text-green-700", dot: "bg-green-500" },
-  teal: { chip: "bg-teal-100 text-teal-700", dot: "bg-teal-500" },
-  blue: { chip: "bg-blue-100 text-blue-700", dot: "bg-blue-500" },
-  purple: { chip: "bg-purple-100 text-purple-700", dot: "bg-purple-500" },
-  pink: { chip: "bg-pink-100 text-pink-700", dot: "bg-pink-500" },
+  gray: { chip: "cn-chip--gray", dot: "cn-dot--gray" },
+  red: { chip: "cn-chip--red", dot: "cn-dot--red" },
+  orange: { chip: "cn-chip--orange", dot: "cn-dot--orange" },
+  yellow: { chip: "cn-chip--yellow", dot: "cn-dot--yellow" },
+  green: { chip: "cn-chip--green", dot: "cn-dot--green" },
+  teal: { chip: "cn-chip--teal", dot: "cn-dot--teal" },
+  blue: { chip: "cn-chip--blue", dot: "cn-dot--blue" },
+  purple: { chip: "cn-chip--purple", dot: "cn-dot--purple" },
+  pink: { chip: "cn-chip--pink", dot: "cn-dot--pink" },
 };
 export const OPTION_COLOR_KEYS = Object.keys(OPTION_COLORS);
 

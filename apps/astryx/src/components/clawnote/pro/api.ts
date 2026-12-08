@@ -1,3 +1,6 @@
+const PRIVATE_SPA_ROUTE = /^\/(?:clawnote|files|tokens|settings|database(?:\/rows\/[^/]+)?)\/?$/;
+let loginRedirected = false;
+
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number | null; error: string };
 export async function apiResult<T>(url: string, init?: RequestInit): Promise<ApiResult<T>> {
   try {
@@ -10,6 +13,11 @@ export async function apiResult<T>(url: string, init?: RequestInit): Promise<Api
       },
     });
     const data = await res.json().catch(() => null);
+    if (res.status === 401 && typeof window !== "undefined" && !url.startsWith("/api/auth/") && PRIVATE_SPA_ROUTE.test(window.location.pathname) && !loginRedirected) {
+      loginRedirected = true;
+      const target = window.location.pathname + window.location.search + window.location.hash;
+      window.location.replace(`/login?callbackUrl=${encodeURIComponent(target)}`);
+    }
     if (!res.ok) return { ok: false, status: res.status, error: typeof data?.error === "string" ? data.error : `请求失败（${res.status}）` };
     return { ok: true, data: data as T };
   } catch {
